@@ -10,6 +10,8 @@
 
 ## 本仓差异
 
+SDK 版本固定在 `go.mod`，由 Dependabot 每天检查并开 `build/deps` PR 升级。
+
 公开入口为 `onebot11.go`，实现位于 `internal/onebot11/`。保留公共导入路径，生成资源先改生成源再重新生成。
 
 具体工具链、生成器、前端和组件命令见[开发指南](docs/development.zh-CN.md)。CI 始终检查实际提交范围空白，再按路径选择 Go、前端与组件检查。

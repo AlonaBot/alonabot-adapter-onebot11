@@ -10,6 +10,8 @@ The coding standards govern naming, boundary validation, errors, compatibility, 
 
 ## Component differences
 
+The SDK version is pinned in `go.mod`; Dependabot checks daily and opens `build/deps` PRs to upgrade it.
+
 The public entry is `onebot11.go`; implementation lives in `internal/onebot11/`. Preserve public import paths and update the generator source before regenerating resources.
 
 See [development](docs/development.md) for the exact toolchain, generator, frontend, and component commands. CI always checks the commit range for whitespace, then selects Go, frontend, and component checks from changed paths.
