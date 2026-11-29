@@ -15,6 +15,7 @@ import (
 	"github.com/AlonaBot/alonabot-adapter-onebot11/onebottest"
 )
 
+// TestGroupSpecialTitleAction 经真实 WebSocket 动作验证头衔参数、会话与平台失败结果。
 func TestGroupSpecialTitleAction(t *testing.T) {
 	ctx, cancel := context.WithTimeout(context.Background(), 5*time.Second)
 	defer cancel()

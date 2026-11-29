@@ -1,39 +1,48 @@
 package onebot11
 
 import (
+	_ "embed"
+	"encoding/json"
+	"fmt"
+
 	"github.com/AlonaBot/AlonaBot/sdk/adapter"
-	"github.com/AlonaBot/alonabot-adapter-onebot11/event"
+	msg "github.com/AlonaBot/AlonaBot/sdk/message"
 	"github.com/AlonaBot/alonabot-adapter-onebot11/segment"
 )
 
-func extensionDeclarations() []adapter.ExtensionDeclaration {
-	out := []adapter.ExtensionDeclaration{adapter.Extension[segment.ForwardReference]("onebot11.forward_ref", 1), adapter.Extension[segment.Empty]("onebot11.at_all", 1), adapter.Extension[segment.Face]("onebot11.face", 1)}
-	for _, name := range []string{"json", "xml", "music", "share", "location", "rps", "dice", "shake", "contact", "markdown", "segment"} {
-		out = append(out, adapter.Extension[segment.Raw]("onebot11."+name, 1))
+//go:embed declarations/capabilities.json
+var capabilityDeclarationsJSON []byte
+
+//go:embed declarations/extensions.json
+var extensionDescriptionsJSON []byte
+
+// platformCapabilities 每次解码固定资源，返回可独立修改的能力列表；资源损坏时保留路径和原始错误。
+func platformCapabilities() []msg.Capability {
+	var capabilities []msg.Capability
+	if err := json.Unmarshal(capabilityDeclarationsJSON, &capabilities); err != nil {
+		panic(fmt.Errorf("decode declarations/capabilities.json: %w", err))
 	}
-	return out
-}
-func eventDeclarations() []adapter.EventDeclaration {
-	return []adapter.EventDeclaration{
-		adapter.Event[event.Target]("onebot11.poke", 1),
-		adapter.Event[event.Target]("onebot11.lucky_king", 1),
-		adapter.Event[event.HonorPayload]("onebot11.honor", 1),
-		adapter.Event[event.AdminPayload]("onebot11.group_admin", 1),
-		adapter.Event[event.BanPayload]("onebot11.group_ban", 1),
-		adapter.Event[event.UploadPayload]("onebot11.group_upload", 1),
-		adapter.Event[event.Empty]("onebot11.friend_add", 1),
-		adapter.Event[event.FriendRequestPayload]("onebot11.friend_request", 1),
-		adapter.Event[event.GroupRequestPayload]("onebot11.group_request", 1),
-		adapter.Event[event.InputStatusPayload]("onebot11.input_status", 1),
-		adapter.Event[event.GenericPayload]("onebot11.notice", 1),
-		adapter.Event[event.GenericPayload]("onebot11.request", 1),
-	}
+	return capabilities
 }
 
-func rawSegment(name string) bool {
-	switch name {
-	case "json", "xml", "music", "share", "location", "rps", "dice", "shake", "contact", "markdown":
-		return true
+// extensionDeclarations 保留 Go 中的类型绑定与注册顺序，说明和载荷例子来自固定资源。
+func extensionDeclarations() []adapter.ExtensionDeclaration {
+	var descriptions map[string]struct {
+		Description string          `json:"description"`
+		ExampleJSON json.RawMessage `json:"example_json"`
 	}
-	return false
+	if err := json.Unmarshal(extensionDescriptionsJSON, &descriptions); err != nil {
+		panic(fmt.Errorf("decode declarations/extensions.json: %w", err))
+	}
+	forward, atAll, face := descriptions["forward_ref"], descriptions["at_all"], descriptions["face"]
+	out := []adapter.ExtensionDeclaration{
+		adapter.Extension[segment.ForwardReference]("onebot11.forward_ref", 1).Describe(forward.Description, forward.ExampleJSON),
+		adapter.Extension[segment.Empty]("onebot11.at_all", 1).Describe(atAll.Description, atAll.ExampleJSON),
+		adapter.Extension[segment.Face]("onebot11.face", 1).Describe(face.Description, face.ExampleJSON),
+	}
+	for _, name := range []string{"json", "xml", "music", "share", "location", "rps", "dice", "shake", "contact", "markdown", "segment"} {
+		description := descriptions[name]
+		out = append(out, adapter.Extension[segment.Raw]("onebot11."+name, 1).Describe(description.Description, description.ExampleJSON))
+	}
+	return out
 }

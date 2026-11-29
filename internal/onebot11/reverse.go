@@ -10,8 +10,11 @@ import (
 	"github.com/coder/websocket"
 )
 
+const reverseWebSocketPath = "/ws/"
+
 func (a *onebotAdapter) reverseHTTP(w http.ResponseWriter, r *http.Request) {
-	id := strings.TrimPrefix(r.URL.Path, "/ws/")
+	// 1. 按实例路由并校验凭证与平台身份，再允许升级 WebSocket。
+	id := strings.TrimPrefix(r.URL.Path, reverseWebSocketPath)
 	a.mu.Lock()
 	i := a.instances[id]
 	a.mu.Unlock()
@@ -24,21 +27,21 @@ func (a *onebotAdapter) reverseHTTP(w http.ResponseWriter, r *http.Request) {
 		provided = r.URL.Query().Get("access_token")
 	} else {
 		if !strings.HasPrefix(provided, "Bearer ") {
-			http.Error(w, "unauthorized", 401)
+			http.Error(w, "unauthorized", http.StatusUnauthorized)
 			return
 		}
 		provided = strings.TrimPrefix(provided, "Bearer ")
 	}
 	if subtle.ConstantTimeCompare([]byte(provided), []byte(i.config.accessToken)) != 1 {
-		http.Error(w, "unauthorized", 401)
+		http.Error(w, "unauthorized", http.StatusUnauthorized)
 		return
 	}
 
 	if r.Header.Get("X-Self-ID") != i.account.ID || r.Header.Get("X-Client-Role") != "Universal" {
-		http.Error(w, "forbidden", 403)
+		http.Error(w, "forbidden", http.StatusForbidden)
 		return
 	}
-	// 握手和连接占位共用锁，避免两个并发连入都通过空闲检查。
+	// 2. 握手和连接占位共用锁，避免两个并发连入都通过空闲检查。
 	i.mu.Lock()
 	defer i.mu.Unlock()
 	if i.receiveCtx.Err() != nil {
@@ -46,7 +49,7 @@ func (a *onebotAdapter) reverseHTTP(w http.ResponseWriter, r *http.Request) {
 		return
 	}
 	if i.conn != nil {
-		http.Error(w, "conflict", 409)
+		http.Error(w, "conflict", http.StatusConflict)
 		return
 	}
 	conn, err := websocket.Accept(w, r, nil)
@@ -55,7 +58,7 @@ func (a *onebotAdapter) reverseHTTP(w http.ResponseWriter, r *http.Request) {
 	}
 	conn.SetReadLimit(-1)
 	i.conn = conn
-	i.incoming <- conn
+	i.incoming <- conn // conn 占位保证仅交接一条连接；管理循环接管读取与回收。
 }
 
 func (i *instance) maintainReverse() {
@@ -77,6 +80,7 @@ func (i *instance) maintainReverse() {
 			return
 		case conn = <-i.incoming:
 		}
+		// 先启动 echo 读取再复核登录，复核前的上报等待 checked 放行。
 		source := i.startRead(conn)
 		account, err := i.login(i.receiveCtx)
 		valid := err == nil && account.ID == i.account.ID

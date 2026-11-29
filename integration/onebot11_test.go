@@ -1,3 +1,7 @@
+// Package onebot11_test 经公开 Adapter 与 onebottest 模拟端验证收发、动作和凭证处理。
+//
+// recordingCore 记录 SDK 边界的交付与故障；共享启动辅助函数管理实例清理，
+// 各测试通过真实 WebSocket 请求检查平台行为。
 package onebot11_test
 
 import (
@@ -8,6 +12,7 @@ import (
 	"fmt"
 	"log"
 	"log/slog"
+	"reflect"
 	"strings"
 	"sync"
 	"testing"
@@ -20,9 +25,9 @@ import (
 	"github.com/AlonaBot/alonabot-adapter-onebot11"
 	"github.com/AlonaBot/alonabot-adapter-onebot11/onebottest"
 	"github.com/AlonaBot/alonabot-adapter-onebot11/perm"
-	"reflect"
 )
 
+// recordingCore 的 mu 保护 events；deliveryError 在启动前配置，交付期间只读。
 type recordingCore struct {
 	adapter.Core
 	t             *testing.T
@@ -37,6 +42,7 @@ func newRecordingCore(t *testing.T) *recordingCore {
 	return &recordingCore{t: t, delivered: make(chan struct{}, 16), failures: make(chan *errcode.Error, 2)}
 }
 
+// Deliver 记录一次交付并通知测试；第二次返回未接受，验证 Adapter 继续消费后续上报。
 func (c *recordingCore) Deliver(_ context.Context, event *msg.Event, cursor []byte) (bool, error) {
 	if cursor != nil {
 		c.t.Errorf("cursor = %v, want nil", cursor)
@@ -49,6 +55,7 @@ func (c *recordingCore) Deliver(_ context.Context, event *msg.Event, cursor []by
 	return count != 2, c.deliveryError
 }
 
+// ReportFailure 将实例故障交给测试，测试负责读取。
 func (c *recordingCore) ReportFailure(_ context.Context, failure *errcode.Error) error {
 	c.failures <- failure
 	return nil
@@ -110,6 +117,7 @@ func waitConnections(t *testing.T, ctx context.Context, server *onebottest.Serve
 	}
 }
 
+// TestReceiveLifecycle 验证标准事件、逐条交付与重连账号复核。
 func TestReceiveLifecycle(t *testing.T) {
 	ctx, cancel := context.WithTimeout(context.Background(), 10*time.Second)
 	defer cancel()
@@ -205,6 +213,7 @@ func TestReceiveLifecycle(t *testing.T) {
 	}
 }
 
+// TestCredentialRedaction 验证握手、登录与交付错误中的凭证脱敏。
 func TestCredentialRedaction(t *testing.T) {
 	ctx, cancel := context.WithTimeout(context.Background(), 5*time.Second)
 	defer cancel()

@@ -217,5 +217,6 @@ func (s *Session) Call(ctx context.Context, req Request) (Response, error) {
 - 「测试提交规则」中 `contracts/wirespec_test.go`、`sdk/` 与 `internal/core/supervisor/` 的条目只约束 Core。本仓提交的测试：`integration/`，通过公开入口驱动真实 Adapter 与 `onebottest/` 模拟端。
 - 可调参数、协议与 SDK 接口由 Core 定义，本仓只使用，不另起别名或常量副本。
 - 公开入口是 `onebot11.go`，实现位于 `internal/onebot11/`，保留公共导入路径。`client/`、`segment/`、`event/`、`perm/` 是公开 API；`onebottest/` 是模拟 OneBot 端。
+- 平台能力、格式覆盖项、组合规则和扩展说明与示例维护在 `internal/onebot11/declarations/*.json`，使用多行 JSON，经 `go:embed` 与 `encoding/json` 读取。标准 Schema 与未覆盖的例子复用 SDK `StandardFormats`；载荷类型绑定、注册顺序、动态数值和行为校验留在 Go。每次 `Descriptor()` 装配独立数据，固定资源损坏时携带资源路径及原始错误显式失败。示例保存为 JSON 对象，协议要求的字符串载荷（如 `Raw.data`）保留字符串。
 - 生成资源只改生成源，再运行 `go generate ./...`，不手改生成产物。
 - 检查命令以[开发指南](development.zh-CN.md)为准。

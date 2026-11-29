@@ -12,13 +12,16 @@ import (
 	"os"
 	"path"
 	"path/filepath"
-	"strconv"
 	"strings"
 
 	"github.com/AlonaBot/AlonaBot/sdk/errcode"
 	msg "github.com/AlonaBot/AlonaBot/sdk/message"
 )
 
+// mediaChunkBytes 遵循媒体读取协议的单块 1 MiB 上限。
+const mediaChunkBytes = 1 << 20
+
+// mediaFile 的调用者拥有返回的清理函数；取件失败时先回收已创建的共享文件。
 func (i *instance) mediaFile(ctx context.Context, source msg.MediaSource) (file string, cleanup func() error, err error) {
 	cleanup = func() error { return nil }
 	switch {
@@ -46,9 +49,10 @@ func (i *instance) mediaFile(ctx context.Context, source msg.MediaSource) (file 
 				cleanup = func() error { return nil }
 			}
 		}()
+		// 逐块写入共享目录，完整关闭后再交给平台，文件路径按远端目录映射。
 		var offset uint64
 		for {
-			data, next, eof, readErr := i.core.ReadMedia(ctx, source.MediaRef, offset, 1<<20)
+			data, next, eof, readErr := i.core.ReadMedia(ctx, source.MediaRef, offset, mediaChunkBytes)
 			if readErr != nil {
 				return "", cleanup, readErr
 			}
@@ -69,6 +73,7 @@ func (i *instance) mediaFile(ctx context.Context, source msg.MediaSource) (file 
 
 // ReadPlatformFile 按调用上下文读取平台 URL，支持取消与未实现 Range 的服务。
 func (i *instance) ReadPlatformFile(ctx context.Context, fileID string, offset uint64, length uint32) ([]byte, uint64, bool, error) {
+	// 1. 解析平台文件来源并校验读取范围，单位为字节。
 	fileID, err := i.platformFileURL(ctx, fileID)
 	if err != nil {
 		return nil, offset, false, err
@@ -77,9 +82,10 @@ func (i *instance) ReadPlatformFile(ctx context.Context, fileID string, offset u
 	if err != nil || (endpoint.Scheme != "https" && endpoint.Scheme != "http") {
 		return nil, offset, false, errcode.Unsupported.New("platform media has no HTTP URL")
 	}
-	if length == 0 || length > 1<<20 {
+	if length == 0 || length > mediaChunkBytes {
 		return nil, offset, false, errcode.InvalidArgument.New("invalid media read length")
 	}
+	// 2. 请求多一个字节以判断 EOF；未实现 Range 的服务需先跳过 offset。
 	request, err := http.NewRequestWithContext(ctx, "GET", fileID, nil)
 	if err != nil {
 		return nil, offset, false, err
@@ -90,13 +96,13 @@ func (i *instance) ReadPlatformFile(ctx context.Context, fileID string, offset u
 		return nil, offset, false, err
 	}
 	defer response.Body.Close()
-	if response.StatusCode == 416 {
+	if response.StatusCode == http.StatusRequestedRangeNotSatisfiable {
 		return nil, offset, true, nil
 	}
-	if response.StatusCode != 200 && response.StatusCode != 206 {
+	if response.StatusCode != http.StatusOK && response.StatusCode != http.StatusPartialContent {
 		return nil, offset, false, fmt.Errorf("platform media HTTP %d", response.StatusCode)
 	}
-	if response.StatusCode == 206 {
+	if response.StatusCode == http.StatusPartialContent {
 		start := fmt.Sprintf("bytes %d-", offset)
 		if len(response.Header.Get("Content-Range")) < len(start) || response.Header.Get("Content-Range")[:len(start)] != start {
 			return nil, offset, false, errors.New("invalid platform media content range")
@@ -109,6 +115,7 @@ func (i *instance) ReadPlatformFile(ctx context.Context, fileID string, offset u
 			return nil, offset, false, err
 		}
 	}
+	// 3. 返回至多 length 字节，下一块从实际交付字节后的偏移开始。
 	data, err := io.ReadAll(io.LimitReader(response.Body, int64(length)+1))
 	if err != nil {
 		return nil, offset, false, err
@@ -130,38 +137,13 @@ func validateInline(source msg.MediaSource) error {
 	return nil
 }
 
-func targetParams(to string) (map[string]any, error) {
-	adapterID, chat, thread, err := msg.ParseSID(to)
-	if err != nil {
-		return nil, err
-	}
-	if adapterID != AdapterID || thread != "" {
-		return nil, errcode.Unsupported.New("unsupported onebot target")
-	}
-	for _, kind := range []string{"group", "private"} {
-		prefix := kind + ":"
-		if len(chat) > len(prefix) && chat[:len(prefix)] == prefix {
-			id := chat[len(prefix):]
-			if number, err := strconv.ParseInt(id, 10, 64); err != nil || number <= 0 {
-				return nil, errcode.InvalidArgument.New("invalid target ID")
-			}
-			key := "user_id"
-			if kind == "group" {
-				key = "group_id"
-			}
-			return map[string]any{"message_type": kind, key: json.Number(id)}, nil
-		}
-	}
-	return nil, errcode.InvalidArgument.New("invalid onebot chat")
-}
-
 const fileTokenPrefix = "onebot-file:"
 
 // platformFile 将来源会话与实现端文件元数据留在 Core 登记的私有描述符中。
 type platformFile struct {
-	Session string
+	Session string // 生成描述符时的来源会话，下载 API 据此补齐 group_id 或 user_id。
 	ID      string
-	Data    map[string]json.RawMessage
+	Data    map[string]json.RawMessage // 保留原始文件元数据，取件时传回 busid 和 file_hash。
 }
 
 func (i *instance) platformFileURL(ctx context.Context, token string) (string, error) {

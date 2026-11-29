@@ -15,7 +15,7 @@ The existing GORM dependency uses upstream releases pinned in `go.mod`.
 
 ## Verify a change
 
-Select checks by the affected behavior. CI runs the following Go checks for Go, dependency, and CI gate changes; component resources and checking workflows also trigger `alonabot check .`.
+Select checks by the affected behavior. CI runs the following Go checks for Go, dependency, `internal/onebot11/declarations/*.json`, `client/i18n/*.json`, and CI gate changes; component resources and checking workflows also trigger `alonabot check .`.
 
 ```fish
 go generate ./...
@@ -34,6 +34,16 @@ The schema generator is `internal/schema/main.go`, invoked by `go generate ./...
 
 For documentation and GitHub metadata, check the changed links, YAML and scripts, plus `git diff --check`. In CI, Repository compares the event base SHA with HEAD; docs-only changes skip Go checks. Record actual commands, platform, failures, and unrun checks in the PR.
 
+## Maintain platform declarations
+
+Platform capabilities, format overrides, combination rules, and extension descriptions/examples live in `internal/onebot11/declarations/`. Edit the corresponding multiline JSON directly. `formats.go` reuses SDK standard schemas/examples; `declarations.go` keeps extension type bindings. Event and action registrations live in `extension_event.go` and `action.go`. Preflight lives in `check.go`, and forward assembly in `forward_send.go`; check those behavior owners when changing descriptions.
+
+Each `Descriptor()` assembly parses resources again and creates independent data. A fixed-resource parse failure panics with the resource path and wraps the original error with `%w`. Keep examples structured in JSON while preserving the payload meaning of protocol strings such as `Raw.data`.
+
+Before migrating declarations, capture the complete Descriptor or a real Session's REGISTER locally. SDK extensions, events, and actions contain private fields that plain `json.Marshal` would omit. Use a local reflection check or real REGISTER to compare names, versions, status, schemas, descriptions, examples, sources, limits, and order; compare HTTP route metadata only. Mutating one returned declaration must leave a later result equal to the fixed baseline. Keep new verification in ignored `*_local_test.go` files or `tmp/test/`, then run the gates above and `alonabot test .` for real offline Session registration. A declaration JSON change alone triggers Go and component checks in CI; ordinary documentation keeps its existing checks.
+
+`ButtonsText` copy lives in `client/i18n/en-US.json` (English source) and `client/i18n/zh-CN.json` (Chinese translation). Core's `contracts/i18n.Parse` validates keys and placeholders, then `Format` formats the text. This pure helper retains its default Chinese output independently of a component Session; preserve punctuation, URL parentheses, and row/column whitespace when editing resources. A resource change alone also triggers Go and component checks.
+
 ## Source map
 
 - `onebot11.go`: public construction entry
@@ -44,3 +54,7 @@ For documentation and GitHub metadata, check the changed links, YAML and scripts
 [Core development](https://github.com/AlonaBot/AlonaBot/blob/main/docs/development.md) · [Component developer docs](https://alonabot.github.io/en/docs/tutorial/project)
 
 Local checks have covered typed handlers for complete notices/requests, reverse authentication and account rechecks through Core HTTP, SDK media URL/shared-path lease cleanup, and slow-fetch cancellation. Simulator checks and real-platform acceptance provide separate evidence. See the [recorded SnowLuma issue](usage.md#known-platform-issue).
+
+For cross-repository rich-message development, keep a dedicated `tmp/go.work` in the ignored directory, listing only this repository and its Core checkout, and set `GOWORK` explicitly. Set `GOWORK=off` when validating the remote SDK pinned in `go.mod`. `alonabot test .` uses a real offline Session to validate extension purpose/example/schema registration. `TestRichMessageDelivery` drives the public adapter and `onebottest` to verify bot-authored/message-reference nodes and raw extension delivery. The development candidate uses `0.4.0-dev.0` with Unreleased bilingual changelog headings.
+
+The current CLI development build uses `-modfile`, which conflicts with workspace mode. To validate against a local Core candidate, copy a source snapshot under `tmp/`, add a local SDK `replace` only to that snapshot’s `go.mod`, and run `alonabot test` or `alonabot run` with `GOWORK=off`. Keep absolute paths and the snapshot in the ignored directory.

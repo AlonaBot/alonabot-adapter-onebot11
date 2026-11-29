@@ -1,7 +1,7 @@
 // Package onebot11 实现官方 OneBot 11 Adapter 的正反向 WebSocket、事件接收、消息发送与平台动作。
 //
-// [New] 创建供 sdk.RunAdapter 使用的 Adapter。每个实例独占连接、读取循环和
-// 逐条交付循环；API 请求通过实例内递增的 echo 配对，生命周期由 Stop 管理。
+// [New] 创建供 sdk.RunAdapter 使用的 Adapter；[Config] 声明账号连接与媒体交付方式。
+// 每个实例独占连接、读取循环和逐条交付循环；API 请求通过实例内递增的 echo 配对，生命周期由 Stop 管理。
 package onebot11
 
 import (
@@ -25,6 +25,7 @@ const AdapterID = "onebot11"
 // eventQueueCapacity 遵循 CONTRACTS §8 的实例接收队列容量。
 const eventQueueCapacity = 256
 
+// onebotAdapter 持有进程内的反向实例与群名称缓存，两张表均由 mu 保护。
 type onebotAdapter struct {
 	mu        sync.Mutex
 	instances map[string]*instance
@@ -36,22 +37,12 @@ func New() adapter.Adapter {
 	return &onebotAdapter{instances: make(map[string]*instance), titles: make(map[int64]*groupTitle)}
 }
 
-func platformCapabilities() []msg.Capability {
-	return []msg.Capability{
-		{Name: "message.send", Version: 1, Supported: true},
-		{Name: "message.reference", Version: 1, Supported: true}, {Name: "message.voice", Version: 1, Supported: true}, {Name: "message.forward", Version: 1, Supported: true}, {Name: "message.delete", Version: 1, Supported: true}, {Name: "media.read", Version: 1, Supported: true},
-		{Name: "message.created", Version: 1, Supported: true},
-		{Name: "message.deleted", Version: 1, Supported: true},
-		{Name: "member.joined", Version: 1, Supported: true},
-		{Name: "member.left", Version: 1, Supported: true},
-	}
-}
-
-// Descriptor 声明接收能力和平台事实权限。
+// Descriptor 声明收发格式、组合规则和平台事实权限。
 func (a *onebotAdapter) Descriptor() *adapter.Descriptor {
 	return &adapter.Descriptor{
 		AdapterID: AdapterID, Capabilities: platformCapabilities(),
-		HTTP:       []adapter.HTTPRoute{{Method: "GET", Path: "/ws/", Auth: adapter.AuthPlatformToken, Handler: http.HandlerFunc(a.reverseHTTP)}},
+		Formats: messageFormats(), Combinations: combinationRules(),
+		HTTP:       []adapter.HTTPRoute{{Method: http.MethodGet, Path: reverseWebSocketPath, Auth: adapter.AuthPlatformToken, Handler: http.HandlerFunc(a.reverseHTTP)}},
 		Extensions: extensionDeclarations(), Events: eventDeclarations(), Actions: actionDeclarations(),
 		Permissions: []adapter.PermissionDeclaration{
 			{Name: perm.GroupOwner, Implies: []string{perm.GroupAdmin}, LabelKey: "permission.group_owner"},
@@ -80,7 +71,7 @@ func (a *onebotAdapter) Start(ctx context.Context, request adapter.StartRequest,
 		deliveryDone: make(chan struct{}), failures: make(chan *errcode.Error, 1),
 		events: make(chan receivedEvent, eventQueueCapacity),
 	}
-	if config.Mode == "reverse" {
+	if config.Mode == reverseMode {
 		i.account = adapter.Account{ID: config.SelfID}
 		i.incoming = make(chan *websocket.Conn, 1)
 		a.mu.Lock()
@@ -132,25 +123,25 @@ type instance struct {
 	core          adapter.Core
 	id            string
 	account       adapter.Account
-	ctx           context.Context
+	ctx           context.Context // 生命周期上下文；故障报告完成后由生命周期循环取消。
 	cancel        context.CancelFunc
-	receiveCtx    context.Context
+	receiveCtx    context.Context // 平台收发上下文；致命故障可先于生命周期报告结束它。
 	cancelReceive context.CancelFunc
-	done          chan struct{} // 生命周期循环回收读与交付循环并完成故障报告后关闭。
-	deliveryDone  chan struct{}
+	done          chan struct{}       // 生命周期循环回收读与交付循环并完成故障报告后关闭。
+	deliveryDone  chan struct{}       // 交付循环退出时关闭，生命周期循环等待其收尾。
 	failures      chan *errcode.Error // 容量为 1，保留首个致命故障供生命周期循环报告。
-	events        chan receivedEvent
-	dropped       uint64 // 仅由读取循环累加。
-	ignored       uint64 // 仅由交付循环累加。
+	events        chan receivedEvent  // 生命周期内保持打开，退出由 receiveCtx 通知。
+	dropped       uint64              // 仅由读取循环累加。
+	ignored       uint64              // 仅由交付循环累加。
 
-	incoming    chan *websocket.Conn
-	remove      func()
-	displayName string // mu 保护反向连接登录后取得的昵称。
-	ready       bool   // mu 保护，账号复核后开放平台操作。
+	incoming    chan *websocket.Conn // 仅反向模式使用；HTTP 握手交给唯一的连接管理循环。
+	remove      func()               // 仅反向模式设置；Stop 从 Adapter 的实例表注销自己。
+	displayName string               // mu 保护反向连接登录后取得的昵称。
+	ready       bool                 // mu 保护，账号复核后开放平台操作。
 	mu          sync.Mutex
 	conn        *websocket.Conn
 	nextEcho    uint64
-	pending     map[string]chan apiResult
+	pending     map[string]chan apiResult // mu 保护；每个 echo 对应容量为 1 的单次响应。
 }
 
 // Account 返回绑定账号；反向连接验证后补充平台昵称。

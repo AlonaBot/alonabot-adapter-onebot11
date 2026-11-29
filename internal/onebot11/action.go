@@ -39,6 +39,7 @@ func actionDeclarations() []adapter.ActionDeclaration {
 
 // Action 只执行公开声明的动作，账号或会话身份来自 Core 路由。
 func (i *instance) Action(ctx context.Context, to, name string, version uint32, raw json.RawMessage) (json.RawMessage, *errcode.Error) {
+	// 1. 在动作边界核对版本与 JSON，数字参数保留原文。
 	if version != 1 {
 		return nil, &errcode.Error{Code: errcode.Unsupported, Message: "unsupported action version"}
 	}
@@ -48,6 +49,7 @@ func (i *instance) Action(ctx context.Context, to, name string, version uint32, 
 	if err := decoder.Decode(&params); err != nil {
 		return nil, safePublic(err)
 	}
+	// 2. 目标身份来自 Core；会话动作覆盖平台目标字段，账号动作要求空会话。
 	actionName := strings.TrimPrefix(name, "onebot11.")
 	switch name {
 	case "onebot11.get_group_file_url", "onebot11.get_private_file_url":
@@ -67,7 +69,10 @@ func (i *instance) Action(ctx context.Context, to, name string, version uint32, 
 		delete(params, "group_id")
 		delete(params, "user_id")
 		params[key] = target[key]
-	case "onebot11.set_group_ban":
+	case "onebot11.set_group_ban", "onebot11.set_group_whole_ban", "onebot11.set_group_kick",
+		"onebot11.set_group_card", "onebot11.set_group_special_title", "onebot11.set_group_admin",
+		"onebot11.set_group_name", "onebot11.set_group_leave", "onebot11.get_group_info",
+		"onebot11.get_group_member_info", "onebot11.get_group_member_list":
 		target, err := targetParams(to)
 		if err != nil {
 			return nil, safePublic(err)
@@ -76,99 +81,10 @@ func (i *instance) Action(ctx context.Context, to, name string, version uint32, 
 			return nil, &errcode.Error{Code: errcode.Unsupported, Message: "action requires group target"}
 		}
 		params["group_id"] = target["group_id"]
-	case "onebot11.set_group_whole_ban":
-		target, err := targetParams(to)
-		if err != nil {
+	case "onebot11.get_msg", "onebot11.get_forward_msg":
+		if _, err := targetParams(to); err != nil {
 			return nil, safePublic(err)
 		}
-		if target["message_type"] != "group" {
-			return nil, &errcode.Error{Code: errcode.Unsupported, Message: "action requires group target"}
-		}
-		params["group_id"] = target["group_id"]
-	case "onebot11.set_group_kick":
-		target, err := targetParams(to)
-		if err != nil {
-			return nil, safePublic(err)
-		}
-		if target["message_type"] != "group" {
-			return nil, &errcode.Error{Code: errcode.Unsupported, Message: "action requires group target"}
-		}
-		params["group_id"] = target["group_id"]
-	case "onebot11.set_group_card", "onebot11.set_group_special_title":
-		target, err := targetParams(to)
-		if err != nil {
-			return nil, safePublic(err)
-		}
-		if target["message_type"] != "group" {
-			return nil, &errcode.Error{Code: errcode.Unsupported, Message: "action requires group target"}
-		}
-		params["group_id"] = target["group_id"]
-	case "onebot11.set_group_admin":
-		target, err := targetParams(to)
-		if err != nil {
-			return nil, safePublic(err)
-		}
-		if target["message_type"] != "group" {
-			return nil, &errcode.Error{Code: errcode.Unsupported, Message: "action requires group target"}
-		}
-		params["group_id"] = target["group_id"]
-	case "onebot11.set_group_name":
-		target, err := targetParams(to)
-		if err != nil {
-			return nil, safePublic(err)
-		}
-		if target["message_type"] != "group" {
-			return nil, &errcode.Error{Code: errcode.Unsupported, Message: "action requires group target"}
-		}
-		params["group_id"] = target["group_id"]
-	case "onebot11.set_group_leave":
-		target, err := targetParams(to)
-		if err != nil {
-			return nil, safePublic(err)
-		}
-		if target["message_type"] != "group" {
-			return nil, &errcode.Error{Code: errcode.Unsupported, Message: "action requires group target"}
-		}
-		params["group_id"] = target["group_id"]
-	case "onebot11.get_group_info":
-		target, err := targetParams(to)
-		if err != nil {
-			return nil, safePublic(err)
-		}
-		if target["message_type"] != "group" {
-			return nil, &errcode.Error{Code: errcode.Unsupported, Message: "action requires group target"}
-		}
-		params["group_id"] = target["group_id"]
-	case "onebot11.get_group_member_info":
-		target, err := targetParams(to)
-		if err != nil {
-			return nil, safePublic(err)
-		}
-		if target["message_type"] != "group" {
-			return nil, &errcode.Error{Code: errcode.Unsupported, Message: "action requires group target"}
-		}
-		params["group_id"] = target["group_id"]
-	case "onebot11.get_group_member_list":
-		target, err := targetParams(to)
-		if err != nil {
-			return nil, safePublic(err)
-		}
-		if target["message_type"] != "group" {
-			return nil, &errcode.Error{Code: errcode.Unsupported, Message: "action requires group target"}
-		}
-		params["group_id"] = target["group_id"]
-	case "onebot11.get_msg":
-		target, err := targetParams(to)
-		if err != nil {
-			return nil, safePublic(err)
-		}
-		_ = target
-	case "onebot11.get_forward_msg":
-		target, err := targetParams(to)
-		if err != nil {
-			return nil, safePublic(err)
-		}
-		_ = target
 	case "onebot11.poke":
 		target, err := targetParams(to)
 		if err != nil {
@@ -181,33 +97,15 @@ func (i *instance) Action(ctx context.Context, to, name string, version uint32, 
 			actionName = "friend_poke"
 			params["user_id"] = target["user_id"]
 		}
-	case "onebot11.set_friend_add_request":
-		if to != "" {
-			return nil, &errcode.Error{Code: errcode.InvalidArgument, Message: "account action requires empty target"}
-		}
-	case "onebot11.set_group_add_request":
-		if to != "" {
-			return nil, &errcode.Error{Code: errcode.InvalidArgument, Message: "account action requires empty target"}
-		}
-	case "onebot11.get_stranger_info":
-		if to != "" {
-			return nil, &errcode.Error{Code: errcode.InvalidArgument, Message: "account action requires empty target"}
-		}
-	case "onebot11.get_friend_list":
-		if to != "" {
-			return nil, &errcode.Error{Code: errcode.InvalidArgument, Message: "account action requires empty target"}
-		}
-	case "onebot11.get_group_list":
-		if to != "" {
-			return nil, &errcode.Error{Code: errcode.InvalidArgument, Message: "account action requires empty target"}
-		}
-	case "onebot11.send_like":
+	case "onebot11.set_friend_add_request", "onebot11.set_group_add_request", "onebot11.get_stranger_info",
+		"onebot11.get_friend_list", "onebot11.get_group_list", "onebot11.send_like":
 		if to != "" {
 			return nil, &errcode.Error{Code: errcode.InvalidArgument, Message: "account action requires empty target"}
 		}
 	default:
 		return nil, &errcode.Error{Code: errcode.Unsupported, Message: "undeclared onebot action"}
 	}
+	// 3. 执行原始 API 并保留 data 与平台错误，包括部分失败结果。
 	var result json.RawMessage
 	err := i.callAPI(ctx, actionName, params, &result, true)
 	return result, safePublic(err)

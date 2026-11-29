@@ -5,7 +5,7 @@ import "encoding/json"
 // SetGroupBanParams 保存 set_group_ban 的参数，数字 ID 采用十进制字符串。
 type SetGroupBanParams struct {
 	UserID   string `json:"user_id"`
-	Duration int64  `json:"duration"`
+	Duration int64  `json:"duration"` // 单位秒；0 解除禁言。
 }
 
 // SetGroupBan 执行 set_group_ban 并保留完整平台结果。
@@ -13,7 +13,7 @@ func (c *Client) SetGroupBan(p SetGroupBanParams) (json.RawMessage, error) {
 	return c.Call("set_group_ban", p)
 }
 
-// SetGroupWholeBanParams 保存 set_group_whole_ban 的参数，数字 ID 采用十进制字符串。
+// SetGroupWholeBanParams 指定当前群是否开启全员禁言。
 type SetGroupWholeBanParams struct {
 	Enable bool `json:"enable"`
 }
@@ -26,7 +26,7 @@ func (c *Client) SetGroupWholeBan(p SetGroupWholeBanParams) (json.RawMessage, er
 // SetGroupKickParams 保存 set_group_kick 的参数，数字 ID 采用十进制字符串。
 type SetGroupKickParams struct {
 	UserID           string `json:"user_id"`
-	RejectAddRequest bool   `json:"reject_add_request"`
+	RejectAddRequest bool   `json:"reject_add_request"` // 踢出后是否拒绝再次入群。
 }
 
 // SetGroupKick 执行 set_group_kick 并保留完整平台结果。
@@ -37,7 +37,7 @@ func (c *Client) SetGroupKick(p SetGroupKickParams) (json.RawMessage, error) {
 // SetGroupCardParams 保存 set_group_card 的参数，数字 ID 采用十进制字符串。
 type SetGroupCardParams struct {
 	UserID string `json:"user_id"`
-	Card   string `json:"card"`
+	Card   string `json:"card"` // 空字符串清除群名片。
 }
 
 // SetGroupCard 执行 set_group_card 并保留完整平台结果。
@@ -68,7 +68,7 @@ func (c *Client) SetGroupAdmin(p SetGroupAdminParams) (json.RawMessage, error) {
 	return c.Call("set_group_admin", p)
 }
 
-// SetGroupNameParams 保存 set_group_name 的参数，数字 ID 采用十进制字符串。
+// SetGroupNameParams 指定当前群的新名称。
 type SetGroupNameParams struct {
 	GroupName string `json:"group_name"`
 }
@@ -78,9 +78,9 @@ func (c *Client) SetGroupName(p SetGroupNameParams) (json.RawMessage, error) {
 	return c.Call("set_group_name", p)
 }
 
-// SetGroupLeaveParams 保存 set_group_leave 的参数，数字 ID 采用十进制字符串。
+// SetGroupLeaveParams 指定机器人退出当前群时的处理方式。
 type SetGroupLeaveParams struct {
-	IsDismiss bool `json:"is_dismiss"`
+	IsDismiss bool `json:"is_dismiss"` // 机器人为群主时是否解散群。
 }
 
 // SetGroupLeave 执行 set_group_leave 并保留完整平台结果。
@@ -88,7 +88,7 @@ func (c *Client) SetGroupLeave(p SetGroupLeaveParams) (json.RawMessage, error) {
 	return c.Call("set_group_leave", p)
 }
 
-// GetGroupInfoParams 保存 get_group_info 的参数，数字 ID 采用十进制字符串。
+// GetGroupInfoParams 指定查询当前群资料时是否跳过平台缓存。
 type GetGroupInfoParams struct {
 	NoCache bool `json:"no_cache"`
 }
@@ -111,7 +111,7 @@ func (c *Client) GetGroupMemberInfo(p GetGroupMemberInfoParams) (*Result[Member]
 	return decode[Member](raw, err)
 }
 
-// GetGroupMemberListParams 保存 get_group_member_list 的参数，数字 ID 采用十进制字符串。
+// GetGroupMemberListParams 请求当前群的成员列表，无附加参数。
 type GetGroupMemberListParams struct {
 }
 
@@ -188,7 +188,7 @@ func (c *Client) GetStrangerInfo(p GetStrangerInfoParams) (*Result[User], error)
 	return decode[User](raw, err)
 }
 
-// GetFriendListParams 保存 get_friend_list 的参数，数字 ID 采用十进制字符串。
+// GetFriendListParams 请求当前账号的好友列表，无附加参数。
 type GetFriendListParams struct {
 }
 
@@ -198,7 +198,7 @@ func (c *Client) GetFriendList(p GetFriendListParams) (*Result[[]User], error) {
 	return decode[[]User](raw, err)
 }
 
-// GetGroupListParams 保存 get_group_list 的参数，数字 ID 采用十进制字符串。
+// GetGroupListParams 请求当前账号的群列表，无附加参数。
 type GetGroupListParams struct {
 }
 
@@ -222,7 +222,7 @@ func (c *Client) SendLike(p SendLikeParams) (json.RawMessage, error) {
 // GetGroupFileURLParams 指定群文件及可选业务编号，会话由 Core 注入。
 type GetGroupFileURLParams struct {
 	FileID string `json:"file_id"`
-	BusID  *int64 `json:"busid,omitempty"`
+	BusID  *int64 `json:"busid,omitempty"` // nil 省略业务编号；指针允许显式传入 0。
 }
 
 // GetPrivateFileURLParams 指定私聊文件及可选哈希，会话由 Core 注入。

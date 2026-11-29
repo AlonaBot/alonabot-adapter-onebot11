@@ -1,0 +1,84 @@
+{
+  "forward_ref": {
+    "description": "Query and rebuild a OneBot forward resource for this target; readonly preflight cannot inspect its contents.",
+    "example_json": {
+      "id": "resource-id"
+    }
+  },
+  "at_all": {
+    "description": "Mention all members of a group; platform permissions apply.",
+    "example_json": {}
+  },
+  "face": {
+    "description": "Send a OneBot platform face by its ID.",
+    "example_json": {
+      "id": "14"
+    }
+  },
+  "json": {
+    "description": "Send a JSON card with full implementation fields.",
+    "example_json": {
+      "data": "{\"data\":\"{\\\"app\\\":\\\"example\\\"}\"}"
+    }
+  },
+  "xml": {
+    "description": "Send an XML card with full implementation fields.",
+    "example_json": {
+      "data": "{\"data\":\"<msg/>\"}"
+    }
+  },
+  "music": {
+    "description": "Share a music track or custom music card.",
+    "example_json": {
+      "data": "{\"type\":\"qq\",\"id\":\"123\"}"
+    }
+  },
+  "share": {
+    "description": "Share a URL card with title and optional description/image.",
+    "example_json": {
+      "data": "{\"url\":\"https://example.com\",\"title\":\"Example\"}"
+    }
+  },
+  "location": {
+    "description": "Share a geographic location.",
+    "example_json": {
+      "data": "{\"lat\":1.3,\"lon\":103.8,\"title\":\"Singapore\"}"
+    }
+  },
+  "rps": {
+    "description": "Send a rock-paper-scissors segment.",
+    "example_json": {
+      "data": "{}"
+    }
+  },
+  "dice": {
+    "description": "Send a dice segment.",
+    "example_json": {
+      "data": "{}"
+    }
+  },
+  "shake": {
+    "description": "Send a window shake.",
+    "example_json": {
+      "data": "{}"
+    }
+  },
+  "contact": {
+    "description": "Share a user or group contact card.",
+    "example_json": {
+      "data": "{\"type\":\"qq\",\"id\":\"7\"}"
+    }
+  },
+  "markdown": {
+    "description": "Send implementation-specific Markdown data; availability depends on the OneBot backend.",
+    "example_json": {
+      "data": "{\"content\":\"**Details**\"}"
+    }
+  },
+  "segment": {
+    "description": "Send a complete raw OneBot {type,data} segment envelope; availability depends on the OneBot backend.",
+    "example_json": {
+      "data": "{\"type\":\"poke\",\"data\":{\"type\":\"1\",\"id\":\"1\"}}"
+    }
+  }
+}

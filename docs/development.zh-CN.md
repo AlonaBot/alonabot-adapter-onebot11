@@ -15,7 +15,7 @@ env GOTOOLCHAIN=(go env GOVERSION) go -C (go list -m -f '{{.Dir}}' github.com/Al
 
 ## 验证改动
 
-按影响选择检查。Go、依赖和 CI 门禁变更触发以下 Go 检查；组件资源和检查工作流变更也触发 `alonabot check .`。
+按影响选择检查。Go、依赖、`internal/onebot11/declarations/*.json`、`client/i18n/*.json` 和 CI 门禁变更触发以下 Go 检查；组件资源和检查工作流变更也触发 `alonabot check .`。
 
 ```fish
 go generate ./...
@@ -34,6 +34,16 @@ Schema 生成入口为 `internal/schema/main.go`，通过 `go generate ./...` �
 
 文档和 GitHub 元数据检查改动链接、YAML、脚本及 `git diff --check`。CI 的 Repository 比较事件 base SHA 与 HEAD；纯文档改动跳过 Go 检查。PR 记录实际命令、平台、失败与未运行项。
 
+## 维护平台声明
+
+平台能力、格式覆盖项、组合规则和扩展说明与示例位于 `internal/onebot11/declarations/`。直接编辑对应的多行 JSON；`formats.go` 复用 SDK 标准 Schema 与例子，`declarations.go` 保留扩展类型绑定，事件和动作注册分别位于 `extension_event.go`、`action.go`。预检在 `check.go`，转发装配在 `forward_send.go`；修改说明时核对这些行为所有者。
+
+每次装配 `Descriptor()` 都重新解析资源并创建独立数据。固定资源解析失败会 panic，错误含资源路径并用 `%w` 保留原始原因。JSON 中的例子保留结构，`Raw.data` 等协议字符串保持其原始载荷含义。
+
+迁移声明前先在本地固定完整 Descriptor 或真实 Session 的 REGISTER；SDK 扩展、事件、动作包含私有字段，直接 `json.Marshal` 会丢失信息。使用本地反射验证或真实 REGISTER 比对名称、版本、状态、Schema、说明、例子、来源、限额与顺序；HTTP 只比对路由元数据。修改一次返回的可变声明后，再次获取仍应与固定基线一致。新增验证留在已忽略的 `*_local_test.go` 或 `tmp/test/`，然后运行上述门禁和 `alonabot test .` 检验离线真实 Session 注册。CI 中仅改声明 JSON 也触发 Go 与组件检查，普通文档仍沿用文档检查路径。
+
+`ButtonsText` 的文案由 `client/i18n/en-US.json`（英文源）与 `client/i18n/zh-CN.json`（中文翻译）维护，经 Core 的 `contracts/i18n.Parse` 校验键和占位符，再由 `Format` 格式化。该纯 helper 沿用默认中文输出，独立于组件 Session；修改资源时保留原有标点、URL 括号及行列空白。资源单独变更也触发 Go 与组件检查。
+
 ## 源码导航
 
 - `onebot11.go`: 公开构造入口
@@ -44,3 +54,7 @@ Schema 生成入口为 `internal/schema/main.go`，通过 `go generate ./...` �
 [Core 源码开发](https://github.com/AlonaBot/AlonaBot/blob/main/docs/development.zh-CN.md) · [组件开发文档](https://alonabot.github.io/docs/tutorial/project)
 
 本地验证曾覆盖完整通知/请求的类型化 Handler、Core HTTP 入口的反向鉴权与账号复核、SDK 媒体 URL 与共享路径的租约回收，以及慢取件取消。模拟端检查与真实平台验收分别记录。见[SnowLuma 实测问题](usage.zh-CN.md#已知平台问题)。
+
+富消息跨仓联编使用忽略目录下的专用 `tmp/go.work`，只列本仓和对应 Core checkout，并为命令显式设置 `GOWORK`。验证 `go.mod` 固定的远端 SDK 时，设置 `GOWORK=off`。`alonabot test .` 通过离线真实 Session 验证扩展用途、示例与 Schema 注册；`TestRichMessageDelivery` 经公开 Adapter 与 `onebottest` 验证机器人节点、已有消息混排及原始扩展投递。开发候选采用 `0.4.0-dev.0`，双语 changelog 标题为 Unreleased。
+
+现行 CLI 的开发构建使用 `-modfile`，与 workspace 模式冲突。需要本地 Core 候选时，在 `tmp/` 中复制源码快照，仅给快照的 `go.mod` 添加本地 SDK `replace`，以 `GOWORK=off` 运行 `alonabot test` 或 `alonabot run`。本地绝对路径与快照均留在忽略目录。

@@ -118,7 +118,7 @@ func (i *instance) fail(code errcode.Code, message string) {
 
 func (i *instance) reportFailure(code errcode.Code, message string) {
 	if err := i.core.ReportFailure(i.ctx, &errcode.Error{Code: code, Message: message}); err != nil {
-		slog.Error("report onebot failure", "adapter_instance_id", i.id, "error", i.config.safeError(err))
+		slog.Error("onebot failure report to Core failed", "adapter_instance_id", i.id, "error", i.config.safeError(err))
 	}
 }
 

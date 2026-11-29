@@ -1,0 +1,5 @@
+{
+  "messages": {
+    "buttons.callback_unavailable": " (callback button, interaction unavailable)"
+  }
+}
