@@ -137,12 +137,12 @@ for _, part := range c.Event().Message.Chain {
         continue
     }
     nodes, err := bound.ReadReply(reference)
-    if err != nil {
-        // nodes 保留错误发生前已经解析的内容。
-        return err
-    }
     for _, node := range nodes {
         c.Logger().Info("quoted message queried", "content", node.Chain.Text())
+    }
+    if err != nil {
+        // 有效节点已处理，错误保留具体缺失项。
+        return err
     }
 }
 ```
@@ -157,7 +157,9 @@ nodes, err := c.ReadNodes(message.ForwardSegment{PlatformForwardID: resourceID})
 
 Queries accept standard `message: []ForwardNode` and SnowLuma `messages: []Message`. CQ strings inside nodes are parsed only at the query boundary. Legacy XML forward cards expand by resource ID; a missing ID preserves the original segment and returns an error with its path. Resource IDs and message IDs remain distinct. Expanded nodes use Chain, while raw queries retain original message-reference IDs. Sender, time, and integer precision stay intact.
 
-Child resources and message references expand recursively. Cycle errors contain the node path, and valid repeated sibling nodes remain. Query failures return already parsed valid nodes with the original error. Core registers returned media and authorizes it for the current call. `GetMessage` and `GetForwardMessage` still provide raw query access through `Result[T]{Value, Raw}`.
+Child resources and message references expand recursively. Cycle errors contain the node path, and valid repeated sibling nodes remain. Reading continues after a failed node and returns all valid content with the specific errors. Core registers returned media and authorizes it for the current call. `GetMessage` and `GetForwardMessage` still provide raw query access through `Result[T]{Value, Raw}`.
+
+When `ReadReply` or `ReadNodes` reads an original message ID, it verifies the `get_msg` response's `message_id`, `message_type`, and conversation before expanding text or media. Groups also require a matching `group_id`. Private conversations verify the peer through the actual `sender.user_id`; messages sent by the bot require the implementation to supply `target_id`. Missing ownership fields or a different target return a specific error. The Agent retains the current question and valid content, passing that error to the model as a missing-reference detail.
 
 ```go
 groupFile, err := bound.GetGroupFileURL(client.GetGroupFileURLParams{FileID: fileID})

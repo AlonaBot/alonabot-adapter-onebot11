@@ -125,12 +125,12 @@ for _, part := range c.Event().Message.Chain {
         continue
     }
     nodes, err := bound.ReadReply(reference)
-    if err != nil {
-        // nodes 保留错误发生前已经解析的内容。
-        return err
-    }
     for _, node := range nodes {
         c.Logger().Info("quoted message queried", "content", node.Chain.Text())
+    }
+    if err != nil {
+        // 有效节点已处理，错误保留具体缺失项。
+        return err
     }
 }
 ```
@@ -143,7 +143,9 @@ for _, part := range c.Event().Message.Chain {
 nodes, err := c.ReadNodes(message.ForwardSegment{PlatformForwardID: resourceID})
 ```
 
-查询同时支持标准 `message: []ForwardNode` 和 SnowLuma `messages: []Message`；节点中的 CQ 字符串仅在查询入口解析。查询中的旧式 XML 转发卡片按资源 ID 展开；卡片缺少资源 ID 时保留原段并返回带路径的错误。资源 ID 与消息 ID 分开使用；展开成功的节点使用 Chain，原消息引用 ID 由原始查询保留。发送者、时间和整数精度保持原值。子资源与消息引用递归展开，循环错误包含具体节点路径，合法的重复兄弟节点保留。查询出错时返回已解析的合法节点和原错误；返回媒体先由 Core 登记，再按当前调用授权。`GetMessage`、`GetForwardMessage` 继续提供 `Result[T]{Value, Raw}` 原始查询能力。
+查询同时支持标准 `message: []ForwardNode` 和 SnowLuma `messages: []Message`；节点中的 CQ 字符串仅在查询入口解析。查询中的旧式 XML 转发卡片按资源 ID 展开；卡片缺少资源 ID 时保留原段并返回带路径的错误。资源 ID 与消息 ID 分开使用；展开成功的节点使用 Chain，原消息引用 ID 由原始查询保留。发送者、时间和整数精度保持原值。子资源与消息引用递归展开，循环错误包含具体节点路径，合法的重复兄弟节点保留。一个节点失败后继续读取后续节点，同时返回所有有效内容和具体错误；返回媒体先由 Core 登记，再按当前调用授权。`GetMessage`、`GetForwardMessage` 继续提供 `Result[T]{Value, Raw}` 原始查询能力。
+
+`ReadReply` 和 `ReadNodes` 读取原消息 ID 时，在展开正文和媒体前核对 `get_msg` 返回的 `message_id`、`message_type` 与当前会话。群聊还要求 `group_id` 匹配；私聊按实际 `sender.user_id` 核对对端，机器人发出的私聊消息需要实现端提供 `target_id`。缺少归属字段或目标不符会返回具体错误；Agent 保留本轮问题和有效内容，将该错误作为引用缺失项交给模型。
 
 ```go
 groupFile, err := bound.GetGroupFileURL(client.GetGroupFileURLParams{FileID: fileID})

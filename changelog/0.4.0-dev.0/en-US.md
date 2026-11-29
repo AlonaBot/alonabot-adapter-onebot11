@@ -7,4 +7,5 @@
 
 ## Fixed
 
+- Verify original message IDs and group/private ownership before reading contents, report missing ownership fields, and retain valid nodes while continuing after partial failures.
 - Enable delivery of complete `onebot11.segment` envelopes, preserving data fields and integer precision; forwards retain mixed bot-authored and same-session message-reference nodes.
