@@ -59,7 +59,7 @@ func (i *instance) readNodes(ctx context.Context, to string, forward msg.Forward
 				items = append(items, item)
 			}
 			if nodeErr != nil {
-				return items, errors.Join(err, nodeErr)
+				err = errors.Join(err, nodeErr)
 			}
 		}
 		return items, err
@@ -69,21 +69,27 @@ func (i *instance) readNodes(ctx context.Context, to string, forward msg.Forward
 		if item.PlatformMessageID != "" {
 			key := "message:" + item.PlatformMessageID
 			if ancestors[key] {
-				return items, fmt.Errorf("%s: cyclic message reference %s", nodePath, item.PlatformMessageID)
+				err = errors.Join(err, fmt.Errorf("%s: cyclic message reference %s", nodePath, item.PlatformMessageID))
+				continue
 			}
 			ancestors[key] = true
 			var raw json.RawMessage
 			callErr := i.callAPI(ctx, "get_msg", map[string]any{"message_id": item.PlatformMessageID}, &raw, true)
 			var readErr error
 			if len(raw) > 0 {
-				item, readErr = i.readNode(ctx, to, raw, ancestors, nodePath)
+				readErr = i.verifyMessageTarget(raw, item.PlatformMessageID, to)
+				if readErr == nil {
+					item, readErr = i.readNode(ctx, to, raw, ancestors, nodePath)
+				}
+			} else if callErr == nil {
+				readErr = errors.New("get_msg returned no message data")
 			}
 			delete(ancestors, key)
 			if len(item.Chain) > 0 {
 				items = append(items, item)
 			}
 			if joined := errors.Join(callErr, readErr); joined != nil {
-				return items, fmt.Errorf("%s: %w", nodePath, joined)
+				err = errors.Join(err, fmt.Errorf("%s: %w", nodePath, joined))
 			}
 		} else {
 			chain, readErr := i.expandQueryChain(ctx, to, item.Chain, ancestors, nodePath)
@@ -92,11 +98,49 @@ func (i *instance) readNodes(ctx context.Context, to string, forward msg.Forward
 				items = append(items, item)
 			}
 			if readErr != nil {
-				return items, readErr
+				err = errors.Join(err, readErr)
 			}
 		}
 	}
-	return items, nil
+	return items, err
+}
+
+// verifyMessageTarget 在读取正文和媒体前核对平台返回的原消息归属。
+func (i *instance) verifyMessageTarget(raw json.RawMessage, id, to string) error {
+	var location struct {
+		MessageID   json.Number `json:"message_id"`
+		MessageType string      `json:"message_type"`
+		GroupID     json.Number `json:"group_id"`
+		TargetID    json.Number `json:"target_id"`
+		Sender      struct {
+			UserID json.Number `json:"user_id"`
+		} `json:"sender"`
+	}
+	if err := json.Unmarshal(raw, &location); err != nil {
+		return fmt.Errorf("decode get_msg location: %w", err)
+	}
+	if location.MessageID == "" || string(location.MessageID) != id {
+		return fmt.Errorf("get_msg message_id %q does not match requested %q", location.MessageID, id)
+	}
+	_, chat, _, _ := msg.ParseSID(to) // ReadNodes 已校验目标，递归查询沿用同一目标。
+	kind, chatID, _ := strings.Cut(chat, ":")
+	if location.MessageType != kind {
+		return fmt.Errorf("get_msg message_type %q does not match current %q", location.MessageType, kind)
+	}
+	if kind == "group" {
+		if location.GroupID == "" || string(location.GroupID) != chatID {
+			return fmt.Errorf("get_msg group_id %q does not match current group %q", location.GroupID, chatID)
+		}
+		return nil
+	}
+	peer := location.Sender.UserID
+	if string(peer) == i.account.ID {
+		peer = location.TargetID
+	}
+	if peer == "" || string(peer) != chatID {
+		return fmt.Errorf("get_msg private peer %q does not match current peer %q", peer, chatID)
+	}
+	return nil
 }
 
 func (i *instance) readNode(ctx context.Context, to string, raw json.RawMessage, ancestors map[string]bool, path string) (item msg.ForwardItem, err error) {
@@ -173,20 +217,23 @@ func (i *instance) readNode(ctx context.Context, to string, raw json.RawMessage,
 }
 
 func (i *instance) expandQueryChain(ctx context.Context, to string, chain msg.Chain, ancestors map[string]bool, path string) (msg.Chain, error) {
+	var resolved msg.Chain
+	var failures []error
 	for index, segment := range chain {
 		if forward, ok := segment.(msg.ForwardSegment); ok && len(forward.Items) == 0 {
 			items, err := i.readNodes(ctx, to, forward, ancestors, fmt.Sprintf("%s[%d]", path, index))
 			forward.Items = items
-			chain[index] = forward
+			segment = forward
 			if err != nil {
+				failures = append(failures, err)
 				if len(items) == 0 {
-					return chain[:index], err
+					continue
 				}
-				return chain[:index+1], err
 			}
 		}
+		resolved = append(resolved, segment)
 	}
-	return chain, nil
+	return resolved, errors.Join(failures...)
 }
 
 // queryContent 仅为查询响应解析 CQ 字符串；实时上报仍要求数组。
@@ -249,20 +296,25 @@ func (i *instance) queryChain(ctx context.Context, raw json.RawMessage, to strin
 		var header struct {
 			Type string `json:"type"`
 		}
-		if err = json.Unmarshal(rawSegment, &header); err != nil {
-			return chain, err
+		if decodeErr := json.Unmarshal(rawSegment, &header); decodeErr != nil {
+			err = errors.Join(err, fmt.Errorf("%s[%d]: %w", path, index, decodeErr))
+			continue
 		}
 		if header.Type == "xml" {
 			forward, recognized, parseErr := queryXMLForward(rawSegment)
 			if recognized {
 				if parseErr != nil {
 					part, decodeErr := messageChain(append(append([]byte{'['}, rawSegment...), ']'), to, i.id)
-					return append(chain, part...), fmt.Errorf("%s[%d]: %w", path, index, errors.Join(parseErr, decodeErr))
+					chain = append(chain, part...)
+					err = errors.Join(err, fmt.Errorf("%s[%d]: %w", path, index, errors.Join(parseErr, decodeErr)))
+					continue
 				}
-				rawSegment, err = json.Marshal(wireSegment{"forward", map[string]string{"id": forward}})
-				if err != nil {
-					return chain, err
+				mapped, encodeErr := json.Marshal(wireSegment{"forward", map[string]string{"id": forward}})
+				if encodeErr != nil {
+					err = errors.Join(err, fmt.Errorf("%s[%d]: %w", path, index, encodeErr))
+					continue
 				}
+				rawSegment = mapped
 				header.Type = "forward"
 			}
 		}
@@ -272,7 +324,7 @@ func (i *instance) queryChain(ctx context.Context, raw json.RawMessage, to strin
 				chain = append(chain, msg.ForwardSegment{Items: []msg.ForwardItem{item}})
 			}
 			if readErr != nil {
-				return chain, readErr
+				err = errors.Join(err, readErr)
 			}
 		} else {
 			part, readErr := messageChain(append(append([]byte{'['}, rawSegment...), ']'), to, i.id)
@@ -281,11 +333,11 @@ func (i *instance) queryChain(ctx context.Context, raw json.RawMessage, to strin
 			}
 			chain = append(chain, part...)
 			if readErr != nil {
-				return chain, fmt.Errorf("%s[%d]: %w", path, index, readErr)
+				err = errors.Join(err, fmt.Errorf("%s[%d]: %w", path, index, readErr))
 			}
 		}
 	}
-	return chain, nil
+	return chain, err
 }
 
 // queryXMLForward 识别查询中的旧式转发卡片，缺少资源 ID 时保留原段并报告展开失败。
