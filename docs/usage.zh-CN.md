@@ -41,7 +41,28 @@ HTTPS URL 直接交给协议端，同实例的入站媒体使用平台文件标�
 
 `SendResult.PartResults` 包含子资源上传与父消息发送，保留每个物理操作对应的片段索引、平台消息 ID、明确拒绝、结果未知及未尝试状态。中途失败时保留已经成功的回执，整体返回 `PARTIAL`；文件上传和异步响应可以成功且没有消息 ID。撤回按输入顺序调用 `delete_msg`。
 
-`segment` 包提供 `Face`、`JSON`、`XML`、`Music`、`Share`、`Location`、`Contact`、`Empty` 和 `Raw` 载荷，以及 `NewFace`、`AtAll`、`NewJSON`、`NewXML`、`NewMusic`、`NewShare`、`NewLocation`、`RPS`、`Dice`、`Shake`、`NewContact` 构造函数。`Raw.Data` 保存完整 data JSON 字符串，SDK 声明按字符串传输以保留全部字段与数字精度。`onebot11.face` 与 `onebot11.at_all` 支持收发；json、xml、music、share、location、rps、dice、shake、contact、markdown 通过对应声明的 extension 保留完整 `data`，也可交给协议端发送。未知段保存在只读的 `onebot11.segment` 扩展中。入站 forward 保留平台资源标识，通过 `c.ReadNodes` 展开；发送使用 SDK `ForwardItem`。`segment.ForwardRef(id)` 为 OneBot 专有资源引用，Adapter 在发送前自行查询，并按目标重建节点。
+`segment` 包提供 `Face`、`JSON`、`XML`、`Music`、`Share`、`Location`、`Contact`、`Empty` 和 `Raw` 载荷，以及 `NewFace`、`AtAll`、`NewJSON`、`NewXML`、`NewMusic`、`NewShare`、`NewLocation`、`RPS`、`Dice`、`Shake`、`NewContact` 构造函数。`Raw.Data` 保存完整 data JSON 字符串，SDK 声明按字符串传输以保留全部字段与数字精度。`onebot11.face` 与 `onebot11.at_all` 支持收发；json、xml、music、share、location、rps、dice、shake、contact、markdown 通过对应声明的 extension 保留完整 `data`，也可交给协议端发送。未知段保存在可收发的 `onebot11.segment` 扩展中。入站 forward 保留平台资源标识，通过 `c.ReadNodes` 展开；发送使用 SDK `ForwardItem`。`segment.ForwardRef(id)` 为 OneBot 专有资源引用，Adapter 在发送前自行查询，并按目标重建节点。
+
+### 出站描述与只读预检
+
+富消息开发候选提供按目标查询的格式、来源和组合声明。标准字段 Schema 由 SDK `message.StandardFormats` 提供；Adapter 补充平台条件，每个已有扩展都提供用途、同一 Schema 下的载荷例子和原有版本 1。
+
+交互调用 `c.DescribeMessage(c.Session(), sdk.Via(c.Instance()))` 读取描述，再用 `c.CheckMessage(c.Session(), chain, sdk.Via(c.Instance()))` 检查准备发送的链。定时调用使用 `sdk.DescribeMessage` / `sdk.CheckMessage` 和保存的目标、实例。状态为 `supported`、`unsupported`、`unknown`，错误包含对应规则名。
+
+- `text` 仅支持普通文字，带 `entities` 或 Markdown 格式时由 `onebot11.plain_text` 拒绝；标准 `markdown`、`buttons` 由 `onebot11.unsupported_formats` 拒绝。
+- 图片、视频、语音的 caption 转成跟随的文本段；文件 caption 和图片 alt 由 `onebot11.media` 拒绝。来源声明为 `https_url`、`media_ref`、`incoming`、`inline_base64`、`platform_file`；Core 负责媒体授权与发送时的来源准备，`platform_file` 仅供 Adapter 使用。
+- `onebot11.reply_first` 要求至多一个同目标、同实例的引用，并且首操作为普通消息（包括视频、语音）；文件或转发作为首操作时拒绝，节点内引用同样拒绝。
+- `onebot11.forward_nodes` 支持机器人自编节点与同目标、同实例已有消息句柄混排。Agent 自编节点使用机器人账号和昵称；SDK 显式提供的来源与时间仍按既有契约保留。节点允许递归转发和文件，混合正文/子节点时沿用子资源先上传的顺序。
+
+预检复用发送计划，只读检查格式与组合；媒体取件、平台请求、租约、按钮签发和历史均留在各自既有操作。`segment.ForwardRef` 的内容依赖平台查询，结构通过后返回 `unknown`，发送阶段查询并重建；同链其他已知违规仍返回具体错误。最终发送继续执行完整校验并返回平台实际结果。
+
+`onebot11.segment` 的 `Raw.Data` 接收完整 `{type,data}` 对象，其中 `type` 非空、`data` 为对象；Adapter 按原段类型发送，保留扩展字段和整数精度，平台支持情况由响应确定。例如：
+
+```go
+raw := message.Extension("onebot11", "onebot11.segment", 1, segment.Raw{
+    Data: `{"type":"poke","data":{"type":"1","id":"1"}}`,
+})
+```
 
 `event` 包提供 `sdk.EventType`：`Poke`、`LuckyKing`、`Honor`、`GroupAdmin`、`GroupBan`、`GroupUpload`、`FriendAdd`、`FriendRequest`、`GroupRequest`、`InputStatus`、`Notice`、`Request`，及其类型化载荷。事件名为 `onebot11.<snake_case>`，版本均为 1；末两项的 `Raw` 字段保留未知通知、请求的完整 JSON 原文字符串。未知上报没有群号或用户号时保留账号身份，`Session` 为空。群文件通知按声明提取文件字段，实现端附加字段仍保留在 `PlatformPayload`。标准消息、撤回和成员进退群使用 SDK 标准事件。
 
@@ -104,15 +125,17 @@ for _, part := range c.Event().Message.Chain {
         continue
     }
     nodes, err := bound.ReadReply(reference)
-    if err != nil {
-        // nodes 保留错误发生前已经解析的内容。
-        return err
-    }
     for _, node := range nodes {
         c.Logger().Info("quoted message queried", "content", node.Chain.Text())
     }
+    if err != nil {
+        // 有效节点已处理，错误保留具体缺失项。
+        return err
+    }
 }
 ```
+
+`client.From` 接收实现 `client.Caller` 的专用 SDK Context，共用可信动作绑定与当前会话节点读取。
 
 这里 `message` 指 `github.com/AlonaBot/AlonaBot/sdk/message`，`bound` 沿用 `client.From(c)` 的结果。`GetForwardMessage` 的标准响应通过 `Value.Message` 取得 `ForwardNode` 序列：`node.Data.UserID` 使用 `json.Number` 保留十进制字符串或整数 ID 的精度，`Nickname` 保存昵称，`Content` 保留消息段数组或 CQ 码字符串的原始 JSON。SnowLuma 的 `messages` 响应继续通过 `Value.Messages` 取得类型化消息；两种响应的完整原文和扩展字段均保留在 `Raw`。
 
@@ -122,7 +145,9 @@ for _, part := range c.Event().Message.Chain {
 nodes, err := c.ReadNodes(message.ForwardSegment{PlatformForwardID: resourceID})
 ```
 
-查询同时支持标准 `message: []ForwardNode` 和 SnowLuma `messages: []Message`；节点中的 CQ 字符串仅在查询入口解析。查询中的旧式 XML 转发卡片按资源 ID 展开；卡片缺少资源 ID 时保留原段并返回带路径的错误。资源 ID 与消息 ID 分开使用；展开成功的节点使用 Chain，原消息引用 ID 由原始查询保留。发送者、时间和整数精度保持原值。子资源与消息引用递归展开，循环错误包含具体节点路径，合法的重复兄弟节点保留。查询出错时返回已解析的合法节点和原错误；返回媒体先由 Core 登记，再按当前调用授权。`GetMessage`、`GetForwardMessage` 继续提供 `Result[T]{Value, Raw}` 原始查询能力。
+查询同时支持标准 `message: []ForwardNode` 和 SnowLuma `messages: []Message`；节点中的 CQ 字符串仅在查询入口解析。查询中的旧式 XML 转发卡片按资源 ID 展开；卡片缺少资源 ID 时保留原段并返回带路径的错误。资源 ID 与消息 ID 分开使用；展开成功的节点使用 Chain，原消息引用 ID 由原始查询保留。发送者、时间和整数精度保持原值。子资源与消息引用递归展开，循环错误包含具体节点路径，合法的重复兄弟节点保留。一个节点失败后继续读取后续节点，同时返回所有有效内容和具体错误；返回媒体先由 Core 登记，再按当前调用授权。`GetMessage`、`GetForwardMessage` 继续提供 `Result[T]{Value, Raw}` 原始查询能力。
+
+`ReadReply` 和 `ReadNodes` 读取原消息 ID 时，在展开正文和媒体前核对 `get_msg` 返回的 `message_id`、`message_type` 与当前会话。群聊还要求 `group_id` 匹配；私聊按实际 `sender.user_id` 核对对端，机器人发出的私聊消息需要实现端提供 `target_id`。缺少归属字段或目标不符会返回具体错误；Agent 保留本轮问题和有效内容，将该错误作为引用缺失项交给模型。
 
 ```go
 groupFile, err := bound.GetGroupFileURL(client.GetGroupFileURLParams{FileID: fileID})

@@ -8,7 +8,7 @@ import (
 // Result 同时保留类型化查询结果和平台完整 JSON，包括实现端额外字段。
 type Result[T any] struct {
 	Value T
-	Raw   json.RawMessage
+	Raw   json.RawMessage // 保留本次平台 data 原文，即使类型化解码同时返回错误。
 }
 
 // User 保存好友或陌生人资料，数字 ID 保留 int64 精度。
@@ -36,11 +36,11 @@ type Member struct {
 	Card            string `json:"card"`
 	Role            string `json:"role"`
 	Area            string `json:"area"`
-	JoinTime        int64  `json:"join_time"`
-	LastSentTime    int64  `json:"last_sent_time"`
+	JoinTime        int64  `json:"join_time"`      // Unix 秒。
+	LastSentTime    int64  `json:"last_sent_time"` // Unix 秒。
 	Level           string `json:"level"`
 	Title           string `json:"title"`
-	TitleExpireTime int64  `json:"title_expire_time"`
+	TitleExpireTime int64  `json:"title_expire_time"` // 平台返回的到期 Unix 秒，保留其永久头衔约定。
 	CardChangeable  bool   `json:"card_changeable"`
 	Unfriendly      bool   `json:"unfriendly"`
 }
@@ -49,7 +49,7 @@ type Member struct {
 type Message struct {
 	MessageID   int64           `json:"message_id"`
 	RealID      int64           `json:"real_id"`
-	Time        int64           `json:"time"`
+	Time        int64           `json:"time"` // Unix 秒。
 	MessageType string          `json:"message_type"`
 	Group       bool            `json:"group"`
 	Sender      User            `json:"sender"`
@@ -74,7 +74,7 @@ type ForwardNodeData struct {
 	Nickname  string          `json:"nickname"`
 	Name      string          `json:"name"`
 	Sender    User            `json:"sender"`
-	Time      int64           `json:"time"`
+	Time      int64           `json:"time"` // Unix 秒；未提供时为 0。
 	ID        json.Number     `json:"id"`
 	MessageID json.Number     `json:"message_id"`
 	Content   json.RawMessage `json:"content"` // 消息段数组或 CQ 码字符串

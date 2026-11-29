@@ -1,4 +1,7 @@
 // Package segment 发布 OneBot 专有消息片段载荷。
+//
+// [NewFace]、[NewMusic] 等构造入口返回 SDK 消息片段；[Raw] 保存平台原始 JSON，
+// [ForwardRef] 在发送时查询资源并重建转发节点。
 package segment
 
 import (
@@ -17,7 +20,7 @@ type Face struct {
 
 // Raw 保留平台专有片段的完整 data JSON 字符串，包括实现端扩展字段。
 type Raw struct {
-	Data string `json:"data"`
+	Data string `json:"data"` // onebot11.segment 放完整 {type,data} 外壳；其他原始扩展只放 data 对象。
 }
 
 // JSON 保存 JSON 卡片文本。
@@ -32,7 +35,7 @@ type XML struct {
 
 // Music 保存音乐平台曲目或自定义音乐字段。
 type Music struct {
-	Type    string `json:"type"`
+	Type    string `json:"type"` // 曲库名称或 custom；自定义卡片由 URL、Audio、Title 等字段描述。
 	ID      string `json:"id,omitempty"`
 	URL     string `json:"url,omitempty"`
 	Audio   string `json:"audio,omitempty"`
@@ -51,15 +54,15 @@ type Share struct {
 
 // Location 保存经纬度及地点说明。
 type Location struct {
-	Lat     float64 `json:"lat"`
-	Lon     float64 `json:"lon"`
+	Lat     float64 `json:"lat"` // 纬度，单位度。
+	Lon     float64 `json:"lon"` // 经度，单位度。
 	Title   string  `json:"title,omitempty"`
 	Content string  `json:"content,omitempty"`
 }
 
 // Contact 保存用户或群名片。
 type Contact struct {
-	Type string `json:"type"`
+	Type string `json:"type"` // qq 表示用户，group 表示群。
 	ID   string `json:"id"`
 }
 
@@ -71,6 +74,7 @@ type ForwardReference struct {
 func raw(name string, value any) msg.Segment {
 	data, err := json.Marshal(value)
 	if err != nil {
+		// 交给 SDK 编码原值并保留失败，发送边界仍会拒绝损坏的载荷。
 		return msg.Extension("onebot11", "onebot11."+name, 1, value)
 	}
 	return msg.Extension("onebot11", "onebot11."+name, 1, Raw{Data: string(data)})

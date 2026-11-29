@@ -23,7 +23,7 @@ const unknownActionRetcode = 1404
 // Call 记录一次 OneBot API 请求。
 type Call struct {
 	Action string
-	Params map[string]any
+	Params map[string]any // 数字按 json.Number 保留；Calls 返回独立深副本。
 }
 
 // Server 保存登录身份、待推送上报与 API 调用记录。
@@ -43,7 +43,7 @@ type Server struct {
 	responses   map[string]func(map[string]any) (string, int, any)
 	changed     chan struct{} // 入队时关闭并替换，广播唤醒推送循环。
 	closed      bool
-	handlers    sync.WaitGroup
+	handlers    sync.WaitGroup // Cleanup 等待已升级连接的读写循环全部结束。
 }
 
 // NewServer 在 / 提供通用端点；accessToken 非空时校验 Bearer，并在测试结束时关闭连接和服务。
@@ -83,6 +83,7 @@ func (s *Server) SetLogin(userID int64, nickname string) {
 // Push 复制并按顺序排队上报，记录 message 的 sender 供 get_msg 查询；非法 JSON 使测试失败。
 func (s *Server) Push(events ...json.RawMessage) {
 	s.t.Helper()
+	// 1. 在发布前复制原文并提取查询索引，调用方随后可复用输入缓冲区。
 	pending := make([]json.RawMessage, 0, len(events))
 	messages := make(map[string]json.RawMessage)
 	for _, event := range events {
@@ -100,6 +101,7 @@ func (s *Server) Push(events ...json.RawMessage) {
 		}
 	}
 	s.mu.Lock()
+	// 2. 同一把锁下发布上报及查询索引，再唤醒推送循环。
 	s.pending = append(s.pending, pending...)
 	for id, sender := range messages {
 		s.messages[id] = sender

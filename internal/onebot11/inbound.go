@@ -27,13 +27,13 @@ type receivedEvent struct {
 
 // onebotPost 只读取标准化所需字段；原始上报始终保留在 Event.PlatformPayload。
 type onebotPost struct {
-	Time        *int64          `json:"time"`
+	Time        *int64          `json:"time"` // Unix 秒；指针区分字段缺失与时间 0。
 	SelfID      int64           `json:"self_id"`
 	PostType    string          `json:"post_type"`
 	MessageType string          `json:"message_type"`
 	NoticeType  string          `json:"notice_type"`
 	SubType     string          `json:"sub_type"`
-	MessageID   *int64          `json:"message_id"`
+	MessageID   *int64          `json:"message_id"` // 可缺省，具体事件在归一化边界检查必填项。
 	UserID      *int64          `json:"user_id"`
 	GroupID     *int64          `json:"group_id"`
 	OperatorID  *int64          `json:"operator_id"`
@@ -68,7 +68,7 @@ func (i *instance) deliverEvents() {
 			return
 		}
 		if err != nil {
-			slog.Warn("skip malformed onebot event", "adapter_instance_id", i.id, "error", i.config.safeError(err))
+			slog.Warn("onebot event skipped: malformed payload", "adapter_instance_id", i.id, "error", i.config.safeError(err))
 			continue
 		}
 		if event == nil || i.receiveCtx.Err() != nil {
@@ -96,7 +96,7 @@ func (i *instance) normalize(ctx context.Context, raw json.RawMessage) (*msg.Eve
 		return nil, fmt.Errorf("decode onebot event: %w", err)
 	}
 	if strconv.FormatInt(post.SelfID, 10) != i.account.ID {
-		slog.Warn("skip onebot event with mismatched self_id", "adapter_instance_id", i.id)
+		slog.Warn("onebot event skipped: self_id does not match the bound account", "adapter_instance_id", i.id)
 		return nil, nil
 	}
 	if post.PostType == "message" && len(post.Message) != 0 && post.Message[0] == '"' {
@@ -149,7 +149,7 @@ func (i *instance) normalize(ctx context.Context, raw json.RawMessage) (*msg.Eve
 
 func (i *instance) ignore(post onebotPost) {
 	i.ignored++
-	slog.Debug("ignore unsupported onebot event", "adapter_instance_id", i.id,
+	slog.Debug("onebot event ignored: unsupported category", "adapter_instance_id", i.id,
 		"post_type", i.config.redact.Replace(post.PostType), "notice_type", i.config.redact.Replace(post.NoticeType), "ignored", i.ignored)
 }
 
@@ -265,6 +265,7 @@ func (i *instance) actor(userID int64) *msg.Actor {
 }
 
 func messageChain(raw json.RawMessage, session string, instanceID string) (msg.Chain, error) {
+	// 1. 只接收数组上报，未知片段随后以原始扩展保留。
 	chain := msg.Chain{}
 	var segments []struct {
 		Type string                     `json:"type"`
@@ -276,6 +277,7 @@ func messageChain(raw json.RawMessage, session string, instanceID string) (msg.C
 	if segments == nil {
 		return chain, errors.New("missing onebot message array")
 	}
+	// 2. 媒体登记入站来源，转发保留资源 ID，普通标量按平台字段转换。
 	for _, segment := range segments {
 		var field string
 		switch segment.Type {
@@ -401,6 +403,7 @@ func messageChain(raw json.RawMessage, session string, instanceID string) (msg.C
 			chain = append(chain, msg.Extension(AdapterID, name, 1, segmentpkg.Raw{Data: string(raw)}))
 			continue
 		}
+		// 3. 平台 ID 可为数字或字符串；始终保留十进制精度，再绑定当前会话与实例。
 		var scalar json.Number
 		var value *string
 		if segment.Type == "face" || segment.Type == "at" || segment.Type == "reply" {
