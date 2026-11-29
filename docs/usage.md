@@ -147,6 +147,8 @@ for _, part := range c.Event().Message.Chain {
 }
 ```
 
+`client.From` accepts specialized SDK contexts implementing `client.Caller`, sharing trusted action binding and current-session node reads.
+
 Here `message` is `github.com/AlonaBot/AlonaBot/sdk/message`, and `bound` is the result of `client.From(c)`. Standard `GetForwardMessage` responses expose `ForwardNode` values through `Value.Message`. `node.Data.UserID` uses `json.Number` to preserve decimal-string or integer ID precision; `Nickname` retains the nickname, and `Content` retains raw JSON for a segment array or CQ-code string. SnowLuma `messages` responses expose typed messages through `Value.Messages`. Both retain full raw responses and extensions in `Raw`.
 
 ## Nodes, Markdown, and explicit text conversion

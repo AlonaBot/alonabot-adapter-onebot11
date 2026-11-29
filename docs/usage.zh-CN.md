@@ -135,6 +135,8 @@ for _, part := range c.Event().Message.Chain {
 }
 ```
 
+`client.From` 接收实现 `client.Caller` 的专用 SDK Context，共用可信动作绑定与当前会话节点读取。
+
 这里 `message` 指 `github.com/AlonaBot/AlonaBot/sdk/message`，`bound` 沿用 `client.From(c)` 的结果。`GetForwardMessage` 的标准响应通过 `Value.Message` 取得 `ForwardNode` 序列：`node.Data.UserID` 使用 `json.Number` 保留十进制字符串或整数 ID 的精度，`Nickname` 保存昵称，`Content` 保留消息段数组或 CQ 码字符串的原始 JSON。SnowLuma 的 `messages` 响应继续通过 `Value.Messages` 取得类型化消息；两种响应的完整原文和扩展字段均保留在 `Raw`。
 
 ### 节点、Markdown 与显式文本转换
