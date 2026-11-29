@@ -15,7 +15,7 @@ import (
 	msg "github.com/AlonaBot/AlonaBot/sdk/message"
 )
 
-// ReadNodes 查询转发资源或消息引用，祖先集合仅覆盖当前路径，允许兄弟重复引用。
+// ReadNodes 查询转发资源或消息引用；节点失败后继续读取其余节点，可读内容与错误一起返回。
 func (i *instance) ReadNodes(ctx context.Context, to string, forward msg.ForwardSegment) ([]msg.ForwardItem, *errcode.Error) {
 	if _, err := targetParams(to); err != nil {
 		return nil, safePublic(err)
@@ -27,6 +27,8 @@ func (i *instance) ReadNodes(ctx context.Context, to string, forward msg.Forward
 	return items, safePublic(err)
 }
 
+// readNodes 用 ancestors 记录当前路径上的资源和消息 ID，退出分支时移除，允许兄弟重复引用。
+// path 使用原始输入从 0 起的下标定位错误；返回节点仅保留有正文的条目。
 func (i *instance) readNodes(ctx context.Context, to string, forward msg.ForwardSegment, ancestors map[string]bool, path string) (items []msg.ForwardItem, err error) {
 	if forward.PlatformForwardID != "" {
 		key := "forward:" + forward.PlatformForwardID
@@ -38,8 +40,8 @@ func (i *instance) readNodes(ctx context.Context, to string, forward msg.Forward
 		var raw json.RawMessage
 		callErr := i.callAPI(ctx, "get_forward_msg", map[string]any{"id": forward.PlatformForwardID}, &raw, true)
 		var response struct {
-			Message  []json.RawMessage `json:"message"`
-			Messages []json.RawMessage `json:"messages"`
+			Message  []json.RawMessage `json:"message"`  // 标准节点数组；显式空数组仍优先。
+			Messages []json.RawMessage `json:"messages"` // SnowLuma 节点数组，仅在 message 为 nil 时读取。
 		}
 		if len(raw) > 0 {
 			err = json.Unmarshal(raw, &response)
@@ -107,11 +109,12 @@ func (i *instance) readNodes(ctx context.Context, to string, forward msg.Forward
 
 // verifyMessageTarget 在读取正文和媒体前核对平台返回的原消息归属。
 func (i *instance) verifyMessageTarget(raw json.RawMessage, id, to string) error {
+	// 1. 核对请求 ID，避免将其他消息的正文当作本次查询结果。
 	var location struct {
 		MessageID   json.Number `json:"message_id"`
 		MessageType string      `json:"message_type"`
 		GroupID     json.Number `json:"group_id"`
-		TargetID    json.Number `json:"target_id"`
+		TargetID    json.Number `json:"target_id"` // 机器人发出的私聊消息需提供收件人 ID。
 		Sender      struct {
 			UserID json.Number `json:"user_id"`
 		} `json:"sender"`
@@ -122,7 +125,8 @@ func (i *instance) verifyMessageTarget(raw json.RawMessage, id, to string) error
 	if location.MessageID == "" || string(location.MessageID) != id {
 		return fmt.Errorf("get_msg message_id %q does not match requested %q", location.MessageID, id)
 	}
-	_, chat, _, _ := msg.ParseSID(to) // ReadNodes 已校验目标，递归查询沿用同一目标。
+	// 2. ReadNodes 已校验 to；递归查询沿用该会话，群消息还需群号匹配。
+	_, chat, _, _ := msg.ParseSID(to)
 	kind, chatID, _ := strings.Cut(chat, ":")
 	if location.MessageType != kind {
 		return fmt.Errorf("get_msg message_type %q does not match current %q", location.MessageType, kind)
@@ -133,6 +137,7 @@ func (i *instance) verifyMessageTarget(raw json.RawMessage, id, to string) error
 		}
 		return nil
 	}
+	// 3. 私聊以发送者识别对端；机器人发出的消息改用收件人，字段缺失也会报错。
 	peer := location.Sender.UserID
 	if string(peer) == i.account.ID {
 		peer = location.TargetID
@@ -144,6 +149,7 @@ func (i *instance) verifyMessageTarget(raw json.RawMessage, id, to string) error
 }
 
 func (i *instance) readNode(ctx context.Context, to string, raw json.RawMessage, ancestors map[string]bool, path string) (item msg.ForwardItem, err error) {
+	// 1. 展开 node 外壳，兼容消息正文与转发节点两种平台响应形状。
 	var node struct {
 		Type string          `json:"type"`
 		Data json.RawMessage `json:"data"`
@@ -160,7 +166,7 @@ func (i *instance) readNode(ctx context.Context, to string, raw json.RawMessage,
 		UserID    json.Number `json:"user_id"`
 		Nickname  string      `json:"nickname"`
 		Name      string      `json:"name"`
-		Time      int64       `json:"time"`
+		Time      int64       `json:"time"` // Unix 秒；0 时 OccurredAt 保持零值。
 		Sender    struct {
 			UserID   json.Number `json:"user_id"`
 			Nickname string      `json:"nickname"`
@@ -172,6 +178,7 @@ func (i *instance) readNode(ctx context.Context, to string, raw json.RawMessage,
 	if err = json.Unmarshal(raw, &data); err != nil {
 		return item, fmt.Errorf("%s: %w", path, err)
 	}
+	// 2. 有正文时直接读取；仅有 id 的节点回到 get_msg，并先核实归属。
 	content := data.Content
 	if len(content) == 0 {
 		content = data.Message
@@ -183,6 +190,7 @@ func (i *instance) readNode(ctx context.Context, to string, raw json.RawMessage,
 		}
 		return item, readErr
 	}
+	// 3. 保留平台实际提供的来源与时间，递归展开时同时交回有效内容和读取错误。
 	user := string(data.UserID)
 	if user == "" {
 		user = string(data.Sender.UserID)
@@ -216,6 +224,7 @@ func (i *instance) readNode(ctx context.Context, to string, raw json.RawMessage,
 	return item, err
 }
 
+// expandQueryChain 展开转发引用；失败时保留可读子节点，略过无内容的失败引用，并汇总错误。
 func (i *instance) expandQueryChain(ctx context.Context, to string, chain msg.Chain, ancestors map[string]bool, path string) (msg.Chain, error) {
 	var resolved msg.Chain
 	var failures []error
@@ -287,6 +296,7 @@ func queryContent(raw json.RawMessage) (json.RawMessage, error) {
 	return json.Marshal(segments)
 }
 
+// queryChain 按原始片段下标记录错误；单段失败后继续解析，返回内容可能少于输入。
 func (i *instance) queryChain(ctx context.Context, raw json.RawMessage, to string, ancestors map[string]bool, path string) (chain msg.Chain, err error) {
 	var segments []json.RawMessage
 	if err = json.Unmarshal(raw, &segments); err != nil {
@@ -300,6 +310,7 @@ func (i *instance) queryChain(ctx context.Context, raw json.RawMessage, to strin
 			err = errors.Join(err, fmt.Errorf("%s[%d]: %w", path, index, decodeErr))
 			continue
 		}
+		// 1. 将可识别的旧式转发卡片转为资源引用；缺少资源 ID 时保留原段并记录错误。
 		if header.Type == "xml" {
 			forward, recognized, parseErr := queryXMLForward(rawSegment)
 			if recognized {
@@ -318,6 +329,7 @@ func (i *instance) queryChain(ctx context.Context, raw json.RawMessage, to strin
 				header.Type = "forward"
 			}
 		}
+		// 2. 展开节点或普通片段中的子资源，累计当前片段的有效内容和错误。
 		if header.Type == "node" {
 			item, readErr := i.readNode(ctx, to, rawSegment, ancestors, fmt.Sprintf("%s[%d]", path, index))
 			if len(item.Chain) > 0 {

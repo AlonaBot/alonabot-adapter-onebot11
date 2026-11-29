@@ -1,4 +1,6 @@
 // Package client 提供普通插件可调用的 OneBot 平台动作；运行时由 sdk 执行。
+//
+// [From] 从 [Caller] 取得当前实例和调用上下文；[Client] 执行平台动作并读取当前会话的引用。
 package client
 
 import (
@@ -11,7 +13,9 @@ import (
 
 // Caller 提供可信动作绑定与当前会话节点读取，供专用 SDK Context 共用。
 type Caller interface {
+	// Adapter 取得绑定当前实例和会话的动作客户端。
 	Adapter() (*sdk.AdapterClient, error)
+	// ReadNodes 在当前调用权限下读取节点；部分内容可与错误一起返回。
 	ReadNodes(message.ForwardSegment) ([]message.ForwardItem, error)
 }
 

@@ -1,0 +1,137 @@
+[
+  {
+    "name": "onebot11.plain_text",
+    "formats": [
+      "text"
+    ],
+    "description": "Text must be plain and have no entities.",
+    "example_json": {
+      "parts": [
+        {
+          "text": "Details",
+          "type": "text"
+        },
+        {
+          "type": "mention",
+          "user_id": "7"
+        }
+      ]
+    }
+  },
+  {
+    "name": "onebot11.media",
+    "formats": [
+      "text",
+      "image",
+      "video",
+      "voice",
+      "file"
+    ],
+    "description": "Adjacent ordinary segments combine. Video, voice, file and forward each start a separate operation. Image/video/voice captions become following text; file captions and image alt are unsupported.",
+    "example_json": {
+      "parts": [
+        {
+          "caption": "Image",
+          "source": {
+            "https_url": "https://example.com/image.jpg"
+          },
+          "type": "image"
+        },
+        {
+          "filename": "report.pdf",
+          "source": {
+            "media_ref": "<uploaded-media-ref>"
+          },
+          "type": "file"
+        }
+      ]
+    }
+  },
+  {
+    "name": "onebot11.forward_nodes",
+    "formats": [
+      "forward",
+      "text",
+      "image",
+      "video",
+      "voice",
+      "file",
+      "mention",
+      "quote",
+      "onebot11.forward_ref"
+    ],
+    "description": "Mix bot-authored nodes and confirmed messages from this target and instance. Nested forwards/files are supported; nested quotes are unsupported. Mixed body/child nodes upload child resources before the parent. A forward_ref resource needs platform expansion, so readonly preflight is unknown for its contents.",
+    "example_json": {
+      "parts": [
+        {
+          "nodes": [
+            {
+              "parts": [
+                {
+                  "text": "Summary",
+                  "type": "text"
+                }
+              ]
+            },
+            {
+              "message_ref": "<confirmed-message-ref>"
+            }
+          ],
+          "type": "forward"
+        }
+      ]
+    }
+  },
+  {
+    "name": "onebot11.reply_first",
+    "formats": [
+      "quote",
+      "text",
+      "image",
+      "video",
+      "voice",
+      "file",
+      "forward",
+      "onebot11.forward_ref"
+    ],
+    "description": "One quote from this target/instance attaches to the first ordinary send. File/forward as first operation and nested quotes are unsupported.",
+    "example_json": {
+      "parts": [
+        {
+          "message_ref": "<confirmed-message-ref>",
+          "type": "quote"
+        },
+        {
+          "text": "Reply",
+          "type": "text"
+        }
+      ]
+    }
+  },
+  {
+    "name": "onebot11.extensions",
+    "formats": [
+      "onebot11.segment"
+    ],
+    "description": "Declared version-1 extensions preserve their complete data. onebot11.segment takes Raw.data containing one complete {type,data} envelope and sends that envelope unchanged; implementation support is determined by its response.",
+    "example_json": {
+      "parts": [
+        {
+          "payload": {
+            "data": "{\"type\":\"poke\",\"data\":{\"type\":\"1\",\"id\":\"1\"}}"
+          },
+          "type": "onebot11.segment",
+          "version": 1
+        }
+      ]
+    }
+  },
+  {
+    "name": "onebot11.unsupported_formats",
+    "formats": [
+      "markdown",
+      "buttons"
+    ],
+    "description": "Standard Markdown and buttons are unsupported, including inside forward nodes. The platform-specific onebot11.markdown extension remains available."
+  }
+]

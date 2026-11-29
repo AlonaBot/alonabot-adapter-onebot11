@@ -4,7 +4,6 @@ import (
 	"context"
 	"encoding/json"
 	"errors"
-	"fmt"
 	"slices"
 	"time"
 
@@ -15,15 +14,18 @@ import (
 
 type wireSegment struct {
 	Type string `json:"type"`
-	Data any    `json:"data"`
-}
-type sendPart struct {
-	action  string
-	chain   msg.Chain
-	indexes []uint32
-	reply   *wireSegment
+	Data any    `json:"data"` // 字段表或 json.RawMessage；原始载荷保留扩展字段与数字精度。
 }
 
+// sendPart 保存一个发送动作；引用另存 reply，媒体取件和平台请求留到 executePart。
+type sendPart struct {
+	action  string // send_msg、send_forward_msg 或 upload_file，由执行阶段选择具体平台 API。
+	chain   msg.Chain
+	indexes []uint32     // 原始顶层链从 0 起的下标；首动作还含 reply 的下标，与 chain 长度可不同。
+	reply   *wireSegment // 仅首个普通消息动作可携带，nil 表示无回复引用。
+}
+
+// validateChain 递归检查可发送格式；nested 表示转发节点内的正文，其中禁止回复引用。
 func validateChain(chain msg.Chain, nested bool) error {
 	for _, s := range chain {
 		switch s := s.(type) {
@@ -85,12 +87,14 @@ func validateChain(chain msg.Chain, nested bool) error {
 }
 
 func (i *instance) plan(to string, chain msg.Chain) ([]sendPart, error) {
+	// 1. 纯校验目标与整链格式，供预检和发送共用。
 	if _, err := targetParams(to); err != nil {
 		return nil, err
 	}
 	if err := validateChain(chain, false); err != nil {
 		return nil, err
 	}
+	// 2. 按平台动作拆分正文，并保留每个动作对应的原始片段下标。
 	var parts []sendPart
 	var reply *wireSegment
 	for index, s := range chain {
@@ -107,14 +111,14 @@ func (i *instance) plan(to string, chain msg.Chain) ([]sendPart, error) {
 		}
 		action := "send_msg"
 		separate := false
-		switch s.(type) {
+		switch segment := s.(type) {
 		case msg.VideoSegment, msg.VoiceSegment:
 			separate = true
 		case msg.FileSegment:
 			action = "upload_file"
 			separate = true
 		case msg.ExtensionSegment:
-			if s.(msg.ExtensionSegment).Name == "onebot11.forward_ref" {
+			if segment.Name == "onebot11.forward_ref" {
 				action = "send_forward_msg"
 				separate = true
 			}
@@ -134,6 +138,7 @@ func (i *instance) plan(to string, chain msg.Chain) ([]sendPart, error) {
 		part.chain = append(part.chain, s)
 		part.indexes = append(part.indexes, uint32(index))
 	}
+	// 3. 回复附加到首个普通消息动作，回执索引同时包含被移出的引用片段。
 	if reply != nil {
 		if len(parts) == 0 || parts[0].action != "send_msg" {
 			return nil, errcode.Unsupported.New(replyRule + ": reply requires a message as first operation")
@@ -148,6 +153,7 @@ func (i *instance) plan(to string, chain msg.Chain) ([]sendPart, error) {
 	return parts, nil
 }
 
+// segments 转换片段并返回本次取得的全部清理函数，失败时也由调用者统一回收媒体。
 func (i *instance) segments(ctx context.Context, chain msg.Chain) (out []wireSegment, cleanups []func() error, err error) {
 	media := func(source msg.MediaSource) (string, error) {
 		file, cleanup, err := i.mediaFile(ctx, source)
@@ -211,7 +217,10 @@ func (i *instance) segments(ctx context.Context, chain msg.Chain) (out []wireSeg
 	return
 }
 
+// executePart 的 accepted 保留平台已接收事实，后续清理失败会与该事实一并返回。
+// unavailable 表示平台未提供可用消息 ID；onUpload 记录父消息前的子资源上传。
 func (i *instance) executePart(ctx context.Context, to string, part sendPart, onUpload func(error, bool)) (id string, unavailable bool, accepted bool, err error) {
+	// 1. 获取本动作的目标参数；所有媒体清理函数在返回前统一执行。
 	params, err := targetParams(to)
 	if err != nil {
 		return "", false, false, err
@@ -222,6 +231,7 @@ func (i *instance) executePart(ctx context.Context, to string, part sendPart, on
 			err = errors.Join(err, cleanup())
 		}
 	}()
+	// 2. 将逻辑动作装配为平台 API，转发的子资源先于父消息上传。
 	action := part.action
 	switch action {
 	case "upload_file":
@@ -268,6 +278,7 @@ func (i *instance) executePart(ctx context.Context, to string, part sendPart, on
 		}
 		params["message"] = segments
 	}
+	// 3. 记录平台接收状态与消息 ID，异步响应和文件上传允许缺少 ID。
 	var response struct {
 		MessageID json.Number `json:"message_id"`
 	}
@@ -301,6 +312,7 @@ func safePublic(err error) *errcode.Error {
 
 // Send 先完成整链计划，再逐项发送；首次失败后保留未尝试部分与已确认回执。
 func (i *instance) Send(ctx context.Context, to string, chain msg.Chain) (*msg.SendResult, *errcode.Error) {
+	// 1. 展开资源引用并完成整链计划，正文发送前即可拒绝本地格式错误。
 	chain, err := i.expandSendChain(ctx, to, chain)
 	if err != nil {
 		return nil, safePublic(err)
@@ -309,6 +321,7 @@ func (i *instance) Send(ctx context.Context, to string, chain msg.Chain) (*msg.S
 	if err != nil {
 		return nil, safePublic(err)
 	}
+	// 2. 按动作发送并记录子资源回执；首次错误后的父动作保持未尝试。
 	result := &msg.SendResult{Session: to, AdapterInstanceID: i.id, Status: msg.SendAccepted}
 	var failure *errcode.Error
 	for index, part := range parts {
@@ -427,212 +440,4 @@ func (i *instance) Delete(ctx context.Context, to string, ids []string) (*msg.De
 		result.Items = append(result.Items, item)
 	}
 	return result, failure
-}
-
-// forwardNodes 保留节点来源与时间，所有临时文件归最终父操作统一清理。
-func (i *instance) forwardNodes(ctx context.Context, items []msg.ForwardItem) (nodes []wireSegment, cleanups []func() error, err error) {
-	for _, item := range items {
-		data := map[string]any{}
-		if item.PlatformMessageID != "" && len(item.Chain) == 0 {
-			data["id"] = item.PlatformMessageID
-		} else {
-			content, cleanup, e := i.segments(ctx, item.Chain)
-			cleanups = append(cleanups, cleanup...)
-			if e != nil {
-				return nodes, cleanups, e
-			}
-			data["content"] = content
-			data["user_id"] = i.account.ID
-			data["nickname"] = i.Account().DisplayName
-			if item.Source != nil {
-				if item.Source.ExternalUserID != "" {
-					data["user_id"] = item.Source.ExternalUserID
-				}
-				if item.Source.DisplayName != "" {
-					data["nickname"] = item.Source.DisplayName
-				}
-			}
-			if !item.OccurredAt.IsZero() {
-				data["time"] = item.OccurredAt.Unix()
-			}
-		}
-		nodes = append(nodes, wireSegment{"node", data})
-	}
-	return
-}
-
-// decodeRawNode 保留未知字段和数字原文，只将数组 content 转成递归发送所需的片段。
-func decodeRawNode(raw json.RawMessage) (map[string]any, error) {
-	var fields map[string]json.RawMessage
-	if err := json.Unmarshal(raw, &fields); err != nil {
-		return nil, fmt.Errorf("decode raw node data: %w", err)
-	}
-	data := make(map[string]any, len(fields))
-	for name, value := range fields {
-		data[name] = value
-	}
-	content := fields["content"]
-	if len(content) == 0 || content[0] != '[' {
-		return data, nil
-	}
-	var children []struct {
-		Type string          `json:"type"`
-		Data json.RawMessage `json:"data"`
-	}
-	if err := json.Unmarshal(content, &children); err != nil {
-		return nil, fmt.Errorf("decode raw node content: %w", err)
-	}
-	segments := make([]wireSegment, len(children))
-	for n, child := range children {
-		segments[n] = wireSegment{child.Type, child.Data}
-	}
-	data["content"] = segments
-	return data, nil
-}
-
-// materializeMixed 原生纯 node 数组直接递归；混合内容仅上传子资源，最后发送父消息。
-func (i *instance) materializeMixed(ctx context.Context, to string, segments []wireSegment, onUpload func(error, bool)) ([]wireSegment, error) {
-	hasNode, hasOther := false, false
-	for index, segment := range segments {
-		if segment.Type != "node" {
-			hasOther = true
-			continue
-		}
-		hasNode = true
-		data, constructed := segment.Data.(map[string]any)
-		if !constructed {
-			var err error
-			data, err = decodeRawNode(segment.Data.(json.RawMessage))
-			if err != nil {
-				return segments, err
-			}
-		}
-		if content, ok := data["content"].([]wireSegment); ok {
-			next, err := i.materializeMixed(ctx, to, content, onUpload)
-			if err != nil {
-				return segments, err
-			}
-			data["content"] = next
-		}
-		segments[index].Data = data
-	}
-	if !hasNode || !hasOther {
-		return segments, nil
-	}
-	var out []wireSegment
-	for index := 0; index < len(segments); {
-		if segments[index].Type != "node" {
-			out = append(out, segments[index])
-			index++
-			continue
-		}
-		end := index + 1
-		for end < len(segments) && segments[end].Type == "node" {
-			end++
-		}
-		params, err := targetParams(to)
-		if err != nil {
-			return segments, err
-		}
-		delete(params, "message_type")
-		delete(params, "user_id")
-		params["messages"] = segments[index:end]
-		var result struct {
-			ResID     string `json:"res_id"`
-			ForwardID string `json:"forward_id"`
-		}
-		if err = i.callAPI(ctx, "upload_forward_msg", params, &result, true); err != nil {
-			onUpload(err, false)
-			return segments, err
-		}
-		id := result.ResID
-		if id == "" {
-			id = result.ForwardID
-		}
-		if id == "" {
-			err = errors.New("upload_forward_msg response has no resource ID")
-			onUpload(err, true)
-			return segments, err
-		}
-		onUpload(nil, true)
-		out = append(out, wireSegment{"forward", map[string]string{"id": id}})
-		index = end
-	}
-	return out, nil
-}
-
-func (i *instance) expandSendChain(ctx context.Context, to string, chain msg.Chain) (msg.Chain, error) {
-	out := make(msg.Chain, 0, len(chain))
-	for _, segment := range chain {
-		if extension, ok := segment.(msg.ExtensionSegment); ok && extension.AdapterID == AdapterID && extension.Name == "onebot11.forward_ref" && extension.Version == 1 {
-			var ref struct {
-				ID string `json:"id"`
-			}
-			if err := json.Unmarshal([]byte(extension.PayloadJSON), &ref); err != nil {
-				return out, err
-			}
-			if ref.ID == "" {
-				return out, errcode.InvalidArgument.New("missing forward resource ID")
-			}
-			items, err := i.ReadNodes(ctx, to, msg.ForwardSegment{PlatformForwardID: ref.ID})
-			if err != nil {
-				return out, err
-			}
-			segment = msg.ForwardSegment{Items: items}
-			segment = queriedMediaForSend(segment)
-		}
-		if forward, ok := segment.(msg.ForwardSegment); ok {
-			if forward.PlatformForwardID != "" && len(forward.Items) == 0 {
-				return out, errcode.Unsupported.New("send forward requires items; use onebot11 ForwardRef for resources")
-			}
-			for index, item := range forward.Items {
-				if len(item.Chain) > 0 {
-					content, err := i.expandSendChain(ctx, to, item.Chain)
-					if err != nil {
-						return out, err
-					}
-					item.Chain = content
-					item.PlatformMessageID = ""
-					forward.Items[index] = item
-				}
-			}
-			forward.PlatformForwardID = ""
-			segment = forward
-		}
-		out = append(out, segment)
-	}
-	return out, nil
-}
-
-// queriedMediaForSend 只在 Adapter 内部复用本次平台查询来源，插件侧媒体仍经 Core 授权。
-func queriedMediaForSend(segment msg.Segment) msg.Segment {
-	source := func(value msg.MediaSource) msg.MediaSource {
-		if value.Incoming != nil {
-			return msg.MediaSource{PlatformFile: value.Incoming.Token}
-		}
-		return value
-	}
-	switch value := segment.(type) {
-	case msg.ImageSegment:
-		value.Source = source(value.Source)
-		return value
-	case msg.VideoSegment:
-		value.Source = source(value.Source)
-		return value
-	case msg.VoiceSegment:
-		value.Source = source(value.Source)
-		return value
-	case msg.FileSegment:
-		value.Source = source(value.Source)
-		return value
-	case msg.ForwardSegment:
-		for index, item := range value.Items {
-			for n, child := range item.Chain {
-				item.Chain[n] = queriedMediaForSend(child)
-			}
-			value.Items[index] = item
-		}
-		return value
-	}
-	return segment
 }

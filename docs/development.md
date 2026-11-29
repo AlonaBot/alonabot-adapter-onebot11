@@ -15,7 +15,7 @@ The existing GORM dependency uses upstream releases pinned in `go.mod`.
 
 ## Verify a change
 
-Select checks by the affected behavior. CI runs the following Go checks for Go, dependency, and CI gate changes; component resources and checking workflows also trigger `alonabot check .`.
+Select checks by the affected behavior. CI runs the following Go checks for Go, dependency, `internal/onebot11/declarations/*.json`, `client/i18n/*.json`, and CI gate changes; component resources and checking workflows also trigger `alonabot check .`.
 
 ```fish
 go generate ./...
@@ -32,6 +32,16 @@ alonabot check .
 The schema generator is `internal/schema/main.go`, invoked by `go generate ./...`; compare the result with `adapter_config_schema.json` and keep generation deterministic.
 
 For documentation and GitHub metadata, check the changed links, YAML and scripts, plus `git diff --check`. In CI, Repository compares the event base SHA with HEAD; docs-only changes skip Go checks. Record actual commands, platform, failures, and unrun checks in the PR.
+
+## Maintain platform declarations
+
+Platform capabilities, format overrides, combination rules, and extension descriptions/examples live in `internal/onebot11/declarations/`. Edit the corresponding multiline JSON directly. `formats.go` reuses SDK standard schemas/examples; `declarations.go` keeps extension type bindings. Event and action registrations live in `extension_event.go` and `action.go`. Preflight lives in `check.go`, and forward assembly in `forward_send.go`; check those behavior owners when changing descriptions.
+
+Each `Descriptor()` assembly parses resources again and creates independent data. A fixed-resource parse failure panics with the resource path and wraps the original error with `%w`. Keep examples structured in JSON while preserving the payload meaning of protocol strings such as `Raw.data`.
+
+Before migrating declarations, capture the complete Descriptor or a real Session's REGISTER locally. SDK extensions, events, and actions contain private fields that plain `json.Marshal` would omit. Use a local reflection check or real REGISTER to compare names, versions, status, schemas, descriptions, examples, sources, limits, and order; compare HTTP route metadata only. Mutating one returned declaration must leave a later result equal to the fixed baseline. Keep new verification in ignored `*_local_test.go` files or `tmp/test/`, then run the gates above and `alonabot test .` for real offline Session registration. A declaration JSON change alone triggers Go and component checks in CI; ordinary documentation keeps its existing checks.
+
+`ButtonsText` copy lives in `client/i18n/en-US.json` (English source) and `client/i18n/zh-CN.json` (Chinese translation). Core's `contracts/i18n.Parse` validates keys and placeholders, then `Format` formats the text. This pure helper retains its default Chinese output independently of a component Session; preserve punctuation, URL parentheses, and row/column whitespace when editing resources. A resource change alone also triggers Go and component checks.
 
 ## Source map
 

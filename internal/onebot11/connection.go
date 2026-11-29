@@ -16,17 +16,21 @@ import (
 	"github.com/coder/websocket"
 )
 
-const forwardMode = "forward"
+const (
+	forwardMode = "forward"
+	reverseMode = "reverse"
+)
 
 type connectionConfig struct {
 	Config
-	wsURL       string
+	wsURL       string // 仅连接使用，含凭证的原始地址。
 	accessToken string
-	safeURL     string
-	redact      *strings.Replacer
+	safeURL     string            // 诊断可见地址，已移除用户信息与查询参数。
+	redact      *strings.Replacer // 配置解析后只读，清除错误中的凭证及其转义表示。
 }
 
 func parseConfig(raw []byte) (connectionConfig, error) {
+	// 1. 在配置边界核对字段类型与模式要求，错误只暴露字段名。
 	var fields map[string]json.RawMessage
 	if err := json.Unmarshal(raw, &fields); err != nil || fields == nil {
 		return connectionConfig{}, invalidField("config")
@@ -49,15 +53,15 @@ func parseConfig(raw []byte) (connectionConfig, error) {
 	if config.Mode == "" {
 		config.Mode = forwardMode
 	}
-	if config.Mode != forwardMode && config.Mode != "reverse" {
+	if config.Mode != forwardMode && config.Mode != reverseMode {
 		return connectionConfig{}, invalidField("mode")
 	}
-	if config.Mode == "reverse" {
+	if config.Mode == reverseMode {
 		if id, err := strconv.ParseInt(config.SelfID, 10, 64); err != nil || id <= 0 {
 			return connectionConfig{}, invalidField("self_id")
 		}
 	}
-	// Core 的 object 配置会补齐空字段；两个路径都为空表示关闭共享目录。
+	// 2. Core 的 object 配置会补齐空字段；两个路径都为空表示关闭共享目录。
 	if config.MediaDir != nil && config.MediaDir.Local == "" && config.MediaDir.Remote == "" {
 		config.MediaDir = nil
 	}
@@ -75,7 +79,7 @@ func parseConfig(raw []byte) (connectionConfig, error) {
 	if err != nil {
 		return connectionConfig{}, invalidField("ws_url")
 	}
-	if config.Mode == forwardMode && (err != nil || parsed.Hostname() == "" || (parsed.Scheme != "ws" && parsed.Scheme != "wss") || parsed.Fragment != "") {
+	if config.Mode == forwardMode && (parsed.Hostname() == "" || (parsed.Scheme != "ws" && parsed.Scheme != "wss") || parsed.Fragment != "") {
 		return connectionConfig{}, invalidField("ws_url")
 	}
 	token, err := stringField("access_token")
@@ -83,10 +87,10 @@ func parseConfig(raw []byte) (connectionConfig, error) {
 		return connectionConfig{}, err
 	}
 
-	if config.Mode == "reverse" && token == "" {
+	if config.Mode == reverseMode && token == "" {
 		return connectionConfig{}, invalidField("access_token")
 	}
-	// URL 的用户信息和查询字符串只供连接使用，诊断路径提前生成脱敏表示。
+	// 3. URL 的用户信息和查询字符串只供连接使用，诊断路径提前生成脱敏表示。
 	clean := *parsed
 	clean.User, clean.RawQuery, clean.ForceQuery = nil, "", false
 	var replacements []string
@@ -150,12 +154,15 @@ type sanitizedError struct {
 	cause   error
 }
 
-func (e *sanitizedError) Error() string        { return e.message }
+// Error 返回脱敏后的诊断文本。
+func (e *sanitizedError) Error() string { return e.message }
+
+// Is 保留原始错误的匹配关系，供取消和超时判断。
 func (e *sanitizedError) Is(target error) bool { return errors.Is(e.cause, target) }
 
 type apiResponse struct {
 	Status  string          `json:"status"`
-	Retcode *int            `json:"retcode"`
+	Retcode *int            `json:"retcode"` // nil 表示缺少字段，区别于成功码 0。
 	Data    json.RawMessage `json:"data"`
 	Message string          `json:"message"`
 	Wording string          `json:"wording"`
@@ -173,12 +180,16 @@ func (i *instance) call(ctx context.Context, action string, params any, result a
 // apiCallError 保留请求是否可能写出，发送汇总据此区分拒绝与未知。
 type apiCallError struct {
 	cause     error
-	attempted bool
+	attempted bool // 请求已进入 WebSocket 写入，写失败也可能被平台接收。
 }
 
+// Error 返回原始调用错误文本。
 func (e *apiCallError) Error() string { return e.cause.Error() }
+
+// Unwrap 保留原始调用错误，供结果汇总判断取消和平台状态。
 func (e *apiCallError) Unwrap() error { return e.cause }
 
+// callAPI 的 sending 要求账号已复核；登录调用置 false，方可在 ready 前查询身份。
 func (i *instance) callAPI(ctx context.Context, action string, params any, result any, sending bool) error {
 	if err := ctx.Err(); err != nil {
 		return err
@@ -243,7 +254,7 @@ func (i *instance) callAPI(ctx context.Context, action string, params any, resul
 			}
 			return &sdk.Error{Code: errcode.FailedPrecondition, Message: i.config.redact.Replace(message)}
 		}
-		// 异步发送没有可用消息 ID；动作仍须保留平台 data，包括 null。
+		// 3. 异步发送没有可用消息 ID；动作仍须保留平台 data，包括 null。
 		if result == nil {
 			return nil
 		}
@@ -259,6 +270,7 @@ func (i *instance) callAPI(ctx context.Context, action string, params any, resul
 	}
 }
 
+// readConnection 先分流 echo 响应，再将业务上报排队；退出时使该连接的在途调用失败。
 func (i *instance) readConnection(source *receiveConnection) (readError error) {
 	conn := source.conn
 	defer conn.CloseNow()
@@ -273,11 +285,11 @@ func (i *instance) readConnection(source *receiveConnection) (readError error) {
 		}
 		var fields map[string]json.RawMessage
 		if err := json.Unmarshal(raw, &fields); err != nil {
-			slog.Warn("skip malformed onebot frame", "adapter_instance_id", i.id, "error", i.config.safeError(err))
+			slog.Warn("onebot frame skipped: malformed JSON", "adapter_instance_id", i.id, "error", i.config.safeError(err))
 			continue
 		}
 		if fields == nil {
-			slog.Warn("skip malformed onebot frame", "adapter_instance_id", i.id, "error", "onebot frame must be a JSON object")
+			slog.Warn("onebot frame skipped: malformed JSON", "adapter_instance_id", i.id, "error", "onebot frame must be a JSON object")
 			continue
 		}
 		if echo, exists := fields["echo"]; exists {
@@ -286,7 +298,7 @@ func (i *instance) readConnection(source *receiveConnection) (readError error) {
 		}
 		var postType string
 		if err := json.Unmarshal(fields["post_type"], &postType); err != nil {
-			slog.Warn("skip malformed onebot post_type", "adapter_instance_id", i.id, "error", i.config.safeError(err))
+			slog.Warn("onebot frame skipped: malformed post_type", "adapter_instance_id", i.id, "error", i.config.safeError(err))
 			continue
 		}
 		if postType == "meta_event" {
@@ -295,7 +307,7 @@ func (i *instance) readConnection(source *receiveConnection) (readError error) {
 				SubType string `json:"sub_type"`
 			}
 			if err := json.Unmarshal(raw, &meta); err != nil {
-				slog.Warn("skip malformed onebot meta_event", "adapter_instance_id", i.id, "error", i.config.safeError(err))
+				slog.Warn("onebot frame skipped: malformed meta_event", "adapter_instance_id", i.id, "error", i.config.safeError(err))
 				continue
 			}
 			if meta.Event == "lifecycle" && meta.SubType == "connect" {
@@ -307,7 +319,7 @@ func (i *instance) readConnection(source *receiveConnection) (readError error) {
 		case i.events <- receivedEvent{raw: raw, source: source}:
 		default:
 			i.dropped++
-			slog.Warn("onebot event queue full", "adapter_instance_id", i.id, "dropped", i.dropped)
+			slog.Warn("onebot event dropped: receive queue is full", "adapter_instance_id", i.id, "dropped", i.dropped)
 		}
 	}
 }
@@ -315,7 +327,7 @@ func (i *instance) readConnection(source *receiveConnection) (readError error) {
 func (i *instance) respond(rawEcho, raw json.RawMessage) {
 	var echo string
 	if err := json.Unmarshal(rawEcho, &echo); err != nil {
-		slog.Warn("skip invalid onebot response echo", "adapter_instance_id", i.id, "error", i.config.safeError(err))
+		slog.Warn("onebot response skipped: invalid echo", "adapter_instance_id", i.id, "error", i.config.safeError(err))
 		return
 	}
 	var result apiResult

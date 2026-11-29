@@ -6,11 +6,11 @@ import (
 )
 
 type groupTitle struct {
-	ready chan struct{}
-	name  string
+	ready chan struct{} // 唯一查询者写入 name 后关闭，其他实例等待结果。
+	name  string        // ready 关闭后只读；查询失败时保持空值。
 }
 
-// chatTitle 在进程内只查询每个群一次；失败结果也缓存，取消仍可结束等待。
+// chatTitle 在当前 Adapter 内只查询每个群一次；失败结果也缓存，取消仍可结束等待。
 func (i *instance) chatTitle(ctx context.Context, post onebotPost) string {
 	if post.GroupID == nil {
 		return post.Sender.Nickname

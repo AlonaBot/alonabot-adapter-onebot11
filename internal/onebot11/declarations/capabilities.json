@@ -1,0 +1,52 @@
+[
+  {
+    "name": "message.send",
+    "version": 1,
+    "supported": true
+  },
+  {
+    "name": "message.reference",
+    "version": 1,
+    "supported": true
+  },
+  {
+    "name": "message.voice",
+    "version": 1,
+    "supported": true
+  },
+  {
+    "name": "message.forward",
+    "version": 1,
+    "supported": true
+  },
+  {
+    "name": "message.delete",
+    "version": 1,
+    "supported": true
+  },
+  {
+    "name": "media.read",
+    "version": 1,
+    "supported": true
+  },
+  {
+    "name": "message.created",
+    "version": 1,
+    "supported": true
+  },
+  {
+    "name": "message.deleted",
+    "version": 1,
+    "supported": true
+  },
+  {
+    "name": "member.joined",
+    "version": 1,
+    "supported": true
+  },
+  {
+    "name": "member.left",
+    "version": 1,
+    "supported": true
+  }
+]

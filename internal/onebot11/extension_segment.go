@@ -10,7 +10,9 @@ import (
 )
 
 // extensionSegment 在出站边界解析声明的载荷；原始 JSON 保留数字精度与扩展字段。
+// 调用者负责校验 AdapterID 和 Version。
 func extensionSegment(extension msg.ExtensionSegment) (wireSegment, error) {
+	// 1. 处理有专用载荷结构的扩展，其余已声明扩展共用 Raw.Data。
 	name, ok := strings.CutPrefix(extension.Name, "onebot11.")
 	if !ok {
 		return wireSegment{}, errcode.Unsupported.New(extensionRule + ": unsupported onebot segment " + extension.Name)
@@ -44,7 +46,7 @@ func extensionSegment(extension msg.ExtensionSegment) (wireSegment, error) {
 		}
 	}
 	var raw struct {
-		Data string `json:"data"`
+		Data string `json:"data"` // JSON 文本；segment 扩展包含 {type,data} 外壳，其余扩展只含平台 data。
 	}
 	if err := json.Unmarshal([]byte(extension.PayloadJSON), &raw); err != nil {
 		return wireSegment{}, fmt.Errorf("%s: decode extension: %w", extensionRule, err)
@@ -52,6 +54,7 @@ func extensionSegment(extension msg.ExtensionSegment) (wireSegment, error) {
 	if !json.Valid([]byte(raw.Data)) {
 		return wireSegment{}, errcode.InvalidArgument.New(extensionRule + ": invalid raw segment data JSON")
 	}
+	// 2. 原始 segment 提取 type/data；普通扩展直接以名称作为平台片段类型。
 	if name == "segment" {
 		var envelope struct {
 			Type string          `json:"type"`
@@ -66,4 +69,12 @@ func extensionSegment(extension msg.ExtensionSegment) (wireSegment, error) {
 		return wireSegment{envelope.Type, envelope.Data}, nil
 	}
 	return wireSegment{name, json.RawMessage(raw.Data)}, nil
+}
+
+func rawSegment(name string) bool {
+	switch name {
+	case "json", "xml", "music", "share", "location", "rps", "dice", "shake", "contact", "markdown":
+		return true
+	}
+	return false
 }

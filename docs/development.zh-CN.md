@@ -15,7 +15,7 @@ env GOTOOLCHAIN=(go env GOVERSION) go -C (go list -m -f '{{.Dir}}' github.com/Al
 
 ## 验证改动
 
-按影响选择检查。Go、依赖和 CI 门禁变更触发以下 Go 检查；组件资源和检查工作流变更也触发 `alonabot check .`。
+按影响选择检查。Go、依赖、`internal/onebot11/declarations/*.json`、`client/i18n/*.json` 和 CI 门禁变更触发以下 Go 检查；组件资源和检查工作流变更也触发 `alonabot check .`。
 
 ```fish
 go generate ./...
@@ -32,6 +32,16 @@ alonabot check .
 Schema 生成入口为 `internal/schema/main.go`，通过 `go generate ./...` 调用；核对 `adapter_config_schema.json`，保持生成结果一致。
 
 文档和 GitHub 元数据检查改动链接、YAML、脚本及 `git diff --check`。CI 的 Repository 比较事件 base SHA 与 HEAD；纯文档改动跳过 Go 检查。PR 记录实际命令、平台、失败与未运行项。
+
+## 维护平台声明
+
+平台能力、格式覆盖项、组合规则和扩展说明与示例位于 `internal/onebot11/declarations/`。直接编辑对应的多行 JSON；`formats.go` 复用 SDK 标准 Schema 与例子，`declarations.go` 保留扩展类型绑定，事件和动作注册分别位于 `extension_event.go`、`action.go`。预检在 `check.go`，转发装配在 `forward_send.go`；修改说明时核对这些行为所有者。
+
+每次装配 `Descriptor()` 都重新解析资源并创建独立数据。固定资源解析失败会 panic，错误含资源路径并用 `%w` 保留原始原因。JSON 中的例子保留结构，`Raw.data` 等协议字符串保持其原始载荷含义。
+
+迁移声明前先在本地固定完整 Descriptor 或真实 Session 的 REGISTER；SDK 扩展、事件、动作包含私有字段，直接 `json.Marshal` 会丢失信息。使用本地反射验证或真实 REGISTER 比对名称、版本、状态、Schema、说明、例子、来源、限额与顺序；HTTP 只比对路由元数据。修改一次返回的可变声明后，再次获取仍应与固定基线一致。新增验证留在已忽略的 `*_local_test.go` 或 `tmp/test/`，然后运行上述门禁和 `alonabot test .` 检验离线真实 Session 注册。CI 中仅改声明 JSON 也触发 Go 与组件检查，普通文档仍沿用文档检查路径。
+
+`ButtonsText` 的文案由 `client/i18n/en-US.json`（英文源）与 `client/i18n/zh-CN.json`（中文翻译）维护，经 Core 的 `contracts/i18n.Parse` 校验键和占位符，再由 `Format` 格式化。该纯 helper 沿用默认中文输出，独立于组件 Session；修改资源时保留原有标点、URL 括号及行列空白。资源单独变更也触发 Go 与组件检查。
 
 ## 源码导航
 
