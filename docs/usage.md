@@ -2,7 +2,7 @@
 
 [简体中文](usage.zh-CN.md)
 
-Use Core v0.3.0 or later, which includes ReadNodes and media authorization. See [README](../README.md) for installation. `go.mod` pins the SDK and packager.
+Use Core v0.5.0 or later, which includes ReadNodes and media authorization. See [README](../README.md) for installation. `go.mod` pins the SDK and packager.
 
 ## Configure an instance
 
@@ -51,7 +51,7 @@ The `segment` package provides `Face`, `JSON`, `XML`, `Music`, `Share`, `Locatio
 
 ### Outbound descriptions and readonly preflight
 
-The rich-message development candidate declares target-specific formats, sources, and composition rules. SDK `message.StandardFormats` owns standard field schemas; the adapter adds platform conditions. Every existing extension provides a purpose and a payload example validated against its schema, preserving version 1.
+The adapter declares target-specific formats, sources, and composition rules. SDK `message.StandardFormats` owns standard field schemas; the adapter adds platform conditions. Every existing extension provides a purpose and a payload example validated against its schema, preserving version 1.
 
 In an interactive handler, call `c.DescribeMessage(c.Session(), sdk.Via(c.Instance()))`, then `c.CheckMessage(c.Session(), chain, sdk.Via(c.Instance()))`. Scheduled calls use `sdk.DescribeMessage` / `sdk.CheckMessage` with the saved target and instance. Status is `supported`, `unsupported`, or `unknown`; errors identify the relevant rule.
 
