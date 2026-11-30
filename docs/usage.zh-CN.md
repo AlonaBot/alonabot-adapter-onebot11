@@ -2,7 +2,7 @@
 
 [English](usage.md)
 
-使用 Core v0.3.0 或更高版本，包含 ReadNodes 节点查询和媒体授权。安装入口见 [README](../README.zh-CN.md)，SDK 与打包器固定到 `go.mod`。
+使用 Core v0.5.0 或更高版本，包含 ReadNodes 节点查询和媒体授权。安装入口见 [README](../README.zh-CN.md)，SDK 与打包器固定到 `go.mod`。
 
 ## 配置实例
 
@@ -45,7 +45,7 @@ HTTPS URL 直接交给协议端，同实例的入站媒体使用平台文件标�
 
 ### 出站描述与只读预检
 
-富消息开发候选提供按目标查询的格式、来源和组合声明。标准字段 Schema 由 SDK `message.StandardFormats` 提供；Adapter 补充平台条件，每个已有扩展都提供用途、同一 Schema 下的载荷例子和原有版本 1。
+适配器提供按目标查询的格式、来源和组合声明。标准字段 Schema 由 SDK `message.StandardFormats` 提供；Adapter 补充平台条件，每个已有扩展都提供用途、同一 Schema 下的载荷例子和原有版本 1。
 
 交互调用 `c.DescribeMessage(c.Session(), sdk.Via(c.Instance()))` 读取描述，再用 `c.CheckMessage(c.Session(), chain, sdk.Via(c.Instance()))` 检查准备发送的链。定时调用使用 `sdk.DescribeMessage` / `sdk.CheckMessage` 和保存的目标、实例。状态为 `supported`、`unsupported`、`unknown`，错误包含对应规则名。
 

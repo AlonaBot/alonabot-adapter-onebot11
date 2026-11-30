@@ -28,7 +28,7 @@
 
 ## 安装
 
-使用 AlonaBot Core v0.3.0 或更高版本，并准备运行中的 OneBot 11 实现端。实现端需启用 **Universal WebSocket**，并以**数组格式**上报消息。
+使用 AlonaBot Core v0.5.0 或更高版本，并准备运行中的 OneBot 11 实现端。实现端需启用 **Universal WebSocket**，并以**数组格式**上报消息。
 
 在 WebUI 的「插件 → 商店」中找到 **OneBot 11**，一键安装。也可在运行 Core 的机器上执行：
 
