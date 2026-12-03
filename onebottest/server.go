@@ -83,6 +83,7 @@ func (s *Server) SetLogin(userID int64, nickname string) {
 // Push 复制并按顺序排队上报，记录 message 的 sender 供 get_msg 查询；非法 JSON 使测试失败。
 func (s *Server) Push(events ...json.RawMessage) {
 	s.t.Helper()
+
 	// 1. 在发布前复制原文并提取查询索引，调用方随后可复用输入缓冲区。
 	pending := make([]json.RawMessage, 0, len(events))
 	messages := make(map[string]json.RawMessage)
@@ -101,6 +102,7 @@ func (s *Server) Push(events ...json.RawMessage) {
 		}
 	}
 	s.mu.Lock()
+
 	// 2. 同一把锁下发布上报及查询索引，再唤醒推送循环。
 	s.pending = append(s.pending, pending...)
 	for id, sender := range messages {

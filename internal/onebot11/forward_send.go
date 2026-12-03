@@ -53,6 +53,7 @@ func decodeRawNode(raw json.RawMessage) (map[string]any, error) {
 	for name, value := range fields {
 		data[name] = value
 	}
+
 	// 2. 仅展开数组正文；缺省或其他形状的 content 保持原值。
 	content := fields["content"]
 	if len(content) == 0 || content[0] != '[' {
@@ -104,6 +105,7 @@ func (i *instance) materializeMixed(ctx context.Context, to string, segments []w
 	if !hasNode || !hasOther {
 		return segments, nil
 	}
+
 	// 2. 按原顺序上传混合正文里的连续节点组，父消息由 executePart 发送。
 	var out []wireSegment
 	for index := 0; index < len(segments); {

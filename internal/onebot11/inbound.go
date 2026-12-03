@@ -137,6 +137,7 @@ func (i *instance) normalize(ctx context.Context, raw json.RawMessage) (*msg.Eve
 			event.ChatType = msg.ChatGroup
 		}
 	}
+
 	// 3. 消息与通知分别构造对应的 payload，Core 保留字段留空。
 	if post.PostType == "message" {
 		return i.messageEvent(ctx, post, event)
@@ -163,6 +164,7 @@ func (i *instance) messageEvent(ctx context.Context, post onebotPost, event *msg
 		return nil, err
 	}
 	i.enrichMentions(ctx, post, chain)
+
 	// 2. 权限只写平台事实，隐含关系留给 Core 展开。
 	if post.SubType != "anonymous" {
 		event.Actor = i.actor(*post.UserID)
@@ -184,6 +186,7 @@ func (i *instance) messageEvent(ctx context.Context, post onebotPost, event *msg
 			event.Actor.Permissions = []string{perm.PrivateFriend}
 		}
 	}
+
 	// 3. 来源消息与新消息 payload 使用同一份 Chain。
 	platformID := strconv.FormatInt(*post.MessageID, 10)
 	event.Type = "message.created"
@@ -203,6 +206,7 @@ func (i *instance) toMe(ctx context.Context, private bool, chain msg.Chain) bool
 			return true
 		}
 	}
+
 	// 2. 引用只按 get_msg 的实际发送者判断，单次查询失败仍可检查后续引用。
 	for _, segment := range chain {
 		reference, ok := segment.(msg.ReferenceSegment)
@@ -277,6 +281,7 @@ func messageChain(raw json.RawMessage, session string, instanceID string) (msg.C
 	if segments == nil {
 		return chain, errors.New("missing onebot message array")
 	}
+
 	// 2. 媒体登记入站来源，转发保留资源 ID，普通标量按平台字段转换。
 	for _, segment := range segments {
 		var field string
@@ -403,6 +408,7 @@ func messageChain(raw json.RawMessage, session string, instanceID string) (msg.C
 			chain = append(chain, msg.Extension(AdapterID, name, 1, segmentpkg.Raw{Data: string(raw)}))
 			continue
 		}
+
 		// 3. 平台 ID 可为数字或字符串；始终保留十进制精度，再绑定当前会话与实例。
 		var scalar json.Number
 		var value *string

@@ -61,6 +61,7 @@ func parseConfig(raw []byte) (connectionConfig, error) {
 			return connectionConfig{}, invalidField("self_id")
 		}
 	}
+
 	// 2. Core 的 object 配置会补齐空字段；两个路径都为空表示关闭共享目录。
 	if config.MediaDir != nil && config.MediaDir.Local == "" && config.MediaDir.Remote == "" {
 		config.MediaDir = nil
@@ -90,6 +91,7 @@ func parseConfig(raw []byte) (connectionConfig, error) {
 	if config.Mode == reverseMode && token == "" {
 		return connectionConfig{}, invalidField("access_token")
 	}
+
 	// 3. URL 的用户信息和查询字符串只供连接使用，诊断路径提前生成脱敏表示。
 	clean := *parsed
 	clean.User, clean.RawQuery, clean.ForceQuery = nil, "", false
@@ -194,6 +196,7 @@ func (i *instance) callAPI(ctx context.Context, action string, params any, resul
 	if err := ctx.Err(); err != nil {
 		return err
 	}
+
 	// 1. 在写出请求前登记 echo，响应先到也能保留在独立的缓冲 channel。
 	i.mu.Lock()
 	conn := i.conn
@@ -254,6 +257,7 @@ func (i *instance) callAPI(ctx context.Context, action string, params any, resul
 			}
 			return &sdk.Error{Code: errcode.FailedPrecondition, Message: i.config.redact.Replace(message)}
 		}
+
 		// 3. 异步发送没有可用消息 ID；动作仍须保留平台 data，包括 null。
 		if result == nil {
 			return nil

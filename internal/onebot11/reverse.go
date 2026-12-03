@@ -41,6 +41,7 @@ func (a *onebotAdapter) reverseHTTP(w http.ResponseWriter, r *http.Request) {
 		http.Error(w, "forbidden", http.StatusForbidden)
 		return
 	}
+
 	// 2. 握手和连接占位共用锁，避免两个并发连入都通过空闲检查。
 	i.mu.Lock()
 	defer i.mu.Unlock()

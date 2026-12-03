@@ -107,6 +107,7 @@ func (a *onebotAdapter) Start(ctx context.Context, request adapter.StartRequest,
 	i.mu.Unlock()
 	source.valid = true
 	close(source.checked) // 先发布账号复核结果，再让交付循环消费该连接的上报。
+
 	// 3. 登录成功后才启动生命周期管理，Start 失败始终不重试。
 	go i.deliverEvents()
 	go i.maintainConnection(source)
