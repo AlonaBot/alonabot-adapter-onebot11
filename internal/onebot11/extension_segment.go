@@ -54,6 +54,7 @@ func extensionSegment(extension msg.ExtensionSegment) (wireSegment, error) {
 	if !json.Valid([]byte(raw.Data)) {
 		return wireSegment{}, errcode.InvalidArgument.New(extensionRule + ": invalid raw segment data JSON")
 	}
+
 	// 2. 原始 segment 提取 type/data；普通扩展直接以名称作为平台片段类型。
 	if name == "segment" {
 		var envelope struct {

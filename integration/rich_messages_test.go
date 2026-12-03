@@ -34,6 +34,7 @@ func TestRichMessageDelivery(t *testing.T) {
 		}},
 		msg.Extension("onebot11", "onebot11.segment", 1, segment.Raw{Data: `{"type":"poke","data":{"type":"1","id":9007199254740993}}`}),
 	}
+
 	// 2. 预检只计算本地计划，平台调用仍只有启动时的账号查询。
 	if status, failure := running.(adapter.MessageChecker).CheckMessage(ctx, target, chain); status != msg.SupportSupported || failure != nil {
 		t.Fatalf("preflight = %s, %v", status, failure)
@@ -41,6 +42,7 @@ func TestRichMessageDelivery(t *testing.T) {
 	if calls := server.Calls(); len(calls) != 1 || calls[0].Action != "get_login_info" {
 		t.Fatalf("preflight requested platform: %v", calls)
 	}
+
 	// 3. 实际发送后核对原始链索引、节点身份和超过 float64 精度范围的整数载荷。
 	result, failure := running.Send(ctx, target, chain)
 	if failure != nil || result.Status != msg.SendAccepted || len(result.PartResults) != 2 {

@@ -49,6 +49,7 @@ func (i *instance) Action(ctx context.Context, to, name string, version uint32, 
 	if err := decoder.Decode(&params); err != nil {
 		return nil, safePublic(err)
 	}
+
 	// 2. 目标身份来自 Core；会话动作覆盖平台目标字段，账号动作要求空会话。
 	actionName := strings.TrimPrefix(name, "onebot11.")
 	switch name {
@@ -105,6 +106,7 @@ func (i *instance) Action(ctx context.Context, to, name string, version uint32, 
 	default:
 		return nil, &errcode.Error{Code: errcode.Unsupported, Message: "undeclared onebot action"}
 	}
+
 	// 3. 执行原始 API 并保留 data 与平台错误，包括部分失败结果。
 	var result json.RawMessage
 	err := i.callAPI(ctx, actionName, params, &result, true)

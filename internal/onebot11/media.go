@@ -85,6 +85,7 @@ func (i *instance) ReadPlatformFile(ctx context.Context, fileID string, offset u
 	if length == 0 || length > mediaChunkBytes {
 		return nil, offset, false, errcode.InvalidArgument.New("invalid media read length")
 	}
+
 	// 2. 请求多一个字节以判断 EOF；未实现 Range 的服务需先跳过 offset。
 	request, err := http.NewRequestWithContext(ctx, "GET", fileID, nil)
 	if err != nil {
@@ -115,6 +116,7 @@ func (i *instance) ReadPlatformFile(ctx context.Context, fileID string, offset u
 			return nil, offset, false, err
 		}
 	}
+
 	// 3. 返回至多 length 字节，下一块从实际交付字节后的偏移开始。
 	data, err := io.ReadAll(io.LimitReader(response.Body, int64(length)+1))
 	if err != nil {

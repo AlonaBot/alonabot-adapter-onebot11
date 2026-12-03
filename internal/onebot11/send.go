@@ -94,6 +94,7 @@ func (i *instance) plan(to string, chain msg.Chain) ([]sendPart, error) {
 	if err := validateChain(chain, false); err != nil {
 		return nil, err
 	}
+
 	// 2. 按平台动作拆分正文，并保留每个动作对应的原始片段下标。
 	var parts []sendPart
 	var reply *wireSegment
@@ -138,6 +139,7 @@ func (i *instance) plan(to string, chain msg.Chain) ([]sendPart, error) {
 		part.chain = append(part.chain, s)
 		part.indexes = append(part.indexes, uint32(index))
 	}
+
 	// 3. 回复附加到首个普通消息动作，回执索引同时包含被移出的引用片段。
 	if reply != nil {
 		if len(parts) == 0 || parts[0].action != "send_msg" {
@@ -231,6 +233,7 @@ func (i *instance) executePart(ctx context.Context, to string, part sendPart, on
 			err = errors.Join(err, cleanup())
 		}
 	}()
+
 	// 2. 将逻辑动作装配为平台 API，转发的子资源先于父消息上传。
 	action := part.action
 	switch action {
@@ -278,6 +281,7 @@ func (i *instance) executePart(ctx context.Context, to string, part sendPart, on
 		}
 		params["message"] = segments
 	}
+
 	// 3. 记录平台接收状态与消息 ID，异步响应和文件上传允许缺少 ID。
 	var response struct {
 		MessageID json.Number `json:"message_id"`
@@ -321,6 +325,7 @@ func (i *instance) Send(ctx context.Context, to string, chain msg.Chain) (*msg.S
 	if err != nil {
 		return nil, safePublic(err)
 	}
+
 	// 2. 按动作发送并记录子资源回执；首次错误后的父动作保持未尝试。
 	result := &msg.SendResult{Session: to, AdapterInstanceID: i.id, Status: msg.SendAccepted}
 	var failure *errcode.Error

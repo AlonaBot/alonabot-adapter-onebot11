@@ -125,6 +125,7 @@ func (i *instance) verifyMessageTarget(raw json.RawMessage, id, to string) error
 	if location.MessageID == "" || string(location.MessageID) != id {
 		return fmt.Errorf("get_msg message_id %q does not match requested %q", location.MessageID, id)
 	}
+
 	// 2. ReadNodes 已校验 to；递归查询沿用该会话，群消息还需群号匹配。
 	_, chat, _, _ := msg.ParseSID(to)
 	kind, chatID, _ := strings.Cut(chat, ":")
@@ -137,6 +138,7 @@ func (i *instance) verifyMessageTarget(raw json.RawMessage, id, to string) error
 		}
 		return nil
 	}
+
 	// 3. 私聊以发送者识别对端；机器人发出的消息改用收件人，字段缺失也会报错。
 	peer := location.Sender.UserID
 	if string(peer) == i.account.ID {
@@ -178,6 +180,7 @@ func (i *instance) readNode(ctx context.Context, to string, raw json.RawMessage,
 	if err = json.Unmarshal(raw, &data); err != nil {
 		return item, fmt.Errorf("%s: %w", path, err)
 	}
+
 	// 2. 有正文时直接读取；仅有 id 的节点回到 get_msg，并先核实归属。
 	content := data.Content
 	if len(content) == 0 {
@@ -190,6 +193,7 @@ func (i *instance) readNode(ctx context.Context, to string, raw json.RawMessage,
 		}
 		return item, readErr
 	}
+
 	// 3. 保留平台实际提供的来源与时间，递归展开时同时交回有效内容和读取错误。
 	user := string(data.UserID)
 	if user == "" {
@@ -310,6 +314,7 @@ func (i *instance) queryChain(ctx context.Context, raw json.RawMessage, to strin
 			err = errors.Join(err, fmt.Errorf("%s[%d]: %w", path, index, decodeErr))
 			continue
 		}
+
 		// 1. 将可识别的旧式转发卡片转为资源引用；缺少资源 ID 时保留原段并记录错误。
 		if header.Type == "xml" {
 			forward, recognized, parseErr := queryXMLForward(rawSegment)
@@ -329,6 +334,7 @@ func (i *instance) queryChain(ctx context.Context, raw json.RawMessage, to strin
 				header.Type = "forward"
 			}
 		}
+
 		// 2. 展开节点或普通片段中的子资源，累计当前片段的有效内容和错误。
 		if header.Type == "node" {
 			item, readErr := i.readNode(ctx, to, rawSegment, ancestors, fmt.Sprintf("%s[%d]", path, index))

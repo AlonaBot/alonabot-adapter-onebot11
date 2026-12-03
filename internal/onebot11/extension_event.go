@@ -46,6 +46,7 @@ func (i *instance) extensionEvent(raw json.RawMessage, post onebotPost, event *m
 	names := map[string][]string{
 		"poke": {"target_id"}, "lucky_king": {"target_id"}, "honor": {"honor_type"}, "group_admin": {"sub_type", "user_id"}, "group_ban": {"sub_type", "user_id", "duration"}, "group_upload": {"file"}, "friend_add": {}, "friend_request": {"comment", "flag"}, "group_request": {"sub_type", "comment", "flag"}, "input_status": {"status_text", "event_type"},
 	}
+
 	// 2. 已知载荷仅登记 Schema 声明的字段，数字账号转为公开载荷要求的字符串。
 	payload := map[string]json.RawMessage{}
 	keys, known := names[category]
@@ -91,6 +92,7 @@ func (i *instance) extensionEvent(raw json.RawMessage, post onebotPost, event *m
 	if err != nil {
 		return nil, err
 	}
+
 	// 3. 操作者优先于涉及的成员，账号与会话沿用标准事件。
 	event.Type = "onebot11." + category
 	event.Payload = &message.AdapterEventPayload{Version: 1, PayloadJSON: string(encoded)}
