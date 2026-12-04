@@ -53,7 +53,7 @@ The `segment` package provides `Face`, `JSON`, `XML`, `Music`, `Share`, `Locatio
 
 The adapter declares target-specific formats, sources, and composition rules. SDK `message.StandardFormats` owns standard field schemas; the adapter adds platform conditions. Every existing extension provides a purpose and a payload example validated against its schema, preserving version 1.
 
-In an interactive handler, call `c.DescribeMessage(c.Session(), sdk.Via(c.Instance()))`, then `c.CheckMessage(c.Session(), chain, sdk.Via(c.Instance()))`. Scheduled calls use `sdk.DescribeMessage` / `sdk.CheckMessage` with the saved target and instance. Status is `supported`, `unsupported`, or `unknown`; errors identify the relevant rule.
+In an interactive handler, call `c.DescribeMessage(c.Session(), send.Via(c.Instance()))`, then `c.CheckMessage(c.Session(), chain, send.Via(c.Instance()))`. Scheduled calls use `send.DescribeMessage` / `send.CheckMessage` with the saved target and instance. Status is `supported`, `unsupported`, or `unknown`; errors identify the relevant rule.
 
 - `text` accepts plain text. Entities or Markdown text format fail `onebot11.plain_text`; standard `markdown` and `buttons` fail `onebot11.unsupported_formats`.
 - Image/video/voice captions become following text. File captions and image alt fail `onebot11.media`. Sources are `https_url`, `media_ref`, `incoming`, `inline_base64`, and `platform_file`; Core authorizes media and prepares sources at send time. `platform_file` is adapter-only.
@@ -72,7 +72,7 @@ raw := message.Extension("onebot11", "onebot11.segment", 1, segment.Raw{
 
 ### Events
 
-The `event` package provides `sdk.EventType` values and typed payloads for `Poke`, `LuckyKing`, `Honor`, `GroupAdmin`, `GroupBan`, `GroupUpload`, `FriendAdd`, `FriendRequest`, `GroupRequest`, `InputStatus`, `Notice`, and `Request`. Names use `onebot11.<snake_case>` and version 1. The last two retain complete unknown notice/request JSON strings in `Raw`.
+The `event` package provides `sdk/event.Type` values and typed payloads for `Poke`, `LuckyKing`, `Honor`, `GroupAdmin`, `GroupBan`, `GroupUpload`, `FriendAdd`, `FriendRequest`, `GroupRequest`, `InputStatus`, `Notice`, and `Request`. Names use `onebot11.<snake_case>` and version 1. The last two retain complete unknown notice/request JSON strings in `Raw`.
 
 Unknown reports without group or user IDs retain account identity with an empty `Session`. Group-file notices extract declared file fields, while implementation-specific fields remain in `PlatformPayload`. Standard messages, recalls, and member joins/leaves use standard SDK events.
 

@@ -5,7 +5,7 @@
 package event
 
 import (
-	"github.com/AlonaBot/AlonaBot/sdk"
+	eventapi "github.com/AlonaBot/AlonaBot/sdk/event"
 )
 
 // Empty 表示平台没有附加字段的通知。
@@ -73,27 +73,27 @@ type GenericPayload struct {
 
 var (
 	// Poke 订阅戳一戳。
-	Poke = sdk.AdapterEvent[Target]("onebot11.poke", 1)
+	Poke = eventapi.AdapterEvent[Target]("onebot11.poke", 1)
 	// LuckyKing 订阅运气王。
-	LuckyKing = sdk.AdapterEvent[Target]("onebot11.lucky_king", 1)
+	LuckyKing = eventapi.AdapterEvent[Target]("onebot11.lucky_king", 1)
 	// Honor 订阅荣誉变化。
-	Honor = sdk.AdapterEvent[HonorPayload]("onebot11.honor", 1)
+	Honor = eventapi.AdapterEvent[HonorPayload]("onebot11.honor", 1)
 	// GroupAdmin 订阅管理员变化。
-	GroupAdmin = sdk.AdapterEvent[AdminPayload]("onebot11.group_admin", 1)
+	GroupAdmin = eventapi.AdapterEvent[AdminPayload]("onebot11.group_admin", 1)
 	// GroupBan 订阅禁言变化。
-	GroupBan = sdk.AdapterEvent[BanPayload]("onebot11.group_ban", 1)
+	GroupBan = eventapi.AdapterEvent[BanPayload]("onebot11.group_ban", 1)
 	// GroupUpload 订阅群文件上传。
-	GroupUpload = sdk.AdapterEvent[UploadPayload]("onebot11.group_upload", 1)
+	GroupUpload = eventapi.AdapterEvent[UploadPayload]("onebot11.group_upload", 1)
 	// FriendAdd 订阅新增好友。
-	FriendAdd = sdk.AdapterEvent[Empty]("onebot11.friend_add", 1)
+	FriendAdd = eventapi.AdapterEvent[Empty]("onebot11.friend_add", 1)
 	// FriendRequest 订阅好友申请。
-	FriendRequest = sdk.AdapterEvent[FriendRequestPayload]("onebot11.friend_request", 1)
+	FriendRequest = eventapi.AdapterEvent[FriendRequestPayload]("onebot11.friend_request", 1)
 	// GroupRequest 订阅入群申请。
-	GroupRequest = sdk.AdapterEvent[GroupRequestPayload]("onebot11.group_request", 1)
+	GroupRequest = eventapi.AdapterEvent[GroupRequestPayload]("onebot11.group_request", 1)
 	// InputStatus 订阅输入状态。
-	InputStatus = sdk.AdapterEvent[InputStatusPayload]("onebot11.input_status", 1)
+	InputStatus = eventapi.AdapterEvent[InputStatusPayload]("onebot11.input_status", 1)
 	// Notice 订阅未知通知。
-	Notice = sdk.AdapterEvent[GenericPayload]("onebot11.notice", 1)
+	Notice = eventapi.AdapterEvent[GenericPayload]("onebot11.notice", 1)
 	// Request 订阅未知请求。
-	Request = sdk.AdapterEvent[GenericPayload]("onebot11.request", 1)
+	Request = eventapi.AdapterEvent[GenericPayload]("onebot11.request", 1)
 )

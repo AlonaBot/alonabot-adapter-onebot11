@@ -47,7 +47,7 @@ HTTPS URL 直接交给协议端，同实例的入站媒体使用平台文件标�
 
 适配器提供按目标查询的格式、来源和组合声明。标准字段 Schema 由 SDK `message.StandardFormats` 提供；Adapter 补充平台条件，每个已有扩展都提供用途、同一 Schema 下的载荷例子和原有版本 1。
 
-交互调用 `c.DescribeMessage(c.Session(), sdk.Via(c.Instance()))` 读取描述，再用 `c.CheckMessage(c.Session(), chain, sdk.Via(c.Instance()))` 检查准备发送的链。定时调用使用 `sdk.DescribeMessage` / `sdk.CheckMessage` 和保存的目标、实例。状态为 `supported`、`unsupported`、`unknown`，错误包含对应规则名。
+交互调用 `c.DescribeMessage(c.Session(), send.Via(c.Instance()))` 读取描述，再用 `c.CheckMessage(c.Session(), chain, send.Via(c.Instance()))` 检查准备发送的链。定时调用使用 `send.DescribeMessage` / `send.CheckMessage` 和保存的目标、实例。状态为 `supported`、`unsupported`、`unknown`，错误包含对应规则名。
 
 - `text` 仅支持普通文字，带 `entities` 或 Markdown 格式时由 `onebot11.plain_text` 拒绝；标准 `markdown`、`buttons` 由 `onebot11.unsupported_formats` 拒绝。
 - 图片、视频、语音的 caption 转成跟随的文本段；文件 caption 和图片 alt 由 `onebot11.media` 拒绝。来源声明为 `https_url`、`media_ref`、`incoming`、`inline_base64`、`platform_file`；Core 负责媒体授权与发送时的来源准备，`platform_file` 仅供 Adapter 使用。
@@ -64,7 +64,7 @@ raw := message.Extension("onebot11", "onebot11.segment", 1, segment.Raw{
 })
 ```
 
-`event` 包提供 `sdk.EventType`：`Poke`、`LuckyKing`、`Honor`、`GroupAdmin`、`GroupBan`、`GroupUpload`、`FriendAdd`、`FriendRequest`、`GroupRequest`、`InputStatus`、`Notice`、`Request`，及其类型化载荷。事件名为 `onebot11.<snake_case>`，版本均为 1；末两项的 `Raw` 字段保留未知通知、请求的完整 JSON 原文字符串。未知上报没有群号或用户号时保留账号身份，`Session` 为空。群文件通知按声明提取文件字段，实现端附加字段仍保留在 `PlatformPayload`。标准消息、撤回和成员进退群使用 SDK 标准事件。
+`event` 包提供 `sdk/event.Type`：`Poke`、`LuckyKing`、`Honor`、`GroupAdmin`、`GroupBan`、`GroupUpload`、`FriendAdd`、`FriendRequest`、`GroupRequest`、`InputStatus`、`Notice`、`Request`，及其类型化载荷。事件名为 `onebot11.<snake_case>`，版本均为 1；末两项的 `Raw` 字段保留未知通知、请求的完整 JSON 原文字符串。未知上报没有群号或用户号时保留账号身份，`Session` 为空。群文件通知按声明提取文件字段，实现端附加字段仍保留在 `PlatformPayload`。标准消息、撤回和成员进退群使用 SDK 标准事件。
 
 普通插件导入 `github.com/AlonaBot/alonabot-adapter-onebot11/client`，独立 client 包只依赖 SDK：
 
