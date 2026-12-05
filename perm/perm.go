@@ -1,6 +1,6 @@
 // Package perm 提供 OneBot 11 的平台权限名称。
 //
-// 插件以 sdk.PermissionName(perm.GroupOwner) 等方式引用权限；本包只含常量，
+// 插件以 permission.PermissionName(perm.GroupOwner) 等方式引用权限；本包只含常量，
 // 避免插件链接 Adapter 运行时代码。
 package perm
 
