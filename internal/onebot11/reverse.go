@@ -12,7 +12,8 @@ import (
 
 const reverseWebSocketPath = "/ws/"
 
-func (a *onebotAdapter) reverseHTTP(w http.ResponseWriter, r *http.Request) {
+// reverseHTTP 校验实例、令牌与账号后，将升级的连接交给该实例的接收循环。
+func (a *Adapter) reverseHTTP(w http.ResponseWriter, r *http.Request) {
 	// 1. 按实例路由并校验凭证与平台身份，再允许升级 WebSocket。
 	id := strings.TrimPrefix(r.URL.Path, reverseWebSocketPath)
 	a.mu.Lock()

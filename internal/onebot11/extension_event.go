@@ -9,20 +9,21 @@ import (
 	"github.com/AlonaBot/alonabot-adapter-onebot11/event"
 )
 
-func eventDeclarations() []adapter.EventDeclaration {
-	return []adapter.EventDeclaration{
-		adapter.Event[event.Target]("onebot11.poke", 1),
-		adapter.Event[event.Target]("onebot11.lucky_king", 1),
-		adapter.Event[event.HonorPayload]("onebot11.honor", 1),
-		adapter.Event[event.AdminPayload]("onebot11.group_admin", 1),
-		adapter.Event[event.BanPayload]("onebot11.group_ban", 1),
-		adapter.Event[event.UploadPayload]("onebot11.group_upload", 1),
-		adapter.Event[event.Empty]("onebot11.friend_add", 1),
-		adapter.Event[event.FriendRequestPayload]("onebot11.friend_request", 1),
-		adapter.Event[event.GroupRequestPayload]("onebot11.group_request", 1),
-		adapter.Event[event.InputStatusPayload]("onebot11.input_status", 1),
-		adapter.Event[event.GenericPayload]("onebot11.notice", 1),
-		adapter.Event[event.GenericPayload]("onebot11.request", 1),
+// eventDefinitions 返回与公开订阅共享身份和载荷的扩展事件定义。
+func eventDefinitions() []adapter.EventDefinition {
+	return []adapter.EventDefinition{
+		event.PokeDefinition,
+		event.LuckyKingDefinition,
+		event.HonorDefinition,
+		event.GroupAdminDefinition,
+		event.GroupBanDefinition,
+		event.GroupUploadDefinition,
+		event.FriendAddDefinition,
+		event.FriendRequestDefinition,
+		event.GroupRequestDefinition,
+		event.InputStatusDefinition,
+		event.NoticeDefinition,
+		event.RequestDefinition,
 	}
 }
 

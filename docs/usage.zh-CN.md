@@ -2,7 +2,7 @@
 
 [English](usage.md)
 
-使用 Core v0.5.0 或更高版本，包含 ReadNodes 节点查询和媒体授权。安装入口见 [README](../README.zh-CN.md)，SDK 与打包器固定到 `go.mod`。
+使用支持协议主版本 2、ReadNodes 节点查询和媒体授权的 Core；仍使用协议 1 的 Core 与组件组合需协调更新。安装入口见 [README](../README.zh-CN.md)，SDK 与打包器固定到 `go.mod`。
 
 ## 配置实例
 
@@ -50,7 +50,7 @@ HTTPS URL 直接交给协议端，同实例的入站媒体使用平台文件标�
 交互调用 `c.DescribeMessage(c.Session(), send.Via(c.Instance()))` 读取描述，再用 `c.CheckMessage(c.Session(), chain, send.Via(c.Instance()))` 检查准备发送的链。定时调用使用 `send.DescribeMessage` / `send.CheckMessage` 和保存的目标、实例。状态为 `supported`、`unsupported`、`unknown`，错误包含对应规则名。
 
 - `text` 仅支持普通文字，带 `entities` 或 Markdown 格式时由 `onebot11.plain_text` 拒绝；标准 `markdown`、`buttons` 由 `onebot11.unsupported_formats` 拒绝。
-- 图片、视频、语音的 caption 转成跟随的文本段；文件 caption 和图片 alt 由 `onebot11.media` 拒绝。来源声明为 `https_url`、`media_ref`、`incoming`、`inline_base64`、`platform_file`；Core 负责媒体授权与发送时的来源准备，`platform_file` 仅供 Adapter 使用。
+- 图片、视频、语音的 caption 转成跟随的文本段；文件 caption 和图片 alt 由 `onebot11.media` 拒绝。来源声明为 `https_url`、`media_ref`、`incoming`、`inline_base64`；Core 负责媒体授权与发送时的来源准备，并保留 `platform_file` 供内部交付给 Adapter。
 - `onebot11.reply_first` 要求至多一个同目标、同实例的引用，并且首操作为普通消息（包括视频、语音）；文件或转发作为首操作时拒绝，节点内引用同样拒绝。
 - `onebot11.forward_nodes` 支持机器人自编节点与同目标、同实例已有消息句柄混排。Agent 自编节点使用机器人账号和昵称；SDK 显式提供的来源与时间仍按既有契约保留。节点允许递归转发和文件，混合正文/子节点时沿用子资源先上传的顺序。
 

@@ -2,7 +2,7 @@
 
 [简体中文](usage.zh-CN.md)
 
-Use Core v0.5.0 or later, which includes ReadNodes and media authorization. See [README](../README.md) for installation. `go.mod` pins the SDK and packager.
+Use a Core supporting protocol major version 2, ReadNodes, and media authorization. Coordinate updates for Core and component combinations still using protocol 1. See [README](../README.md) for installation. `go.mod` pins the SDK and packager.
 
 ## Configure an instance
 
@@ -56,7 +56,7 @@ The adapter declares target-specific formats, sources, and composition rules. SD
 In an interactive handler, call `c.DescribeMessage(c.Session(), send.Via(c.Instance()))`, then `c.CheckMessage(c.Session(), chain, send.Via(c.Instance()))`. Scheduled calls use `send.DescribeMessage` / `send.CheckMessage` with the saved target and instance. Status is `supported`, `unsupported`, or `unknown`; errors identify the relevant rule.
 
 - `text` accepts plain text. Entities or Markdown text format fail `onebot11.plain_text`; standard `markdown` and `buttons` fail `onebot11.unsupported_formats`.
-- Image/video/voice captions become following text. File captions and image alt fail `onebot11.media`. Sources are `https_url`, `media_ref`, `incoming`, `inline_base64`, and `platform_file`; Core authorizes media and prepares sources at send time. `platform_file` is adapter-only.
+- Image/video/voice captions become following text. File captions and image alt fail `onebot11.media`. Declared sources are `https_url`, `media_ref`, `incoming`, and `inline_base64`; Core authorizes media and prepares sources at send time. Core reserves `platform_file` for internal delivery to the Adapter.
 - `onebot11.reply_first` allows one quote from this target and instance when the first operation is an ordinary message, including video or voice. A file or forward as first operation, and quotes inside nodes, are rejected.
 - `onebot11.forward_nodes` allows bot-authored nodes mixed with confirmed message handles from this target and instance. Agent-authored nodes use the bot account and nickname; explicit SDK source/time metadata keeps its existing meaning. Nodes may contain nested forwards and files; mixed body/child nodes upload child resources before sending the parent.
 

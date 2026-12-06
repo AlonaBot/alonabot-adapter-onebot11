@@ -1,6 +1,6 @@
 // Package onebot11 实现官方 OneBot 11 Adapter 的正反向 WebSocket、事件接收、消息发送与平台动作。
 //
-// [New] 创建供 sdk.RunAdapter 使用的 Adapter；[Config] 声明账号连接与媒体交付方式。
+// [New] 创建供 sdk.RunAdapter 使用的 Adapter；账号配置决定连接与媒体交付方式。
 // 每个实例独占连接、读取循环和逐条交付循环；API 请求通过实例内递增的 echo 配对，生命周期由 Stop 管理。
 package onebot11
 
@@ -14,7 +14,7 @@ import (
 	"github.com/AlonaBot/AlonaBot/sdk"
 	"github.com/AlonaBot/AlonaBot/sdk/adapter"
 	"github.com/AlonaBot/AlonaBot/sdk/errcode"
-	msg "github.com/AlonaBot/AlonaBot/sdk/message"
+	"github.com/AlonaBot/AlonaBot/sdk/permission"
 	"github.com/AlonaBot/alonabot-adapter-onebot11/perm"
 	"github.com/coder/websocket"
 )
@@ -25,35 +25,44 @@ const AdapterID = "onebot11"
 // eventQueueCapacity 遵循 CONTRACTS §8 的实例接收队列容量。
 const eventQueueCapacity = 256
 
-// onebotAdapter 持有进程内的反向实例与群名称缓存，两张表均由 mu 保护。
-type onebotAdapter struct {
+// Adapter 持有进程内的反向实例与群名称缓存，两张表均由 mu 保护。
+type Adapter struct {
 	mu        sync.Mutex
 	instances map[string]*instance
 	titles    map[int64]*groupTitle
 }
 
 // New 创建 OneBot 11 Adapter，账号身份在 Start 中通过 get_login_info 验证。
-func New() adapter.Adapter {
-	return &onebotAdapter{instances: make(map[string]*instance), titles: make(map[int64]*groupTitle)}
+func New() *Adapter {
+	return &Adapter{instances: make(map[string]*instance), titles: make(map[int64]*groupTitle)}
 }
 
-// Descriptor 声明收发格式、组合规则和平台事实权限。
-func (a *onebotAdapter) Descriptor() *adapter.Descriptor {
-	return &adapter.Descriptor{
-		AdapterID: AdapterID, Capabilities: platformCapabilities(),
-		Formats: messageFormats(), Combinations: combinationRules(),
-		HTTP:       []adapter.HTTPRoute{{Method: http.MethodGet, Path: reverseWebSocketPath, Auth: adapter.AuthPlatformToken, Handler: http.HandlerFunc(a.reverseHTTP)}},
-		Extensions: extensionDeclarations(), Events: eventDeclarations(), Actions: actionDeclarations(),
-		Permissions: []adapter.PermissionDeclaration{
-			{Name: perm.GroupOwner, Implies: []string{perm.GroupAdmin}, LabelKey: "permission.group_owner"},
-			{Name: perm.GroupAdmin, Implies: []string{"chat_admin"}, LabelKey: "permission.group_admin"},
-			{Name: perm.PrivateFriend, LabelKey: "permission.private_friend"},
-		},
-	}
+// Registry 登记标准格式、扩展发送、平台动作与只读组合预检。
+func (a *Adapter) Registry() *adapter.Registry[*instance] {
+	registry := adapter.NewRegistry[*instance](AdapterID).
+		WithCapabilities(platformCapabilities()...).
+		WithCombinations(combinationRules()...).
+		WithCheck((*instance).CheckMessage).
+		Messages(extensionBindings()...).
+		Events(eventDefinitions()...).
+		Actions(actionBindings()...).
+		Permissions(
+			permission.Define(perm.GroupOwner).Implies(permission.PermissionName(perm.GroupAdmin)).LabelKey("permission.group_owner"),
+			permission.Define(perm.GroupAdmin).Implies(permission.ChatAdmin).LabelKey("permission.group_admin"),
+			permission.Define(perm.PrivateFriend).LabelKey("permission.private_friend"),
+		)
+
+	registerFormats(registry)
+	return registry
+}
+
+// HTTP 声明反向 WebSocket 路由，平台令牌由 reverseHTTP 校验。
+func (a *Adapter) HTTP() []adapter.HTTPRoute {
+	return []adapter.HTTPRoute{{Method: http.MethodGet, Path: reverseWebSocketPath, Auth: adapter.AuthPlatformToken, Handler: http.HandlerFunc(a.reverseHTTP)}}
 }
 
 // Start 验证配置、连接和账号，成功后将读取与交付循环交给 Stop 管理。
-func (a *onebotAdapter) Start(ctx context.Context, request adapter.StartRequest, core adapter.Core) (adapter.Instance, error) {
+func (a *Adapter) Start(ctx context.Context, request adapter.StartRequest, core adapter.Core) (*instance, error) {
 	// 1. 配置原文含凭证，校验错误只返回字段名。
 	config, err := parseConfig(request.ConfigJSON)
 	if err != nil {
@@ -99,7 +108,10 @@ func (a *onebotAdapter) Start(ctx context.Context, request adapter.StartRequest,
 		cancel()
 		conn.CloseNow()
 		<-source.readDone // Start 失败不启动交付与重连，先收回唯一的读取循环。
-		return nil, &sdk.Error{Code: errcode.Unavailable, Message: config.safeError(err).Error()}
+		if ctx.Err() != nil {
+			return nil, ctx.Err()
+		}
+		return nil, errcode.Unavailable.New(config.safeError(err).Error())
 	}
 	i.account = account
 	i.mu.Lock()
@@ -115,11 +127,14 @@ func (a *onebotAdapter) Start(ctx context.Context, request adapter.StartRequest,
 	return i, nil
 }
 
+// Instance 暴露账号实例的方法集，供公开入口保留泛型 Adapter 的静态分发信息。
+type Instance = instance
+
 // instance 由 mu 保护连接、echo 序号和在途调用；account 在 Start 返回前写入，之后只读。
 // 读取循环唯一写入 events；交付循环按连接的账号复核结果消费上报。
 // receiveCtx 控制平台读写与交付；致命故障先结束这些操作，再用 ctx 报告故障，Stop 可取消两者。
 type instance struct {
-	owner         *onebotAdapter
+	owner         *Adapter
 	config        connectionConfig
 	core          adapter.Core
 	id            string
@@ -156,9 +171,6 @@ func (i *instance) Account() adapter.Account {
 	return account
 }
 
-// Capabilities 返回实例的收发能力。
-func (*instance) Capabilities() []msg.Capability { return platformCapabilities() }
-
 // Stop 取消退避、握手、读取和交付，等待全部循环与故障报告结束后返回。
 func (i *instance) Stop(context.Context) error {
 	if i.remove != nil {
@@ -170,16 +182,19 @@ func (i *instance) Stop(context.Context) error {
 	return nil
 }
 
+// stopReceive 取消平台收发并关闭当前连接，生命周期循环继续等待交付和故障报告结束。
 func (i *instance) stopReceive() {
 	i.cancelReceive()
 	i.mu.Lock()
 	conn := i.conn
 	i.mu.Unlock()
+
 	if conn != nil {
 		conn.CloseNow()
 	}
 }
 
+// login 查询并校验平台账号，保留调用的取消和平台错误。
 func (i *instance) login(ctx context.Context) (adapter.Account, error) {
 	var login struct {
 		UserID   *int64  `json:"user_id"`

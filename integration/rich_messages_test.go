@@ -7,7 +7,6 @@ import (
 	"testing"
 	"time"
 
-	"github.com/AlonaBot/AlonaBot/sdk/adapter"
 	msg "github.com/AlonaBot/AlonaBot/sdk/message"
 	"github.com/AlonaBot/alonabot-adapter-onebot11/onebottest"
 	"github.com/AlonaBot/alonabot-adapter-onebot11/segment"
@@ -36,7 +35,7 @@ func TestRichMessageDelivery(t *testing.T) {
 	}
 
 	// 2. 预检只计算本地计划，平台调用仍只有启动时的账号查询。
-	if status, failure := running.(adapter.MessageChecker).CheckMessage(ctx, target, chain); status != msg.SupportSupported || failure != nil {
+	if status, failure := running.CheckMessage(ctx, target, chain); status != msg.SupportSupported || failure != nil {
 		t.Fatalf("preflight = %s, %v", status, failure)
 	}
 	if calls := server.Calls(); len(calls) != 1 || calls[0].Action != "get_login_info" {
@@ -44,7 +43,7 @@ func TestRichMessageDelivery(t *testing.T) {
 	}
 
 	// 3. 实际发送后核对原始链索引、节点身份和超过 float64 精度范围的整数载荷。
-	result, failure := running.Send(ctx, target, chain)
+	result, failure := running.SendChain(ctx, target, chain)
 	if failure != nil || result.Status != msg.SendAccepted || len(result.PartResults) != 2 {
 		t.Fatalf("send = %+v, %v", result, failure)
 	}
