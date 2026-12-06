@@ -13,6 +13,6 @@ alonabot pack . --target linux/amd64 --out bin
 
 Changelog 记录用户可见的功能和修复；仅在本版需要手动迁移或有必要注意事项时添加升级说明。SDK 提交号、构建过程和通用替换步骤保留在开发或发布指南中。
 
-发行资产提供各平台 `.tar.gz` 归档，源码下载由 GitHub 提供。Core 从包内 `plugin.yaml` 读取组件身份与版本并绑定仓库来源。安装或更新本适配器前先升级 Core v0.5.0；替换前停止组件并备份数据，保留组件 ID、来源和数据目录。
+发行资产提供各平台 `.tar.gz` 归档，源码下载由 GitHub 提供。Core 从包内 `plugin.yaml` 读取组件身份与版本并绑定仓库来源。安装或更新本适配器前先升级 Core v0.6.0-dev.0；替换前停止组件并备份数据，保留组件 ID、来源和数据目录。
 
 [Core 发行维护](https://github.com/AlonaBot/AlonaBot/blob/main/docs/releasing.md)

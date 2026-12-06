@@ -15,6 +15,8 @@ type Instance = implementation.Instance
 // component 保持入口包身份，业务实现由内部适配器持有。
 type component struct{ *implementation.Adapter }
 
+var _ adapter.HTTPRegistrar = (*component)(nil)
+
 // New 创建供 SDK 运行时和泛型规则构造器使用的独立适配器。
 func New() adapter.Adapter[*Instance] { return &component{implementation.New()} }
 

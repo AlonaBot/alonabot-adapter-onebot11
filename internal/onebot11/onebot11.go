@@ -15,6 +15,7 @@ import (
 	"github.com/AlonaBot/AlonaBot/sdk/adapter"
 	"github.com/AlonaBot/AlonaBot/sdk/errcode"
 	"github.com/AlonaBot/AlonaBot/sdk/permission"
+	"github.com/AlonaBot/AlonaBot/sdk/web"
 	"github.com/AlonaBot/alonabot-adapter-onebot11/perm"
 	"github.com/coder/websocket"
 )
@@ -56,9 +57,14 @@ func (a *Adapter) Registry() *adapter.Registry[*instance] {
 	return registry
 }
 
-// HTTP 声明反向 WebSocket 路由，平台令牌由 reverseHTTP 校验。
-func (a *Adapter) HTTP() []adapter.HTTPRoute {
-	return []adapter.HTTPRoute{{Method: http.MethodGet, Path: reverseWebSocketPath, Auth: adapter.AuthPlatformToken, Handler: http.HandlerFunc(a.reverseHTTP)}}
+// RegisterHTTP 登记反向 WebSocket 路由，平台令牌由 reverseHTTP 校验。
+func (a *Adapter) RegisterHTTP(routes web.Registrar) {
+	web.Register(routes, web.Route{
+		Method:  http.MethodGet,
+		Path:    reverseWebSocketPath,
+		Auth:    web.AuthPlatformToken,
+		Handler: http.HandlerFunc(a.reverseHTTP),
+	})
 }
 
 // Start 验证配置、连接和账号，成功后将读取与交付循环交给 Stop 管理。
