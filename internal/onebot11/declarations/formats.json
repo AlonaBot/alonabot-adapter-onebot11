@@ -1,80 +1,35 @@
 {
-  "text": {
-    "description": "Plain text only; text entities and Markdown text format are unsupported (onebot11.plain_text).",
-    "status": "supported",
-    "example_json": {
-      "parts": [
-        {
-          "text": "Details",
-          "type": "text"
-        },
-        {
-          "source": {
-            "https_url": "https://example.com/image.jpg"
-          },
-          "type": "image"
-        }
-      ]
-    }
-  },
-  "markdown": {
-    "description": "CommonMark with strikethrough; compose with other formats. Unsupported by OneBot 11 standard messages (onebot11.unsupported_formats).",
-    "status": "unsupported"
-  },
   "image": {
-    "description": "Image with an optional caption. Core authorizes incoming/media_ref and prepares them for send; platform_file is adapter-only. Captions become following text segments (onebot11.media). Image alt is unsupported.",
-    "status": "supported",
-    "sources": [
+    "Sources": [
       "https_url",
       "media_ref",
       "incoming",
-      "inline_base64",
-      "platform_file"
+      "inline_base64"
     ]
   },
   "video": {
-    "description": "Video with an optional caption. Core authorizes incoming/media_ref and prepares them for send; platform_file is adapter-only. Captions become following text segments (onebot11.media).",
-    "status": "supported",
-    "sources": [
+    "Sources": [
       "https_url",
       "media_ref",
       "incoming",
-      "inline_base64",
-      "platform_file"
+      "inline_base64"
     ]
   },
   "voice": {
-    "description": "Voice recording with an optional caption. Core authorizes incoming/media_ref and prepares them for send; platform_file is adapter-only. Captions become following text segments (onebot11.media).",
-    "status": "supported",
-    "sources": [
+    "Sources": [
       "https_url",
       "media_ref",
       "incoming",
-      "inline_base64",
-      "platform_file"
+      "inline_base64"
     ]
   },
   "file": {
-    "description": "File upload with filename; caption is unsupported, MIME does not change routing. Inside forward nodes files stay native file segments. Core authorizes incoming/media_ref; platform_file is adapter-only (onebot11.media).",
-    "status": "supported",
-    "sources": [
+    "Sources": [
       "https_url",
       "media_ref",
       "incoming",
-      "inline_base64",
-      "platform_file"
+      "inline_base64"
     ]
   },
-  "quote": {
-    "description": "Reply to a confirmed message reference from the same session and instance. At most one quote; the first operation must be an ordinary message (text/image/mention/extensions, video or voice), not a file or forward. Quotes inside forward nodes are unsupported (onebot11.reply_first).",
-    "status": "supported"
-  },
-  "forward": {
-    "description": "Forward bot-authored nodes or confirmed messages from the same session and instance; nodes may be mixed. Bot-authored nodes use the bot account and nickname; SDK source/time metadata is preserved when provided. Nodes can contain nested forwards and files, but no quotes. Pure node arrays send directly; body mixed with child nodes uploads child resources before the parent. Each top-level forward is a separate operation (onebot11.forward_nodes).",
-    "status": "supported"
-  },
-  "buttons": {
-    "description": "Rows of link buttons or visible choices; a choice submits its label as the clicking user's input. Unsupported by OneBot 11 standard messages (onebot11.unsupported_formats).",
-    "status": "unsupported"
-  }
+  "quote": {}
 }

@@ -12,6 +12,7 @@ import (
 	"github.com/AlonaBot/AlonaBot/sdk/adapter"
 	"github.com/AlonaBot/AlonaBot/sdk/errcode"
 	"github.com/AlonaBot/AlonaBot/sdk/message"
+	"github.com/AlonaBot/alonabot-adapter-onebot11"
 	"github.com/AlonaBot/alonabot-adapter-onebot11/onebottest"
 )
 
@@ -20,8 +21,25 @@ func TestGroupSpecialTitleAction(t *testing.T) {
 	ctx, cancel := context.WithTimeout(context.Background(), 5*time.Second)
 	defer cancel()
 	server := onebottest.NewServer(t, "")
-	running := startInstance(t, ctx, server, "", newRecordingCore(t))
-	executor := running.(adapter.ActionExecutor)
+
+	// 1. 冻结公开 Adapter 的类型化动作注册，声明错误在平台调用前报告。
+	bound := adapter.Bind(onebot11.New())
+	if _, err := bound.Freeze(); err != nil {
+		t.Fatal(err)
+	}
+
+	// 2. 通过相同绑定启动真实连接，并在测试结束时等待实例退出。
+	running, err := bound.Start(ctx, startRequest(t, server, ""), newRecordingCore(t))
+	if err != nil {
+		t.Fatal(err)
+	}
+	t.Cleanup(func() {
+		if err := running.Stop(context.Background()); err != nil {
+			t.Error(err)
+		}
+	})
+
+	// 3. 核对头衔设置、清除、期限、目标限制及平台部分失败的原始结果。
 	const action = "set_group_special_title"
 	group := message.SID("onebot11", "group:9", "")
 	for _, test := range []struct {
@@ -89,7 +107,7 @@ func TestGroupSpecialTitleAction(t *testing.T) {
 				return test.status, test.retcode, test.data
 			})
 			before := len(server.Calls())
-			raw, failure := executor.Action(ctx, test.target, "onebot11."+action, 1, json.RawMessage(test.params))
+			raw, failure := bound.Action(running, ctx, test.target, "onebot11."+action, 1, json.RawMessage(test.params))
 			if test.wantCode == 0 {
 				if failure != nil {
 					t.Fatal(failure)

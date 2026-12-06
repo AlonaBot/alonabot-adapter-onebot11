@@ -38,6 +38,7 @@ type recordingCore struct {
 	deliveryError error
 }
 
+// newRecordingCore 创建由测试消费交付和故障通知的 Core 记录器。
 func newRecordingCore(t *testing.T) *recordingCore {
 	return &recordingCore{t: t, delivered: make(chan struct{}, 16), failures: make(chan *errcode.Error, 2)}
 }
@@ -61,12 +62,14 @@ func (c *recordingCore) ReportFailure(_ context.Context, failure *errcode.Error)
 	return nil
 }
 
+// snapshot 在锁内复制交付序列，事件在交付后保持只读。
 func (c *recordingCore) snapshot() []*msg.Event {
 	c.mu.Lock()
 	defer c.mu.Unlock()
 	return append([]*msg.Event(nil), c.events...)
 }
 
+// startRequest 将模拟端地址和凭证编码为公开实例启动请求。
 func startRequest(t *testing.T, server *onebottest.Server, token string) adapter.StartRequest {
 	t.Helper()
 	config, err := json.Marshal(map[string]string{"ws_url": server.URL(), "access_token": token})
@@ -76,7 +79,15 @@ func startRequest(t *testing.T, server *onebottest.Server, token string) adapter
 	return adapter.StartRequest{InstanceID: "integration", ConfigJSON: config}
 }
 
-func startInstance(t *testing.T, ctx context.Context, server *onebottest.Server, token string, core *recordingCore) adapter.Instance {
+// runningInstance 保留测试使用的账号、整链发送和只读预检入口。
+type runningInstance interface {
+	adapter.Instance
+	adapter.ChainSender
+	CheckMessage(context.Context, string, msg.Chain) (msg.SupportStatus, *errcode.Error)
+}
+
+// startInstance 启动公开 Adapter 实例，测试结束时等待全部平台循环退出。
+func startInstance(t *testing.T, ctx context.Context, server *onebottest.Server, token string, core *recordingCore) runningInstance {
 	t.Helper()
 	running, err := onebot11.New().Start(ctx, startRequest(t, server, token), core)
 	if err != nil {
@@ -90,6 +101,7 @@ func startInstance(t *testing.T, ctx context.Context, server *onebottest.Server,
 	return running
 }
 
+// waitDelivery 等待一次交付；实例故障或测试取消立即终止等待。
 func waitDelivery(t *testing.T, ctx context.Context, core *recordingCore) {
 	t.Helper()
 	select {
@@ -101,6 +113,7 @@ func waitDelivery(t *testing.T, ctx context.Context, core *recordingCore) {
 	}
 }
 
+// waitConnections 等待模拟端达到指定连接次数，测试取消时终止等待。
 func waitConnections(t *testing.T, ctx context.Context, server *onebottest.Server, count int) {
 	t.Helper()
 	tick := time.NewTicker(time.Millisecond)

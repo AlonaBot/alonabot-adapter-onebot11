@@ -28,7 +28,7 @@
 
 ## Installation
 
-Use AlonaBot Core v0.5.0 or later and a running OneBot 11 implementation. Enable **Universal WebSocket** on the implementation and configure it to report messages in **array format**.
+Use AlonaBot Core v0.6.0-dev.0 or later and a running OneBot 11 implementation. Enable **Universal WebSocket** on the implementation and configure it to report messages in **array format**.
 
 In the WebUI, open **Plugins → Store**, find **OneBot 11**, and install it with one click. Alternatively, run this on the machine hosting Core:
 

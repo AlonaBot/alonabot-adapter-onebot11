@@ -86,6 +86,7 @@ func validateChain(chain msg.Chain, nested bool) error {
 	return nil
 }
 
+// plan 校验整链并按平台物理操作分组，保留原始片段下标；此阶段不读取媒体或请求平台。
 func (i *instance) plan(to string, chain msg.Chain) ([]sendPart, error) {
 	// 1. 纯校验目标与整链格式，供预检和发送共用。
 	if _, err := targetParams(to); err != nil {
@@ -296,6 +297,7 @@ func (i *instance) executePart(ctx context.Context, to string, part sendPart, on
 	return
 }
 
+// safePublic 保留完整诊断文本，将平台错误码、取消和超时映射为协议错误。
 func safePublic(err error) *errcode.Error {
 	if err == nil {
 		return nil
@@ -312,6 +314,46 @@ func safePublic(err error) *errcode.Error {
 		code = errcode.DeadlineExceeded
 	}
 	return &errcode.Error{Code: code, Message: err.Error()}
+}
+
+// SendChain 将整链交给平台发送计划，保留原始片段下标与全部物理回执。
+func (i *instance) SendChain(ctx context.Context, to string, chain msg.Chain) (*msg.SendResult, *errcode.Error) {
+	return i.Send(ctx, to, chain)
+}
+
+// SendText 发送纯文本，沿用整链校验与物理回执。
+func (i *instance) SendText(ctx context.Context, to string, segment msg.TextSegment) (*msg.SendResult, *errcode.Error) {
+	return i.SendChain(ctx, to, msg.Chain{segment})
+}
+
+// SendMention 发送独立提及，沿用整链校验与物理回执。
+func (i *instance) SendMention(ctx context.Context, to string, segment msg.MentionSegment) (*msg.SendResult, *errcode.Error) {
+	return i.SendChain(ctx, to, msg.Chain{segment})
+}
+
+// SendImage 发送图片及其说明，沿用媒体取件和回收流程。
+func (i *instance) SendImage(ctx context.Context, to string, segment msg.ImageSegment) (*msg.SendResult, *errcode.Error) {
+	return i.SendChain(ctx, to, msg.Chain{segment})
+}
+
+// SendVideo 发送视频及其说明，保留独立物理操作的回执。
+func (i *instance) SendVideo(ctx context.Context, to string, segment msg.VideoSegment) (*msg.SendResult, *errcode.Error) {
+	return i.SendChain(ctx, to, msg.Chain{segment})
+}
+
+// SendVoice 发送语音及其说明，保留独立物理操作的回执。
+func (i *instance) SendVoice(ctx context.Context, to string, segment msg.VoiceSegment) (*msg.SendResult, *errcode.Error) {
+	return i.SendChain(ctx, to, msg.Chain{segment})
+}
+
+// SendFile 上传文件，保留平台已接收但未提供消息 ID 的回执。
+func (i *instance) SendFile(ctx context.Context, to string, segment msg.FileSegment) (*msg.SendResult, *errcode.Error) {
+	return i.SendChain(ctx, to, msg.Chain{segment})
+}
+
+// SendForward 发送递归转发节点，保留子资源上传与父消息的物理回执。
+func (i *instance) SendForward(ctx context.Context, to string, segment msg.ForwardSegment) (*msg.SendResult, *errcode.Error) {
+	return i.SendChain(ctx, to, msg.Chain{segment})
 }
 
 // Send 先完成整链计划，再逐项发送；首次失败后保留未尝试部分与已确认回执。
@@ -390,7 +432,9 @@ func (i *instance) Send(ctx context.Context, to string, chain msg.Chain) (*msg.S
 				receipt.MessageIDsUnavailable = unavailable
 				if id != "" {
 					receipt.PlatformMessageIDs = []string{id}
-					result.PlatformMessageIDs = append(result.PlatformMessageIDs, id)
+					if !slices.Contains(result.PlatformMessageIDs, id) {
+						result.PlatformMessageIDs = append(result.PlatformMessageIDs, id)
+					}
 				}
 				result.ProviderAcceptedAt = time.Now()
 			} else {

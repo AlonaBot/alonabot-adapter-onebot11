@@ -121,21 +121,29 @@ func invalidField(name string) error {
 	return &sdk.Error{Code: errcode.InvalidArgument, Message: name}
 }
 
+// dial 使用配置凭证连接平台；握手错误脱敏，取消仍保留原始错误匹配关系。
 func (c *connectionConfig) dial(ctx context.Context) (*websocket.Conn, error) {
+	// 1. 凭证只交给当前端点，重定向返回响应供握手报告失败。
 	headers := make(http.Header)
 	if c.accessToken != "" {
 		headers.Set("Authorization", "Bearer "+c.accessToken)
 	}
-	// 凭证属于配置的实现端，保持在这次握手内，避免随重定向传给其他端点。
 	client := &http.Client{CheckRedirect: func(*http.Request, []*http.Request) error { return http.ErrUseLastResponse }}
+
+	// 2. 建立 WebSocket，取消保留错误链判断，认证失败单独返回权限错误。
 	conn, response, err := websocket.Dial(ctx, c.wsURL, &websocket.DialOptions{HTTPHeader: headers, HTTPClient: client})
 	if err != nil {
+		if ctx.Err() != nil {
+			return nil, c.safeError(err)
+		}
+
 		code := errcode.Unavailable
 		if response != nil && (response.StatusCode == http.StatusUnauthorized || response.StatusCode == http.StatusForbidden) {
 			code = errcode.PermissionDenied
 		}
 		return nil, &sdk.Error{Code: code, Message: c.safeError(err).Error()}
 	}
+
 	conn.SetReadLimit(-1) // 上报大小由平台决定，此处只限制队列条数。
 	return conn, nil
 }

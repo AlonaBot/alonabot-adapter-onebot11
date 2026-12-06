@@ -5,44 +5,62 @@ import (
 	"encoding/json"
 	"strings"
 
+	"github.com/AlonaBot/AlonaBot/sdk/action"
 	"github.com/AlonaBot/AlonaBot/sdk/adapter"
 	"github.com/AlonaBot/AlonaBot/sdk/errcode"
 	"github.com/AlonaBot/alonabot-adapter-onebot11/client"
 )
 
-func actionDeclarations() []adapter.ActionDeclaration {
-	return []adapter.ActionDeclaration{
-		adapter.Action[client.GetGroupFileURLParams, map[string]any]("onebot11.get_group_file_url", 1, adapter.ActionScopeChat),
-		adapter.Action[client.GetPrivateFileURLParams, map[string]any]("onebot11.get_private_file_url", 1, adapter.ActionScopeChat),
-		adapter.Action[client.SetGroupBanParams, map[string]any]("onebot11.set_group_ban", 1, adapter.ActionScopeChat),
-		adapter.Action[client.SetGroupWholeBanParams, map[string]any]("onebot11.set_group_whole_ban", 1, adapter.ActionScopeChat),
-		adapter.Action[client.SetGroupKickParams, map[string]any]("onebot11.set_group_kick", 1, adapter.ActionScopeChat),
-		adapter.Action[client.SetGroupCardParams, map[string]any]("onebot11.set_group_card", 1, adapter.ActionScopeChat),
-		adapter.Action[client.SetGroupSpecialTitleParams, map[string]any]("onebot11.set_group_special_title", 1, adapter.ActionScopeChat),
-		adapter.Action[client.SetGroupAdminParams, map[string]any]("onebot11.set_group_admin", 1, adapter.ActionScopeChat),
-		adapter.Action[client.SetGroupNameParams, map[string]any]("onebot11.set_group_name", 1, adapter.ActionScopeChat),
-		adapter.Action[client.SetGroupLeaveParams, map[string]any]("onebot11.set_group_leave", 1, adapter.ActionScopeChat),
-		adapter.Action[client.GetGroupInfoParams, map[string]any]("onebot11.get_group_info", 1, adapter.ActionScopeChat),
-		adapter.Action[client.GetGroupMemberInfoParams, map[string]any]("onebot11.get_group_member_info", 1, adapter.ActionScopeChat),
-		adapter.Action[client.GetGroupMemberListParams, []map[string]any]("onebot11.get_group_member_list", 1, adapter.ActionScopeChat),
-		adapter.Action[client.GetMessageParams, map[string]any]("onebot11.get_msg", 1, adapter.ActionScopeChat),
-		adapter.Action[client.GetForwardMessageParams, map[string]any]("onebot11.get_forward_msg", 1, adapter.ActionScopeChat),
-		adapter.Action[client.PokeParams, map[string]any]("onebot11.poke", 1, adapter.ActionScopeChat),
-		adapter.Action[client.SetFriendAddRequestParams, map[string]any]("onebot11.set_friend_add_request", 1, adapter.ActionScopeAccount),
-		adapter.Action[client.SetGroupAddRequestParams, map[string]any]("onebot11.set_group_add_request", 1, adapter.ActionScopeAccount),
-		adapter.Action[client.GetStrangerInfoParams, map[string]any]("onebot11.get_stranger_info", 1, adapter.ActionScopeAccount),
-		adapter.Action[client.GetFriendListParams, []map[string]any]("onebot11.get_friend_list", 1, adapter.ActionScopeAccount),
-		adapter.Action[client.GetGroupListParams, []map[string]any]("onebot11.get_group_list", 1, adapter.ActionScopeAccount),
-		adapter.Action[client.SendLikeParams, map[string]any]("onebot11.send_like", 1, adapter.ActionScopeAccount),
+// actionBindings 将公开参数与作用域绑定到原始平台动作。
+func actionBindings() []adapter.ActionBinding[*instance] {
+	return []adapter.ActionBinding[*instance]{
+		bindAction(action.Define[client.GetGroupFileURLParams, map[string]any]("onebot11.get_group_file_url", 1, action.ScopeChat)),
+		bindAction(action.Define[client.GetPrivateFileURLParams, map[string]any]("onebot11.get_private_file_url", 1, action.ScopeChat)),
+		bindAction(action.Define[client.SetGroupBanParams, map[string]any]("onebot11.set_group_ban", 1, action.ScopeChat)),
+		bindAction(action.Define[client.SetGroupWholeBanParams, map[string]any]("onebot11.set_group_whole_ban", 1, action.ScopeChat)),
+		bindAction(action.Define[client.SetGroupKickParams, map[string]any]("onebot11.set_group_kick", 1, action.ScopeChat)),
+		bindAction(action.Define[client.SetGroupCardParams, map[string]any]("onebot11.set_group_card", 1, action.ScopeChat)),
+		bindAction(action.Define[client.SetGroupSpecialTitleParams, map[string]any]("onebot11.set_group_special_title", 1, action.ScopeChat)),
+		bindAction(action.Define[client.SetGroupAdminParams, map[string]any]("onebot11.set_group_admin", 1, action.ScopeChat)),
+		bindAction(action.Define[client.SetGroupNameParams, map[string]any]("onebot11.set_group_name", 1, action.ScopeChat)),
+		bindAction(action.Define[client.SetGroupLeaveParams, map[string]any]("onebot11.set_group_leave", 1, action.ScopeChat)),
+		bindAction(action.Define[client.GetGroupInfoParams, map[string]any]("onebot11.get_group_info", 1, action.ScopeChat)),
+		bindAction(action.Define[client.GetGroupMemberInfoParams, map[string]any]("onebot11.get_group_member_info", 1, action.ScopeChat)),
+		bindAction(action.Define[client.GetGroupMemberListParams, []map[string]any]("onebot11.get_group_member_list", 1, action.ScopeChat)),
+		bindAction(action.Define[client.GetMessageParams, map[string]any]("onebot11.get_msg", 1, action.ScopeChat)),
+		bindAction(action.Define[client.GetForwardMessageParams, map[string]any]("onebot11.get_forward_msg", 1, action.ScopeChat)),
+		bindAction(action.Define[client.PokeParams, map[string]any]("onebot11.poke", 1, action.ScopeChat)),
+		bindAction(action.Define[client.SetFriendAddRequestParams, map[string]any]("onebot11.set_friend_add_request", 1, action.ScopeAccount)),
+		bindAction(action.Define[client.SetGroupAddRequestParams, map[string]any]("onebot11.set_group_add_request", 1, action.ScopeAccount)),
+		bindAction(action.Define[client.GetStrangerInfoParams, map[string]any]("onebot11.get_stranger_info", 1, action.ScopeAccount)),
+		bindAction(action.Define[client.GetFriendListParams, []map[string]any]("onebot11.get_friend_list", 1, action.ScopeAccount)),
+		bindAction(action.Define[client.GetGroupListParams, []map[string]any]("onebot11.get_group_list", 1, action.ScopeAccount)),
+		bindAction(action.Define[client.SendLikeParams, map[string]any]("onebot11.send_like", 1, action.ScopeAccount)),
 	}
 }
 
-// Action 只执行公开声明的动作，账号或会话身份来自 Core 路由。
-func (i *instance) Action(ctx context.Context, to, name string, version uint32, raw json.RawMessage) (json.RawMessage, *errcode.Error) {
-	// 1. 在动作边界核对版本与 JSON，数字参数保留原文。
-	if version != 1 {
-		return nil, &errcode.Error{Code: errcode.Unsupported, Message: "unsupported action version"}
-	}
+// bindAction 将定义的参数编码为平台 JSON，并保留平台返回的原文与安全错误。
+func bindAction[P, R any](definition action.Definition[P, R]) adapter.ActionBinding[*instance] {
+	return adapter.HandleAction(definition, func(i *instance, ctx context.Context, to string, params P) (*adapter.ActionResult[R], *errcode.Error) {
+		// 1. 编码通过定义校验的参数，失败时保留编码原因。
+		raw, err := definition.EncodeParams(params)
+		if err != nil {
+			return nil, safePublic(err)
+		}
+
+		// 2. 执行平台动作，原始结果与平台错误同时返回。
+		result, failure := i.action(ctx, to, definition.Declaration().Name(), raw)
+		if len(result) == 0 {
+			return nil, failure
+		}
+
+		return &adapter.ActionResult[R]{Raw: result}, failure
+	})
+}
+
+// action 执行注册的动作，覆盖会话目标并保留平台返回的数据与失败。
+func (i *instance) action(ctx context.Context, to, name string, raw json.RawMessage) (json.RawMessage, *errcode.Error) {
+	// 1. 解码经定义验证的参数，数字保留原文。
 	var params map[string]any
 	decoder := json.NewDecoder(strings.NewReader(string(raw)))
 	decoder.UseNumber()

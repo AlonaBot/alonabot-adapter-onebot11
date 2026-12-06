@@ -5,6 +5,7 @@ import (
 	"encoding/json"
 	"fmt"
 
+	"github.com/AlonaBot/AlonaBot/sdk/adapter"
 	msg "github.com/AlonaBot/AlonaBot/sdk/message"
 )
 
@@ -14,28 +15,24 @@ var formatDeclarationsJSON []byte
 //go:embed declarations/combinations.json
 var combinationDeclarationsJSON []byte
 
-// messageFormats 每次解析平台覆盖项，复用 SDK 新建的标准 Schema 与例子。
-func messageFormats() []msg.MessageFormat {
-	var overrides map[string]msg.MessageFormat
-	if err := json.Unmarshal(formatDeclarationsJSON, &overrides); err != nil {
+// registerFormats 在非 nil registry 中添加附件来源与引用格式策略；其他声明保留原值。
+// 固定资源解码失败时 panic，尚未写入格式策略。
+func registerFormats(registry *adapter.Registry[*instance]) {
+	// 1. 完整解析内置策略，解析失败时注册表保持原值。
+	var policies map[string]adapter.FormatPolicy
+	if err := json.Unmarshal(formatDeclarationsJSON, &policies); err != nil {
 		panic(fmt.Errorf("decode declarations/formats.json: %w", err))
 	}
-	formats := msg.StandardFormats()
-	for n := range formats {
-		format := &formats[n]
-		format.Status = msg.SupportSupported
-		if override, ok := overrides[format.Name]; ok {
-			format.Status = override.Status
-			format.Description = override.Description
-			format.Sources = override.Sources
-			if override.ExampleJSON != nil {
-				format.ExampleJSON = override.ExampleJSON
-			}
+
+	// 2. 按标准格式顺序写入显式策略，其余格式由实例 Sender 方法推导支持状态。
+	for _, format := range msg.StandardFormats() {
+		if policy, ok := policies[format.Name]; ok {
+			registry.Support(msg.FormatKey{Name: format.Name, Version: format.Version}, policy)
 		}
 	}
-	return formats
 }
 
+// combinationRules 解码平台组合约束与示例，固定资源损坏时报告路径和原始错误。
 func combinationRules() []msg.CombinationRule {
 	var rules []msg.CombinationRule
 	if err := json.Unmarshal(combinationDeclarationsJSON, &rules); err != nil {
