@@ -41,7 +41,7 @@ func TestGroupSpecialTitleAction(t *testing.T) {
 
 	// 3. 核对头衔设置、清除、期限、目标限制及平台部分失败的原始结果。
 	const action = "set_group_special_title"
-	group := message.SID("onebot11", "group:9", "")
+	group := message.SID("integration", message.ChatGroup, "9", "")
 	for _, test := range []struct {
 		name     string
 		target   string
@@ -83,7 +83,7 @@ func TestGroupSpecialTitleAction(t *testing.T) {
 			want: map[string]any{"group_id": json.Number("9"), "user_id": "7", "special_title": "Helper", "duration": json.Number("-1")},
 		},
 		{
-			name: "private", target: message.SID("onebot11", "private:7", ""),
+			name: "private", target: message.SID("integration", message.ChatPrivate, "7", ""),
 			params:   `{"user_id":"7","special_title":"Helper"}`,
 			wantCode: errcode.Unsupported,
 		},

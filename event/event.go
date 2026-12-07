@@ -72,63 +72,39 @@ type GenericPayload struct {
 }
 
 var (
-	// PokeDefinition 定义戳一戳。
-	PokeDefinition = eventapi.Define[Target]("onebot11.poke", 1)
-	// Poke 订阅戳一戳。
-	Poke = PokeDefinition.Subscription()
+	// Poke 声明戳一戳。
+	Poke = eventapi.Event[Target]("onebot11.poke", 1)
 
-	// LuckyKingDefinition 定义运气王。
-	LuckyKingDefinition = eventapi.Define[Target]("onebot11.lucky_king", 1)
-	// LuckyKing 订阅运气王。
-	LuckyKing = LuckyKingDefinition.Subscription()
+	// LuckyKing 声明运气王。
+	LuckyKing = eventapi.Event[Target]("onebot11.lucky_king", 1)
 
-	// HonorDefinition 定义荣誉变化。
-	HonorDefinition = eventapi.Define[HonorPayload]("onebot11.honor", 1)
-	// Honor 订阅荣誉变化。
-	Honor = HonorDefinition.Subscription()
+	// Honor 声明荣誉变化。
+	Honor = eventapi.Event[HonorPayload]("onebot11.honor", 1)
 
-	// GroupAdminDefinition 定义管理员变化。
-	GroupAdminDefinition = eventapi.Define[AdminPayload]("onebot11.group_admin", 1)
-	// GroupAdmin 订阅管理员变化。
-	GroupAdmin = GroupAdminDefinition.Subscription()
+	// GroupAdmin 声明管理员变化。
+	GroupAdmin = eventapi.Event[AdminPayload]("onebot11.group_admin", 1)
 
-	// GroupBanDefinition 定义禁言变化。
-	GroupBanDefinition = eventapi.Define[BanPayload]("onebot11.group_ban", 1)
-	// GroupBan 订阅禁言变化。
-	GroupBan = GroupBanDefinition.Subscription()
+	// GroupBan 声明禁言变化。
+	GroupBan = eventapi.Event[BanPayload]("onebot11.group_ban", 1)
 
-	// GroupUploadDefinition 定义群文件上传。
-	GroupUploadDefinition = eventapi.Define[UploadPayload]("onebot11.group_upload", 1)
-	// GroupUpload 订阅群文件上传。
-	GroupUpload = GroupUploadDefinition.Subscription()
+	// GroupUpload 声明群文件上传。
+	GroupUpload = eventapi.Event[UploadPayload]("onebot11.group_upload", 1)
 
-	// FriendAddDefinition 定义新增好友。
-	FriendAddDefinition = eventapi.Define[Empty]("onebot11.friend_add", 1)
-	// FriendAdd 订阅新增好友。
-	FriendAdd = FriendAddDefinition.Subscription()
+	// FriendAdd 声明新增好友。
+	FriendAdd = eventapi.Event[Empty]("onebot11.friend_add", 1)
 
-	// FriendRequestDefinition 定义好友申请。
-	FriendRequestDefinition = eventapi.Define[FriendRequestPayload]("onebot11.friend_request", 1)
-	// FriendRequest 订阅好友申请。
-	FriendRequest = FriendRequestDefinition.Subscription()
+	// FriendRequest 声明好友申请。
+	FriendRequest = eventapi.Event[FriendRequestPayload]("onebot11.friend_request", 1)
 
-	// GroupRequestDefinition 定义入群申请。
-	GroupRequestDefinition = eventapi.Define[GroupRequestPayload]("onebot11.group_request", 1)
-	// GroupRequest 订阅入群申请。
-	GroupRequest = GroupRequestDefinition.Subscription()
+	// GroupRequest 声明入群申请。
+	GroupRequest = eventapi.Event[GroupRequestPayload]("onebot11.group_request", 1)
 
-	// InputStatusDefinition 定义输入状态。
-	InputStatusDefinition = eventapi.Define[InputStatusPayload]("onebot11.input_status", 1)
-	// InputStatus 订阅输入状态。
-	InputStatus = InputStatusDefinition.Subscription()
+	// InputStatus 声明输入状态。
+	InputStatus = eventapi.Event[InputStatusPayload]("onebot11.input_status", 1)
 
-	// NoticeDefinition 定义未知通知。
-	NoticeDefinition = eventapi.Define[GenericPayload]("onebot11.notice", 1)
-	// Notice 订阅未知通知。
-	Notice = NoticeDefinition.Subscription()
+	// Notice 声明未知通知。
+	Notice = eventapi.Event[GenericPayload]("onebot11.notice", 1)
 
-	// RequestDefinition 定义未知请求。
-	RequestDefinition = eventapi.Define[GenericPayload]("onebot11.request", 1)
-	// Request 订阅未知请求。
-	Request = RequestDefinition.Subscription()
+	// Request 声明未知请求。
+	Request = eventapi.Event[GenericPayload]("onebot11.request", 1)
 )

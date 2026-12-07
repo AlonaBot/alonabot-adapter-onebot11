@@ -25,7 +25,7 @@ func TestRichMessageDelivery(t *testing.T) {
 		})
 	}
 	running := startInstance(t, ctx, server, "", newRecordingCore(t))
-	target := msg.SID("onebot11", "group:9", "")
+	target := msg.SID("integration", msg.ChatGroup, "9", "")
 	chain := msg.Chain{
 		msg.ForwardSegment{Items: []msg.ForwardItem{
 			{Chain: msg.Chain{msg.Text("Summary")}},

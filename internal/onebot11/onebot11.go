@@ -48,9 +48,9 @@ func (a *Adapter) Registry() *adapter.Registry[*instance] {
 		Events(eventDefinitions()...).
 		Actions(actionBindings()...).
 		Permissions(
-			permission.Define(perm.GroupOwner).Implies(permission.PermissionName(perm.GroupAdmin)).LabelKey("permission.group_owner"),
-			permission.Define(perm.GroupAdmin).Implies(permission.ChatAdmin).LabelKey("permission.group_admin"),
-			permission.Define(perm.PrivateFriend).LabelKey("permission.private_friend"),
+			permission.Platform(perm.GroupOwner).Implies(permission.PermissionName(perm.GroupAdmin)).LabelKey("permission.group_owner"),
+			permission.Platform(perm.GroupAdmin).Implies(permission.ChatAdmin).LabelKey("permission.group_admin"),
+			permission.Platform(perm.PrivateFriend).LabelKey("permission.private_friend"),
 		)
 
 	registerFormats(registry)
@@ -59,7 +59,7 @@ func (a *Adapter) Registry() *adapter.Registry[*instance] {
 
 // RegisterHTTP 登记反向 WebSocket 路由，平台令牌由 reverseHTTP 校验。
 func (a *Adapter) RegisterHTTP(routes web.Registrar) {
-	web.Register(routes, web.Route{
+	routes.HTTP(web.Route{
 		Method:  http.MethodGet,
 		Path:    reverseWebSocketPath,
 		Auth:    web.AuthPlatformToken,

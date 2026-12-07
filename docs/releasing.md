@@ -13,6 +13,6 @@ Maintainers prepare `plugin.yaml` and `changelog/<version>/en-US.md` plus `zh-CN
 
 Changelogs describe user-visible features and fixes. Include upgrade notes only when that release requires manual migration or has an important consideration for users. Keep SDK commit references, build details and general replacement steps in the development or release guide.
 
-Release assets contain platform `.tar.gz` archives; GitHub provides source downloads. Core reads component identity and version from the packaged `plugin.yaml` and binds the repository source. Upgrade Core to v0.6.0-dev.0 before installing or updating this adapter; stop the component and back up its data before replacement, retaining its ID, source, and data directory.
+Release assets contain platform `.tar.gz` archives; GitHub provides source downloads. Core reads component identity and version from the packaged `plugin.yaml` and binds the repository source. Upgrade Core to v0.6.0 before installing or updating this adapter; stop the component and back up its data before replacement, retaining its ID, source, and data directory.
 
 [Core release maintenance](https://github.com/AlonaBot/AlonaBot/blob/main/docs/releasing.md)

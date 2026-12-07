@@ -160,7 +160,7 @@ func (i *instance) platformFileURL(ctx context.Context, token string) (string, e
 	if err = json.Unmarshal(raw, &file); err != nil {
 		return "", err
 	}
-	params, err := targetParams(file.Session)
+	params, err := i.targetParams(file.Session)
 	if err != nil {
 		return "", err
 	}
