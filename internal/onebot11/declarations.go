@@ -64,7 +64,7 @@ func bindExtension[T any](name string, description extensionDescription) adapter
 	}
 
 	// 2. 同一类型化定义同时提供注册信息和实际发送片段。
-	definition := msg.DefineExtension[T](name, 1).Describe(description.Description, example)
+	definition := msg.ExtensionFormat[T](name, 1).Describe(description.Description, example)
 	return adapter.Handle(definition, func(i *instance, ctx context.Context, to string, payload T) (*msg.SendResult, *errcode.Error) {
 		return i.SendChain(ctx, to, msg.Chain{definition.Segment(payload)})
 	})

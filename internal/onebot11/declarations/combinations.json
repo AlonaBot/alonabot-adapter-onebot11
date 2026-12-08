@@ -4,7 +4,7 @@
     "formats": [
       "text"
     ],
-    "description": "Text must be plain and have no entities.",
+    "description": "Text segments must have no entities.",
     "example_json": {
       "parts": [
         {

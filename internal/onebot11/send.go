@@ -30,7 +30,7 @@ func validateChain(chain msg.Chain, nested bool) error {
 	for _, s := range chain {
 		switch s := s.(type) {
 		case msg.TextSegment:
-			if s.Format == msg.FormatMarkdown || len(s.Entities) > 0 {
+			if len(s.Entities) > 0 {
 				return errcode.Unsupported.New(plainTextRule + ": rich text is unsupported")
 			}
 		case msg.ImageSegment:
@@ -89,7 +89,7 @@ func validateChain(chain msg.Chain, nested bool) error {
 // plan 校验整链并按平台物理操作分组，保留原始片段下标；此阶段不读取媒体或请求平台。
 func (i *instance) plan(to string, chain msg.Chain) ([]sendPart, error) {
 	// 1. 纯校验目标与整链格式，供预检和发送共用。
-	if _, err := targetParams(to); err != nil {
+	if _, err := i.targetParams(to); err != nil {
 		return nil, err
 	}
 	if err := validateChain(chain, false); err != nil {
@@ -101,11 +101,11 @@ func (i *instance) plan(to string, chain msg.Chain) ([]sendPart, error) {
 	var reply *wireSegment
 	for index, s := range chain {
 		if ref, ok := s.(msg.ReferenceSegment); ok {
-			sid, id, instanceID, err := msg.ParseRef(ref.Ref)
+			sid, id, err := msg.ParseRef(ref.Ref)
 			if err != nil {
 				return nil, err
 			}
-			if sid != to || (instanceID != "" && instanceID != i.id) || reply != nil {
+			if sid != to || reply != nil {
 				return nil, errcode.Unsupported.New(replyRule + ": reply must reference this instance and target")
 			}
 			reply = &wireSegment{"reply", map[string]any{"id": id}}
@@ -224,7 +224,7 @@ func (i *instance) segments(ctx context.Context, chain msg.Chain) (out []wireSeg
 // unavailable 表示平台未提供可用消息 ID；onUpload 记录父消息前的子资源上传。
 func (i *instance) executePart(ctx context.Context, to string, part sendPart, onUpload func(error, bool)) (id string, unavailable bool, accepted bool, err error) {
 	// 1. 获取本动作的目标参数；所有媒体清理函数在返回前统一执行。
-	params, err := targetParams(to)
+	params, err := i.targetParams(to)
 	if err != nil {
 		return "", false, false, err
 	}
@@ -369,7 +369,7 @@ func (i *instance) Send(ctx context.Context, to string, chain msg.Chain) (*msg.S
 	}
 
 	// 2. 按动作发送并记录子资源回执；首次错误后的父动作保持未尝试。
-	result := &msg.SendResult{Session: to, AdapterInstanceID: i.id, Status: msg.SendAccepted}
+	result := &msg.SendResult{Session: to, Status: msg.SendAccepted}
 	var failure *errcode.Error
 	for index, part := range parts {
 		receipt := msg.PartResult{PartIndex: uint32(index), SegmentIndexes: part.indexes, Status: msg.PartNotAttempted}
@@ -465,10 +465,10 @@ func (i *instance) Send(ctx context.Context, to string, chain msg.Chain) (*msg.S
 
 // Delete 按输入顺序撤回，失败后的条目保持未尝试。
 func (i *instance) Delete(ctx context.Context, to string, ids []string) (*msg.DeleteResult, *errcode.Error) {
-	if _, err := targetParams(to); err != nil {
+	if _, err := i.targetParams(to); err != nil {
 		return nil, safePublic(err)
 	}
-	result := &msg.DeleteResult{Session: to, AdapterInstanceID: i.id}
+	result := &msg.DeleteResult{Session: to}
 	var failure *errcode.Error
 	for _, id := range ids {
 		item := msg.DeleteItemResult{PlatformMessageID: id, Status: msg.PartNotAttempted}

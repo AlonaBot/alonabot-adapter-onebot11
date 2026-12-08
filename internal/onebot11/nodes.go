@@ -17,7 +17,7 @@ import (
 
 // ReadNodes 查询转发资源或消息引用；节点失败后继续读取其余节点，可读内容与错误一起返回。
 func (i *instance) ReadNodes(ctx context.Context, to string, forward msg.ForwardSegment) ([]msg.ForwardItem, *errcode.Error) {
-	if _, err := targetParams(to); err != nil {
+	if _, err := i.targetParams(to); err != nil {
 		return nil, safePublic(err)
 	}
 	items, err := i.readNodes(ctx, to, forward, map[string]bool{}, "nodes")
@@ -127,12 +127,15 @@ func (i *instance) verifyMessageTarget(raw json.RawMessage, id, to string) error
 	}
 
 	// 2. ReadNodes 已校验 to；递归查询沿用该会话，群消息还需群号匹配。
-	_, chat, _, _ := msg.ParseSID(to)
-	kind, chatID, _ := strings.Cut(chat, ":")
+	_, chatType, chatID, _, _ := msg.ParseSID(to)
+	kind := "private"
+	if chatType == msg.ChatGroup {
+		kind = "group"
+	}
 	if location.MessageType != kind {
 		return fmt.Errorf("get_msg message_type %q does not match current %q", location.MessageType, kind)
 	}
-	if kind == "group" {
+	if chatType == msg.ChatGroup {
 		if location.GroupID == "" || string(location.GroupID) != chatID {
 			return fmt.Errorf("get_msg group_id %q does not match current group %q", location.GroupID, chatID)
 		}
@@ -320,7 +323,7 @@ func (i *instance) queryChain(ctx context.Context, raw json.RawMessage, to strin
 			forward, recognized, parseErr := queryXMLForward(rawSegment)
 			if recognized {
 				if parseErr != nil {
-					part, decodeErr := messageChain(append(append([]byte{'['}, rawSegment...), ']'), to, i.id)
+					part, decodeErr := messageChain(append(append([]byte{'['}, rawSegment...), ']'), to)
 					chain = append(chain, part...)
 					err = errors.Join(err, fmt.Errorf("%s[%d]: %w", path, index, errors.Join(parseErr, decodeErr)))
 					continue
@@ -345,7 +348,7 @@ func (i *instance) queryChain(ctx context.Context, raw json.RawMessage, to strin
 				err = errors.Join(err, readErr)
 			}
 		} else {
-			part, readErr := messageChain(append(append([]byte{'['}, rawSegment...), ']'), to, i.id)
+			part, readErr := messageChain(append(append([]byte{'['}, rawSegment...), ']'), to)
 			if readErr == nil {
 				part, readErr = i.expandQueryChain(ctx, to, part, ancestors, fmt.Sprintf("%s[%d]", path, index))
 			}

@@ -12,18 +12,18 @@ import (
 // eventDefinitions 返回与公开订阅共享身份和载荷的扩展事件定义。
 func eventDefinitions() []adapter.EventDefinition {
 	return []adapter.EventDefinition{
-		event.PokeDefinition,
-		event.LuckyKingDefinition,
-		event.HonorDefinition,
-		event.GroupAdminDefinition,
-		event.GroupBanDefinition,
-		event.GroupUploadDefinition,
-		event.FriendAddDefinition,
-		event.FriendRequestDefinition,
-		event.GroupRequestDefinition,
-		event.InputStatusDefinition,
-		event.NoticeDefinition,
-		event.RequestDefinition,
+		event.Poke,
+		event.LuckyKing,
+		event.Honor,
+		event.GroupAdmin,
+		event.GroupBan,
+		event.GroupUpload,
+		event.FriendAdd,
+		event.FriendRequest,
+		event.GroupRequest,
+		event.InputStatus,
+		event.Notice,
+		event.Request,
 	}
 }
 

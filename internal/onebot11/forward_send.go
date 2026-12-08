@@ -118,7 +118,7 @@ func (i *instance) materializeMixed(ctx context.Context, to string, segments []w
 		for end < len(segments) && segments[end].Type == "node" {
 			end++
 		}
-		params, err := targetParams(to)
+		params, err := i.targetParams(to)
 		if err != nil {
 			return segments, err
 		}

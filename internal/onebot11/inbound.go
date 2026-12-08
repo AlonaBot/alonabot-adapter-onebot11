@@ -117,25 +117,19 @@ func (i *instance) normalize(ctx context.Context, raw json.RawMessage) (*msg.Eve
 		i.ignore(post)
 		return nil, nil
 	}
-	chatID, prefix := post.UserID, "private:"
+	chatID, chatType := post.UserID, msg.ChatPrivate
 	if group {
-		chatID, prefix = post.GroupID, "group:"
+		chatID, chatType = post.GroupID, msg.ChatGroup
 	}
 	if post.Time == nil || (chatID == nil && post.PostType == "message") {
 		return nil, errors.New("missing onebot event time or chat ID")
 	}
-	session := ""
-	if chatID != nil {
-		session = msg.SID(AdapterID, prefix+strconv.FormatInt(*chatID, 10), "")
-	}
-	event := &msg.Event{AdapterID: AdapterID, AdapterInstanceID: i.id, AccountID: i.account.ID, Session: session, OccurredAt: time.Unix(*post.Time, 0), PlatformPayload: raw}
+	event := &msg.Event{AdapterID: AdapterID, AdapterInstanceID: i.id, AccountID: i.account.ID, OccurredAt: time.Unix(*post.Time, 0), PlatformPayload: raw}
 
 	event.ChatTitle = i.chatTitle(ctx, post)
 	if chatID != nil {
-		event.ChatType = msg.ChatPrivate
-		if group {
-			event.ChatType = msg.ChatGroup
-		}
+		event.ChatType = chatType
+		event.Session = msg.SID(i.id, chatType, strconv.FormatInt(*chatID, 10), "")
 	}
 
 	// 3. 消息与通知分别构造对应的 payload，Core 保留字段留空。
@@ -159,7 +153,7 @@ func (i *instance) messageEvent(ctx context.Context, post onebotPost, event *msg
 	if post.MessageID == nil || (post.SubType != "anonymous" && post.UserID == nil) {
 		return nil, errors.New("missing onebot message_id or user_id")
 	}
-	chain, err := messageChain(post.Message, event.Session, i.id)
+	chain, err := messageChain(post.Message, event.Session)
 	if err != nil {
 		return nil, err
 	}
@@ -213,7 +207,7 @@ func (i *instance) toMe(ctx context.Context, private bool, chain msg.Chain) bool
 		if !ok {
 			continue
 		}
-		_, platformID, _, _ := msg.ParseRef(reference.Ref)
+		_, platformID, _ := msg.ParseRef(reference.Ref)
 		var message struct {
 			Sender struct {
 				UserID *int64 `json:"user_id"`
@@ -268,7 +262,7 @@ func (i *instance) actor(userID int64) *msg.Actor {
 	return &msg.Actor{ExternalUserID: strconv.FormatInt(userID, 10), AdapterInstanceID: i.id}
 }
 
-func messageChain(raw json.RawMessage, session string, instanceID string) (msg.Chain, error) {
+func messageChain(raw json.RawMessage, session string) (msg.Chain, error) {
 	// 1. 只接收数组上报，未知片段随后以原始扩展保留。
 	chain := msg.Chain{}
 	var segments []struct {
@@ -427,7 +421,7 @@ func messageChain(raw json.RawMessage, session string, instanceID string) (msg.C
 			return chain, fmt.Errorf("missing onebot %s segment value", segment.Type)
 		}
 		if segment.Type == "text" {
-			chain = append(chain, msg.TextSegment{Text: *value, Format: msg.FormatPlain})
+			chain = append(chain, msg.TextSegment{Text: *value})
 			continue
 		}
 		if segment.Type == "face" {
@@ -446,7 +440,7 @@ func messageChain(raw json.RawMessage, session string, instanceID string) (msg.C
 		if segment.Type == "at" {
 			chain = append(chain, msg.Mention(platformID))
 		} else {
-			chain = append(chain, msg.Quote(msg.Ref(session, platformID, instanceID)))
+			chain = append(chain, msg.Quote(msg.Ref(session, platformID)))
 		}
 	}
 	return chain, nil

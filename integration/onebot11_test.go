@@ -156,21 +156,15 @@ func TestReceiveLifecycle(t *testing.T) {
 	// 完整比较同时检查 Core 保留字段、可选字段和原始上报。
 	want := make([]*msg.Event, 5)
 	for n := range want {
-		chat := "group:9"
+		session, chatType := "integration:group:9", msg.ChatGroup
 		if n == 0 {
-			chat = "private:7"
+			session, chatType = "integration:private:7", msg.ChatPrivate
 		}
 		want[n] = &msg.Event{AdapterID: onebot11.AdapterID, AdapterInstanceID: "integration", AccountID: "42",
-			Session: msg.SID(onebot11.AdapterID, chat, ""), OccurredAt: time.Unix(123, 0), PlatformPayload: raw[n]}
-	}
-	for n := range want {
-		want[n].ChatType = msg.ChatGroup
-		if n == 0 {
-			want[n].ChatType = msg.ChatPrivate
-		}
+			Session: session, ChatType: chatType, OccurredAt: time.Unix(123, 0), PlatformPayload: raw[n]}
 	}
 	chains := []msg.Chain{
-		{msg.TextSegment{Text: "hello", Format: msg.FormatPlain}},
+		{msg.TextSegment{Text: "hello"}},
 		{msg.MentionSegment{ExternalUserID: "42", Display: "Alona"}},
 		{msg.Image(msg.MediaSource{Incoming: &msg.IncomingMedia{Token: "image", Readability: msg.Unreadable}})},
 	}

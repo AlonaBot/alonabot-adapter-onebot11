@@ -2,7 +2,7 @@
 
 [简体中文](usage.zh-CN.md)
 
-Use a Core supporting protocol major version 2, ReadNodes, and media authorization. Coordinate updates for Core and component combinations still using protocol 1. See [README](../README.md) for installation. `go.mod` pins the SDK and packager.
+Use Core v0.6.0 or later with protocol major version 2. See [README](../README.md) for installation. `go.mod` pins the SDK and packager.
 
 ## Configure an instance
 
@@ -26,6 +26,12 @@ Reverse mode starts immediately and waits for a connection:
 
 The implementation connects to `<Core base_url>/plugins/alonabot-adapter-onebot11/ws/<instance_id>`. Reverse `access_token` must be nonempty. Authenticate with `Authorization: Bearer <access_token>` or the `access_token` query parameter, and include `X-Self-ID: <self_id>` and `X-Client-Role: Universal`. Unknown instances return 404, bad credentials 401, wrong identity or role 403, and duplicate connections 409. Every connection is rechecked with `get_login_info`. Offline sends and actions return `UNAVAILABLE`.
 
+## Sessions and message handles
+
+Start a SID with the instance name from Core configuration. For instance `qq1`, group 9 is `qq1:group:9` and private chat 7 is `qq1:private:7`. Replace `message.SID("onebot11", "group:9", "")` with `message.SID("qq1", message.ChatGroup, "9", "")`. Build a message handle with `message.Ref(sid, messageID)`, such as `qq1:group:9/42`.
+
+Core migrates session records in its state database on upgrade. If a plugin or script stores old SIDs or message handles with an `@instance` suffix, identify the original instance from the record before rewriting it in the new format. An old string like `onebot11:group:9` now addresses an instance named `onebot11`.
+
 ## Deploy media access
 
 HTTPS URLs pass directly to the implementation. Inbound media from the same instance reuses platform file identifiers; inline sources retain `base64://`. Uploaded `media_ref` supports two deployment paths:
@@ -47,15 +53,17 @@ Merged forwards support files and recursive nodes; depth constraints follow the 
 
 The `segment` package provides `Face`, `JSON`, `XML`, `Music`, `Share`, `Location`, `Contact`, `Empty`, and `Raw` payloads, plus `NewFace`, `AtAll`, `NewJSON`, `NewXML`, `NewMusic`, `NewShare`, `NewLocation`, `RPS`, `Dice`, `Shake`, and `NewContact` constructors. `Raw.Data` holds the complete data JSON string; SDK declarations transmit it as a string to preserve all fields and numeric precision.
 
-`onebot11.face` and `onebot11.at_all` support inbound and outbound messages. json, xml, music, share, location, rps, dice, shake, contact, and markdown preserve full `data` in their declared extensions and can also be sent to the implementation. Unknown segments retain their complete envelope in the sendable `onebot11.segment` extension. Inbound forwards retain the platform resource ID and expand through `c.ReadNodes`; sends use SDK `ForwardItem`. `segment.ForwardRef(id)` is a OneBot resource reference that the adapter queries and rebuilds for the target before sending.
+`onebot11.face` and `onebot11.at_all` support inbound and outbound messages. json, xml, music, share, location, rps, dice, shake, contact, and markdown preserve full `data` in their declared extensions and can also be sent to the implementation. Unknown segments retain their complete envelope in the sendable `onebot11.segment` extension. Inbound forwards retain the platform resource ID and expand through `c.GetSegments[message.ForwardSegment]()`; sends use SDK `ForwardItem`. `segment.ForwardRef(id)` is a OneBot resource reference that the adapter queries and rebuilds for the target before sending.
 
-### Outbound descriptions and readonly preflight
+### Query outbound formats
 
 The adapter declares target-specific formats, sources, and composition rules. SDK `message.StandardFormats` owns standard field schemas; the adapter adds platform conditions. Every existing extension provides a purpose and a payload example validated against its schema, preserving version 1.
 
-In an interactive handler, call `c.DescribeMessage(c.Session(), send.Via(c.Instance()))`, then `c.CheckMessage(c.Session(), chain, send.Via(c.Instance()))`. Scheduled calls use `send.DescribeMessage` / `send.CheckMessage` with the saved target and instance. Status is `supported`, `unsupported`, or `unknown`; errors identify the relevant rule.
+In a handler, use `c.GetMessageFormats(c.Session())` to query formats, platform extensions, and composition rules. From a background task, use `send.GetMessageFormats(ctx, sid)`. Replace calls to `CheckMessage` with a send and handle its receipt and error. Core preflights the chain before delivery.
 
-- `text` accepts plain text. Entities or Markdown text format fail `onebot11.plain_text`; standard `markdown` and `buttons` fail `onebot11.unsupported_formats`.
+`Send` and `SendTo` send directly by default. Use `c.Reply(content)` to apply the current session's reply configuration, or `c.Send(content, send.Options{ReplyConfig: true})` to also receive a receipt.
+
+- `text` accepts plain text. Entities fail `onebot11.plain_text`; standard `markdown` and `buttons` fail `onebot11.unsupported_formats`.
 - Image/video/voice captions become following text. File captions and image alt fail `onebot11.media`. Declared sources are `https_url`, `media_ref`, `incoming`, and `inline_base64`; Core authorizes media and prepares sources at send time. Core reserves `platform_file` for internal delivery to the Adapter.
 - `onebot11.reply_first` allows one quote from this target and instance when the first operation is an ordinary message, including video or voice. A file or forward as first operation, and quotes inside nodes, are rejected.
 - `onebot11.forward_nodes` allows bot-authored nodes mixed with confirmed message handles from this target and instance. Agent-authored nodes use the bot account and nickname; explicit SDK source/time metadata keeps its existing meaning. Nodes may contain nested forwards and files; mixed body/child nodes upload child resources before sending the parent.
@@ -72,7 +80,7 @@ raw := message.Extension("onebot11", "onebot11.segment", 1, segment.Raw{
 
 ### Events
 
-The `event` package provides `sdk/event.Type` values and typed payloads for `Poke`, `LuckyKing`, `Honor`, `GroupAdmin`, `GroupBan`, `GroupUpload`, `FriendAdd`, `FriendRequest`, `GroupRequest`, `InputStatus`, `Notice`, and `Request`. Names use `onebot11.<snake_case>` and version 1. The last two retain complete unknown notice/request JSON strings in `Raw`.
+The `event` package provides typed events you can pass directly to `p.On`, with typed payloads for `Poke`, `LuckyKing`, `Honor`, `GroupAdmin`, `GroupBan`, `GroupUpload`, `FriendAdd`, `FriendRequest`, `GroupRequest`, `InputStatus`, `Notice`, and `Request`. Names use `onebot11.<snake_case>` and version 1. The last two retain complete unknown notice/request JSON strings in `Raw`.
 
 Unknown reports without group or user IDs retain account identity with an empty `Session`. Group-file notices extract declared file fields, while implementation-specific fields remain in `PlatformPayload`. Standard messages, recalls, and member joins/leaves use standard SDK events.
 
@@ -128,40 +136,35 @@ Explicit duration values, including `0` and `-1`, are forwarded unchanged; lifet
 
 Private titles use the sender nickname. Group names are queried once per process on first encounter; failures produce diagnostics and cache an empty result. Inbound mentions prefer the event sender and verified account nickname; other names are queried from group members or strangers to populate `MentionSegment.Display`. Repeated mentions in one event share a query. Failures log `onebot mention display lookup failed` and still deliver the original message and mention. Plugins can call `GetGroupMemberInfo` or `GetStrangerInfo` for fresh details.
 
-References carry message handles, allowing the original contents to be queried:
+In a message or command handler that provides `GetSegments`, use it in place of `client.ReadReply` to read the content and media of the directly quoted message. If part of the message fails to load, `Snapshot` retains the content that was read. Process the content first, then use the segment index in the error to locate the failure.
 
 ```go
-for _, part := range c.Event().Message.Chain {
-    reference, ok := part.(message.ReferenceSegment)
-    if !ok {
-        continue
+quotes, err := c.GetSegments[message.ReferenceSegment]()
+for _, quote := range quotes {
+    if quote.Snapshot != nil {
+        c.Logger().Info("quoted message queried", "content", quote.Snapshot.Chain.Text())
     }
-    nodes, err := bound.ReadReply(reference)
-    for _, node := range nodes {
-        c.Logger().Info("quoted message queried", "content", node.Chain.Text())
-    }
-    if err != nil {
-        // 有效节点已处理，错误保留具体缺失项。
-        return err
-    }
+}
+if err != nil {
+    return err
 }
 ```
 
-`client.From` accepts specialized SDK contexts implementing `client.Caller`, sharing trusted action binding and current-session node reads.
+`client.From` accepts SDK contexts implementing `client.Caller` and binds an action client to the trusted instance and session.
 
 Here `message` is `github.com/AlonaBot/AlonaBot/sdk/message`, and `bound` is the result of `client.From(c)`. Standard `GetForwardMessage` responses expose `ForwardNode` values through `Value.Message`. `node.Data.UserID` uses `json.Number` to preserve decimal-string or integer ID precision; `Nickname` retains the nickname, and `Content` retains raw JSON for a segment array or CQ-code string. SnowLuma `messages` responses expose typed messages through `Value.Messages`. Both retain full raw responses and extensions in `Raw`.
 
 ## Nodes, Markdown, and explicit text conversion
 
 ```go
-nodes, err := c.ReadNodes(message.ForwardSegment{PlatformForwardID: resourceID})
+forwards, err := c.GetSegments[message.ForwardSegment]()
 ```
 
 Queries accept standard `message: []ForwardNode` and SnowLuma `messages: []Message`. CQ strings inside nodes are parsed only at the query boundary. Legacy XML forward cards expand by resource ID; a missing ID preserves the original segment and returns an error with its path. Resource IDs and message IDs remain distinct. Expanded nodes use Chain, while raw queries retain original message-reference IDs. Sender, time, and integer precision stay intact.
 
-Child resources and message references expand recursively. Cycle errors contain the node path, and valid repeated sibling nodes remain. Reading continues after a failed node and returns all valid content with the specific errors. Core registers returned media and authorizes it for the current call. `GetMessage` and `GetForwardMessage` still provide raw query access through `Result[T]{Value, Raw}`.
+Child resources and message references expand recursively. Cycle errors contain the node path, and valid repeated sibling nodes remain. The adapter continues after a failed node, and `GetSegments` returns the nodes it read in `Items` alongside the specific error. Core authorizes media returned by the SDK for the current call. `GetMessage` and `GetForwardMessage` still provide raw query access through `Result[T]{Value, Raw}`.
 
-When `ReadReply` or `ReadNodes` reads an original message ID, it verifies the `get_msg` response's `message_id`, `message_type`, and conversation before expanding text or media. Groups also require a matching `group_id`. Private conversations verify the peer through the actual `sender.user_id`; messages sent by the bot require the implementation to supply `target_id`. Missing ownership fields or a different target return a specific error. The Agent retains the current question and valid content, passing that error to the model as a missing-reference detail.
+When the adapter reads an original message by ID, it verifies the `get_msg` response's `message_id`, `message_type`, and conversation before expanding text or media. Groups also require a matching `group_id`. Private conversations verify the peer through the actual `sender.user_id`; messages sent by the bot require the implementation to supply `target_id`. Missing ownership fields or a different target return a specific error.
 
 ```go
 groupFile, err := bound.GetGroupFileURL(client.GetGroupFileURLParams{FileID: fileID})
@@ -170,7 +173,7 @@ privateFile, err := bound.GetPrivateFileURL(client.GetPrivateFileURLParams{FileI
 
 File queries use the current trusted conversation. Group files accept `BusID: &busID`. Both methods preserve the complete response and error.
 
-Inbound markdown text in `data.markdown` or `data.content` becomes a generic `message.MarkdownSegment`. Template fields remain in `onebot11.markdown` and event `PlatformPayload`. Explicit `md.PlainText()` produces sendable plain text. Existing `TextSegment.FormatMarkdown` keeps its original meaning.
+Inbound markdown text in `data.markdown` or `data.content` becomes a generic `message.MarkdownSegment`. Template fields remain in `onebot11.markdown` and event `PlatformPayload`. Explicit `md.PlainText()` produces sendable plain text. Replace the old Markdown format field with `message.Markdown(text)`. Use `message.Text(text)` for plain text.
 
 ```go
 md := message.Markdown("**标题**\n正文")
@@ -183,7 +186,7 @@ sentences := client.SplitSentences(text)
 
 ## Known platform issue
 
-In recorded SnowLuma v2.4.2 tests, some nested resources arrived as XML with `m_resid=""`, losing body text and child nodes. ReadNodes returns an explicit error in this case. The implementation issue affects complete reads for some reverse group sends and mixed body/child-forward messages.
+In recorded SnowLuma v2.4.2 tests, some nested resources arrived as XML with `m_resid=""`, losing their body text and child nodes. In this case, `GetSegments[message.ForwardSegment]()` returns the nodes that remain readable alongside the read error. The implementation issue affects complete reads for some reverse group sends and mixed body/child-forward messages.
 
 Protocol fields follow [OneBot 11 segments](https://github.com/botuniverse/onebot-11/blob/master/message/segment.md) and [public APIs](https://github.com/botuniverse/onebot-11/blob/master/api/public.md). File uploads, poke, and markdown support depend on the implementation's response.
 

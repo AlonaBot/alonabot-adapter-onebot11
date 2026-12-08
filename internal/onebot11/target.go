@@ -8,27 +8,24 @@ import (
 	msg "github.com/AlonaBot/AlonaBot/sdk/message"
 )
 
-func targetParams(to string) (map[string]any, error) {
-	adapterID, chat, thread, err := msg.ParseSID(to)
+func (i *instance) targetParams(to string) (map[string]any, error) {
+	instanceID, chatType, id, thread, err := msg.ParseSID(to)
 	if err != nil {
 		return nil, err
 	}
-	if adapterID != AdapterID || thread != "" {
+	if instanceID != i.id || thread != "" {
 		return nil, errcode.Unsupported.New("unsupported onebot target")
 	}
-	for _, kind := range []string{"group", "private"} {
-		prefix := kind + ":"
-		if len(chat) > len(prefix) && chat[:len(prefix)] == prefix {
-			id := chat[len(prefix):]
-			if number, err := strconv.ParseInt(id, 10, 64); err != nil || number <= 0 {
-				return nil, errcode.InvalidArgument.New("invalid target ID")
-			}
-			key := "user_id"
-			if kind == "group" {
-				key = "group_id"
-			}
-			return map[string]any{"message_type": kind, key: json.Number(id)}, nil
-		}
+	if number, err := strconv.ParseInt(id, 10, 64); err != nil || number <= 0 {
+		return nil, errcode.InvalidArgument.New("invalid target ID")
 	}
-	return nil, errcode.InvalidArgument.New("invalid onebot chat")
+
+	switch chatType {
+	case msg.ChatGroup:
+		return map[string]any{"message_type": "group", "group_id": json.Number(id)}, nil
+	case msg.ChatPrivate:
+		return map[string]any{"message_type": "private", "user_id": json.Number(id)}, nil
+	default:
+		return nil, errcode.InvalidArgument.New("invalid onebot chat")
+	}
 }
