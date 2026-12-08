@@ -1,6 +1,6 @@
 // Package onebot11 实现官方 OneBot 11 Adapter 的正反向 WebSocket、事件接收、消息发送与平台动作。
 //
-// [New] 创建供 sdk.RunAdapter 使用的 Adapter；账号配置决定连接与媒体交付方式。
+// [New] 创建供 SDK 运行时使用的 Adapter；账号配置决定连接与媒体交付方式。
 // 每个实例独占连接、读取循环和逐条交付循环；API 请求通过实例内递增的 echo 配对，生命周期由 Stop 管理。
 package onebot11
 
@@ -13,6 +13,7 @@ import (
 
 	"github.com/AlonaBot/AlonaBot/sdk"
 	"github.com/AlonaBot/AlonaBot/sdk/adapter"
+	"github.com/AlonaBot/AlonaBot/sdk/component"
 	"github.com/AlonaBot/AlonaBot/sdk/errcode"
 	"github.com/AlonaBot/AlonaBot/sdk/permission"
 	"github.com/AlonaBot/AlonaBot/sdk/web"
@@ -28,19 +29,20 @@ const eventQueueCapacity = 256
 
 // Adapter 持有进程内的反向实例与群名称缓存，两张表均由 mu 保护。
 type Adapter struct {
+	metadata  component.Metadata
 	mu        sync.Mutex
 	instances map[string]*instance
 	titles    map[int64]*groupTitle
 }
 
 // New 创建 OneBot 11 Adapter，账号身份在 Start 中通过 get_login_info 验证。
-func New() *Adapter {
-	return &Adapter{instances: make(map[string]*instance), titles: make(map[int64]*groupTitle)}
+func New(metadata component.Metadata) *Adapter {
+	return &Adapter{metadata: metadata, instances: make(map[string]*instance), titles: make(map[int64]*groupTitle)}
 }
 
 // Registry 登记标准格式、扩展发送、平台动作与只读组合预检。
 func (a *Adapter) Registry() *adapter.Registry[*instance] {
-	registry := adapter.NewRegistry[*instance](AdapterID).
+	registry := adapter.NewRegistry[*instance](AdapterID, a.metadata).
 		WithCapabilities(platformCapabilities()...).
 		WithCombinations(combinationRules()...).
 		WithCheck((*instance).CheckMessage).
@@ -59,12 +61,9 @@ func (a *Adapter) Registry() *adapter.Registry[*instance] {
 
 // RegisterHTTP 登记反向 WebSocket 路由，平台令牌由 reverseHTTP 校验。
 func (a *Adapter) RegisterHTTP(routes web.Registrar) {
-	routes.HTTP(web.Route{
-		Method:  http.MethodGet,
-		Path:    reverseWebSocketPath,
-		Auth:    web.AuthPlatformToken,
-		Handler: http.HandlerFunc(a.reverseHTTP),
-	})
+	routes.HTTP(http.MethodGet, reverseWebSocketPath).
+		Auth(web.AuthPlatformToken).
+		Handle(http.HandlerFunc(a.reverseHTTP))
 }
 
 // Start 验证配置、连接和账号，成功后将读取与交付循环交给 Stop 管理。

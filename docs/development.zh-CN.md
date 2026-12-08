@@ -13,6 +13,35 @@ env GOTOOLCHAIN=(go env GOVERSION) go -C (go list -m -f '{{.Dir}}' github.com/Al
 
 现有 GORM 依赖使用 `go.mod` 固定的上游正式版本。
 
+## 直接运行适配器
+
+在工作目录创建 `bot.json`。下面的配置连接正向 Universal WebSocket，同时开放本机 HTTP API。
+
+```json
+{
+  "instance": "mybot",
+  "config": {
+    "mode": "forward",
+    "ws_url": "ws://127.0.0.1:3001",
+    "access_token": "<OneBot 平台令牌>"
+  },
+  "listen": "127.0.0.1:8090",
+  "token": "<bot HTTP API 令牌>"
+}
+```
+
+```fish
+go run ./cmd/alonabot-adapter-onebot11
+```
+
+也可用 `go build -o bin/alonabot-adapter-onebot11 ./cmd/alonabot-adapter-onebot11` 编译，再从 `bot.json` 所在目录运行生成的程序。收到的事件打印到标准输出，按 Ctrl+C 停止。发送文本时请求 `POST /send`，附加 `Authorization: Bearer <bot HTTP API 令牌>`，请求正文可用 `{"to":"mybot:private:123456","text":"你好"}`。
+
+使用反向 WebSocket 时，将 `config.mode` 设为 `reverse`，并填写 `config.self_id` 和 `config.access_token`。实现端连到 `ws://127.0.0.1:8090/ws/mybot`，地址和实例 ID 按实际配置填写，平台凭证与请求头见 [反向连接说明](../README.zh-CN.md#配置)。
+
+用 `adapter.NewBot(onebot11.New()).Instance(...)` 在 Go 代码中传入反向 WebSocket 账号时，必须在 `.Run()` 前调用 `.Listen(address, apiToken)`，否则实现端没有地址可连。使用 `.Start(ctx)` 时，由宿主将 `bot.Handler(apiToken)` 挂到自己的 HTTP 服务上。
+
+`onebot11.New()` 向 SDK 提供嵌入的清单、账号 Schema、翻译和资源。`alonabot pack` 生成自己的组件启动入口，优先使用 CLI 注入的工程资源。
+
 ## 验证改动
 
 仓库根的 [`.pre-commit-config.yaml`](../.pre-commit-config.yaml) 在提交时对暂存的 Go 文件运行 `gofmt -w` 与 Core 的[注释检查](https://github.com/AlonaBot/AlonaBot/blob/main/scripts/commentcheck/main.go)（`-fix` 自动补正 step 注释的空行，并报告编号与文档注释写法的问题），再运行 `golangci-lint run`。安装 [pre-commit](https://pre-commit.com/) 与 golangci-lint 后在仓库根执行一次 `pre-commit install`；钩子修改了文件时提交会中止，检查改动后重新暂存并提交。CI 运行同样的检查。
@@ -40,7 +69,7 @@ Schema 生成入口为 `internal/schema/main.go`，通过 `go generate ./...` �
 
 平台能力、格式策略、组合规则和扩展说明与示例位于 `internal/onebot11/declarations/`。直接编辑对应的多行 JSON；`formats.go` 向泛型 Registry 登记媒体来源与引用策略，SDK 根据实例的标准 Sender 方法推导格式支持，复用标准 Schema 与例子。`declarations.go` 保留扩展类型绑定，事件和动作注册分别位于 `extension_event.go`、`action.go`。预检在 `check.go`，转发装配在 `forward_send.go`；修改说明时核对这些行为所有者。
 
-每次调用 `Registry()` 都重新解析资源并创建独立注册表；`adapter.Bind` 的 `Freeze()` 为 Session 冻结描述和分发。Adapter 在 `RegisterHTTP(web.Registrar)` 中通过 `routes.HTTP(route)` 为每个 Session 登记反向 WebSocket 路由。固定资源解析失败会 panic，错误含资源路径并用 `%w` 保留原始原因。JSON 中的例子保留结构，`Raw.data` 等协议字符串保持其原始载荷含义。
+每次调用 `Registry()` 都重新解析资源并创建独立注册表；`adapter.Bind` 的 `Freeze()` 为 Session 冻结描述和分发。Adapter 在 `RegisterHTTP(web.Registrar)` 中通过 `routes.HTTP(method, path).Auth(web.AuthPlatformToken).Handle(handler)` 登记反向 WebSocket 路由。固定资源解析失败会 panic，错误含资源路径并用 `%w` 保留原始原因。JSON 中的例子保留结构，`Raw.data` 等协议字符串保持其原始载荷含义。
 
 迁移声明前先在本地固定完整 Descriptor 或真实 Session 的 REGISTER；SDK 扩展、事件、动作包含私有字段，直接 `json.Marshal` 会丢失信息。使用本地反射验证或真实 REGISTER 比对名称、版本、状态、Schema、说明、例子、来源、限额与顺序；HTTP 只比对路由元数据。修改一次返回的可变声明后，再次获取仍应与固定基线一致。新增验证留在已忽略的 `*_local_test.go` 或 `tmp/test/`，然后运行上述门禁和 `alonabot test .` 检验离线真实 Session 注册。CI 中仅改声明 JSON 也触发 Go 与组件检查，普通文档仍沿用文档检查路径。
 

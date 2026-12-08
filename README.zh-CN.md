@@ -103,6 +103,7 @@ alonabot install --source AlonaBot/alonabot-adapter-onebot11 --yes
 
 ## 开发
 
+- [用 `bot.json` 直接运行 OneBot 11](docs/development.zh-CN.md#直接运行适配器)
 - [开发与检查](docs/development.zh-CN.md) · [贡献指南](CONTRIBUTING.zh-CN.md)
 - [打包与发布](docs/releasing.zh-CN.md)
 - [AlonaBot 文档站](https://alonabot.github.io/) · [Core 仓库](https://github.com/AlonaBot/AlonaBot) · [Core 文档索引](https://github.com/AlonaBot/AlonaBot/blob/main/docs/index.md)

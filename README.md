@@ -103,6 +103,7 @@ File uploads, extended message segments, and nested forwards vary by implementat
 
 ## Development
 
+- [Run OneBot 11 directly with `bot.json`](docs/development.md#run-the-adapter-directly)
 - [Development and checks](docs/development.md) · [Contribution guide](CONTRIBUTING.md)
 - [Packaging and releases](docs/releasing.md)
 - [AlonaBot documentation](https://alonabot.github.io/) · [Core repository](https://github.com/AlonaBot/AlonaBot) · [Core documentation index](https://github.com/AlonaBot/AlonaBot/blob/main/docs/index.md)
