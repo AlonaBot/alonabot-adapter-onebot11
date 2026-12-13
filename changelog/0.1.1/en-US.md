@@ -4,7 +4,7 @@
 
 - You can connect via reverse Universal WebSocket, with token authentication and account verification.
 - Plugins can use typed OneBot events, actions, queries and native message segments and still access the original platform data.
-- Plugins can use `ReadNodes` to read replies and forwarded messages recursively. Node queries and media access require Core v0.1.1 ([#293](https://github.com/AlonaBot/AlonaBot/pull/293)).
+- Plugins can use `ReadNodes` to read replies and forwarded messages recursively. Node queries and media access require Core v0.1.1. ([#293](https://github.com/AlonaBot/AlonaBot/pull/293))
 - The adapter can send nested forwards, query file URLs and receive Markdown.
 - Uploaded media can be delivered through a shared directory or a temporary Core URL.
 
