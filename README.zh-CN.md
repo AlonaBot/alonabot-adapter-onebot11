@@ -89,6 +89,7 @@ alonabot install --source AlonaBot/alonabot-adapter-onebot11 --yes
 | 能力 | 支持情况 |
 | --- | --- |
 | 会话类型 | 私聊、群聊；频道和话题暂不支持 |
+| [历史补拉](docs/usage.zh-CN.md#补拉群聊历史) | 仅群聊，需实现端提供 `get_group_msg_history`；私聊不支持 |
 | 收发消息 | 普通文本、图片、视频、语音、文件、提及、OneBot 表情、全体提及 |
 | 媒体 | HTTPS URL、Core 媒体引用、入站媒体复用、内联 Base64；上传媒体支持临时 URL 或共享目录交付 |
 | 引用回复 | 支持同会话、同实例的一条引用，附在首条普通消息上（含视频、语音）；首个操作为文件或转发、以及转发节点内引用暂不支持 |

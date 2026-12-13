@@ -49,6 +49,12 @@ Merged forwards support files and recursive nodes; depth constraints follow the 
 
 `SendResult.PartResults` includes child-resource uploads and parent sends. Each physical operation retains segment indices, platform message ID, explicit rejection, unknown outcome, and unattempted state. Midway failures preserve successful receipts and return overall `PARTIAL`. File uploads and asynchronous responses can succeed without a message ID. Deletion calls `delete_msg` in input order.
 
+### Pull group history
+
+Plugins can call `history.Pull` for group chats. NapCat and Lagrange.OneBot provide the `get_group_msg_history` extension, subject to version and account permissions. Private chats are unsupported. `history.SupportsPull` checks the instance's declared chat support. A missing action returns `errcode.Unsupported` on pull.
+
+Pass `NextToken` unchanged as `Token` for the same session. Pagination requires `message_seq` on returned messages. Check `Coverage.Complete` even on short or empty pages or when no token is available. It requires an explicit end signal and successful conversion. Inspect the page for valid records even when the call returns an error.
+
 ### Segments
 
 The `segment` package provides `Face`, `JSON`, `XML`, `Music`, `Share`, `Location`, `Contact`, `Empty`, and `Raw` payloads, plus `NewFace`, `AtAll`, `NewJSON`, `NewXML`, `NewMusic`, `NewShare`, `NewLocation`, `RPS`, `Dice`, `Shake`, and `NewContact` constructors. `Raw.Data` holds the complete data JSON string; SDK declarations transmit it as a string to preserve all fields and numeric precision.

@@ -49,6 +49,12 @@ HTTPS URL 直接交给协议端，同实例的入站媒体使用平台文件标�
 
 `segment` 包提供 `Face`、`JSON`、`XML`、`Music`、`Share`、`Location`、`Contact`、`Empty` 和 `Raw` 载荷，以及 `NewFace`、`AtAll`、`NewJSON`、`NewXML`、`NewMusic`、`NewShare`、`NewLocation`、`RPS`、`Dice`、`Shake`、`NewContact` 构造函数。`Raw.Data` 保存完整 data JSON 字符串，SDK 声明按字符串传输以保留全部字段与数字精度。`onebot11.face` 与 `onebot11.at_all` 支持收发；json、xml、music、share、location、rps、dice、shake、contact、markdown 通过对应声明的 extension 保留完整 `data`，也可交给协议端发送。未知段保存在可收发的 `onebot11.segment` 扩展中。入站 forward 保留平台资源标识，通过 `c.GetSegments[message.ForwardSegment]()` 展开；发送使用 SDK `ForwardItem`。`segment.ForwardRef(id)` 为 OneBot 专有资源引用，Adapter 在发送前自行查询，并按目标重建节点。
 
+### 补拉群聊历史
+
+插件可通过 `history.Pull` 读取群聊历史。NapCat 和 Lagrange.OneBot 提供 `get_group_msg_history` 扩展，具体可用性取决于版本和账号权限。私聊不支持。`history.SupportsPull` 查询实例声明的会话能力；实现端缺少动作时，拉取返回 `errcode.Unsupported`。
+
+将 `NextToken` 原样传给同一会话下一次请求的 `Token`。续页依赖消息中的 `message_seq`。短页、空页或缺少游标时，请检查 `Coverage.Complete`；只有实现端明确告知到头且本页转换成功时才标记完整。遇到错误时也请读取返回页中的有效记录。
+
 ### 查询出站格式
 
 适配器提供按目标查询的格式、来源和组合声明。标准字段 Schema 由 SDK `message.StandardFormats` 提供；Adapter 补充平台条件，每个已有扩展都提供用途、同一 Schema 下的载荷例子和原有版本 1。

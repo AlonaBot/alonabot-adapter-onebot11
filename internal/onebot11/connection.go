@@ -258,6 +258,9 @@ func (i *instance) callAPI(ctx context.Context, action string, params any, resul
 		}
 		if (received.response.Status != "ok" && received.response.Status != "async") || (*received.response.Retcode != 0 && received.response.Status != "async") {
 			message := fmt.Sprintf("onebot API %s returned status %q retcode %d", action, received.response.Status, *received.response.Retcode) + " " + received.response.Message + " " + received.response.Wording
+			if action == groupHistoryAction && historyUnsupported(received.response) {
+				return errcode.Unsupported.New(i.config.redact.Replace(message))
+			}
 			if result != nil {
 				if err := json.Unmarshal(received.response.Data, result); err != nil {
 					return errors.Join(&sdk.Error{Code: errcode.FailedPrecondition, Message: i.config.redact.Replace(message)}, fmt.Errorf("decode failed API data: %w", i.config.safeError(err)))
