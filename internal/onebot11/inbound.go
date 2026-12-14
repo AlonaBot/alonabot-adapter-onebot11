@@ -18,6 +18,9 @@ import (
 	segmentpkg "github.com/AlonaBot/alonabot-adapter-onebot11/segment"
 )
 
+// enrichmentTimeout 限制每条上报的可选查询总耗时，避免无应答的查询阻塞后续交付。
+const enrichmentTimeout = time.Second
+
 var errStringMessage = errors.New("onebot implementation must post messages in array format")
 
 type receivedEvent struct {
@@ -126,7 +129,9 @@ func (i *instance) normalize(ctx context.Context, raw json.RawMessage) (*msg.Eve
 	}
 	event := &msg.Event{AdapterID: AdapterID, AdapterInstanceID: i.id, AccountID: i.account.ID, OccurredAt: time.Unix(*post.Time, 0), PlatformPayload: raw}
 
-	event.ChatTitle = i.chatTitle(ctx, post)
+	enrichmentContext, cancelEnrichment := context.WithTimeout(ctx, enrichmentTimeout)
+	defer cancelEnrichment()
+	event.ChatTitle = i.chatTitle(enrichmentContext, post)
 	if chatID != nil {
 		event.ChatType = chatType
 		event.Session = msg.SID(i.id, chatType, strconv.FormatInt(*chatID, 10), "")
@@ -134,7 +139,7 @@ func (i *instance) normalize(ctx context.Context, raw json.RawMessage) (*msg.Eve
 
 	// 3. 消息与通知分别构造对应的 payload，Core 保留字段留空。
 	if post.PostType == "message" {
-		return i.messageEvent(ctx, post, event)
+		return i.messageEvent(enrichmentContext, post, event)
 	}
 	if post.PostType == "request" || (post.NoticeType != "group_recall" && post.NoticeType != "friend_recall" && post.NoticeType != "group_increase" && post.NoticeType != "group_decrease") {
 		return i.extensionEvent(raw, post, event)

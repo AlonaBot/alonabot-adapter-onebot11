@@ -7,6 +7,7 @@ import (
 	"time"
 
 	"github.com/AlonaBot/AlonaBot/sdk"
+	"github.com/AlonaBot/AlonaBot/sdk/adapter"
 	"github.com/AlonaBot/AlonaBot/sdk/errcode"
 	"github.com/coder/websocket"
 )
@@ -79,7 +80,7 @@ func (i *instance) maintainConnection(source *receiveConnection) {
 		i.conn = conn
 		i.mu.Unlock()
 		source = i.startRead(conn)
-		account, err := i.login(i.receiveCtx)
+		account, err := i.login(i.receiveCtx, conn)
 		if err != nil || i.receiveCtx.Err() != nil || account.ID != i.account.ID {
 			conn.CloseNow()
 			<-source.readDone
@@ -97,14 +98,25 @@ func (i *instance) maintainConnection(source *receiveConnection) {
 		}
 
 		// 3. 身份复核成功后恢复初始退避；不重放旧连接的任何请求。
-		i.mu.Lock()
-		i.ready = true
-		i.mu.Unlock()
+		i.publishLogin(conn, account)
 		source.valid = true
 		close(source.checked)
 		slog.Debug("reconnected onebot websocket", "adapter_instance_id", i.id, "url", i.config.safeURL)
 		backoff = initialReconnectBackoff
 		<-source.readDone
+	}
+}
+
+// publishLogin 只开放通过复核且仍占位的连接，不影响旧来源已复核的上报。
+func (i *instance) publishLogin(conn *websocket.Conn, account adapter.Account) {
+	i.mu.Lock()
+	defer i.mu.Unlock()
+	if i.conn != conn || i.receiveCtx.Err() != nil {
+		return
+	}
+	i.ready = true
+	if i.config.Mode == reverseMode {
+		i.displayName = account.DisplayName
 	}
 }
 

@@ -108,7 +108,7 @@ func (a *Adapter) Start(ctx context.Context, request adapter.StartRequest, core 
 	}
 	i.conn = conn
 	source := i.startRead(conn)
-	account, err := i.login(ctx)
+	account, err := i.login(ctx, conn)
 	if err != nil {
 		cancel()
 		conn.CloseNow()
@@ -119,9 +119,7 @@ func (a *Adapter) Start(ctx context.Context, request adapter.StartRequest, core 
 		return nil, errcode.Unavailable.New(config.safeError(err).Error())
 	}
 	i.account = account
-	i.mu.Lock()
-	i.ready = true
-	i.mu.Unlock()
+	i.publishLogin(conn, account)
 	source.valid = true
 	close(source.checked) // 先发布账号复核结果，再让交付循环消费该连接的上报。
 
@@ -200,12 +198,12 @@ func (i *instance) stopReceive() {
 }
 
 // login 查询并校验平台账号，保留调用的取消和平台错误。
-func (i *instance) login(ctx context.Context) (adapter.Account, error) {
+func (i *instance) login(ctx context.Context, conn *websocket.Conn) (adapter.Account, error) {
 	var login struct {
 		UserID   *int64  `json:"user_id"`
 		Nickname *string `json:"nickname"`
 	}
-	if err := i.call(ctx, "get_login_info", nil, &login); err != nil {
+	if err := i.callOnConnection(ctx, "get_login_info", nil, &login, conn); err != nil {
 		return adapter.Account{}, err
 	}
 	if login.UserID == nil || *login.UserID <= 0 || login.Nickname == nil {

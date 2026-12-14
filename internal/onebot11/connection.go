@@ -199,8 +199,13 @@ func (e *apiCallError) Error() string { return e.cause.Error() }
 // Unwrap 保留原始调用错误，供结果汇总判断取消和平台状态。
 func (e *apiCallError) Unwrap() error { return e.cause }
 
-// callAPI 的 sending 要求账号已复核；登录调用置 false，方可在 ready 前查询身份。
-func (i *instance) callAPI(ctx context.Context, action string, params any, result any, sending bool) error {
+// callAPI 保留既有调用外观；普通查询与发送都要求账号已经复核。
+func (i *instance) callAPI(ctx context.Context, action string, params any, result any, _ bool) error {
+	return i.callOnConnection(ctx, action, params, result, nil)
+}
+
+// callOnConnection 仅允许绑定到当前候选连接的登录请求绕过 ready。
+func (i *instance) callOnConnection(ctx context.Context, action string, params any, result any, candidate *websocket.Conn) error {
 	if err := ctx.Err(); err != nil {
 		return err
 	}
@@ -208,7 +213,7 @@ func (i *instance) callAPI(ctx context.Context, action string, params any, resul
 	// 1. 在写出请求前登记 echo，响应先到也能保留在独立的缓冲 channel。
 	i.mu.Lock()
 	conn := i.conn
-	if conn == nil || i.receiveCtx.Err() != nil || (sending && !i.ready) {
+	if conn == nil || i.receiveCtx.Err() != nil || (candidate == nil && !i.ready) || (candidate != nil && conn != candidate) {
 		i.mu.Unlock()
 		return &sdk.Error{Code: errcode.Unavailable, Message: "onebot connection is closed"}
 	}

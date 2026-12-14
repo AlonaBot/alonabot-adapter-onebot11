@@ -84,13 +84,10 @@ func (i *instance) maintainReverse() {
 		}
 		// 先启动 echo 读取再复核登录，复核前的上报等待 checked 放行。
 		source := i.startRead(conn)
-		account, err := i.login(i.receiveCtx)
+		account, err := i.login(i.receiveCtx, conn)
 		valid := err == nil && account.ID == i.account.ID
 		if valid {
-			i.mu.Lock()
-			i.ready = true
-			i.displayName = account.DisplayName
-			i.mu.Unlock()
+			i.publishLogin(conn, account)
 		} else {
 			if err == nil {
 				err = fmt.Errorf("onebot account mismatch: expected %s, received %s", i.account.ID, account.ID)
