@@ -11,8 +11,6 @@ env GOTOOLCHAIN=(go env GOVERSION) go -C (go list -m -f '{{.Dir}}' github.com/Al
 
 Keep the Go bin directory on PATH. For cross-repository development, a local `go.work` may select the corresponding Core checkout; verify releases using the locked SDK.
 
-The existing GORM dependency uses upstream releases pinned in `go.mod`.
-
 ## Run the adapter directly
 
 Create `bot.json` in the working directory. This example connects to a forward Universal WebSocket and provides a local HTTP API:
@@ -44,9 +42,9 @@ When supplying a reverse WebSocket account in Go with `adapter.NewBot(onebot11.N
 
 ## Verify a change
 
-The root [`.pre-commit-config.yaml`](../.pre-commit-config.yaml) runs `gofmt -w` and Core's [comment check](https://github.com/AlonaBot/AlonaBot/blob/main/scripts/commentcheck/main.go) on staged Go files at commit time (`-fix` corrects blank lines around step comments and reports numbering and doc-comment wording problems), then `golangci-lint run`. After installing [pre-commit](https://pre-commit.com/) and golangci-lint, run `pre-commit install` once in the repository root. When a hook modifies files the commit stops; review the changes, stage them and commit again. CI runs the same checks.
+The root [`.pre-commit-config.yaml`](../.pre-commit-config.yaml) runs `gofmt -w` and Core's comment check (see the [Core verification guide](https://github.com/AlonaBot/AlonaBot/blob/main/docs/agent/development/verification.md)) on staged Go files at commit time (`-fix` corrects blank lines around step comments and reports numbering and doc-comment wording problems), then `golangci-lint run`. After installing [pre-commit](https://pre-commit.com/) and golangci-lint, run `pre-commit install` once in the repository root. When a hook modifies files the commit stops; review the changes, stage them and commit again. CI runs the same checks.
 
-Select checks by the affected behavior. CI runs the following Go checks for Go, dependency, `internal/onebot11/declarations/*.json`, `client/i18n/*.json`, and CI gate changes; component resources and checking workflows also trigger `alonabot check .`.
+Select checks by the affected behavior. CI runs the following Go checks for Go, dependency, `internal/onebot11/declarations/*.json`, `client/i18n/*.json`, and CI gate changes; component resources and checking workflows also trigger both CLI gates. Run `alonabot check .` to check the component, then `alonabot test .` to verify offline Session registration without a live OneBot platform. CI reuses the same CLI built from the SDK locked in `go.mod`.
 
 ```fish
 go generate ./...
@@ -59,6 +57,7 @@ for target in linux/amd64 linux/arm64 windows/amd64 darwin/amd64 darwin/arm64
     env GOOS=$parts[1] GOARCH=$parts[2] CGO_ENABLED=0 go build ./...
 end
 alonabot check .
+alonabot test .
 ```
 
 The schema generator is `internal/schema/main.go`, invoked by `go generate ./...`; compare the result with `adapter_config_schema.json` and keep generation deterministic.
@@ -82,7 +81,7 @@ Before migrating declarations, capture the complete Descriptor or a real Session
 - `plugin.yaml`: component identity and packaging
 - `client/`, `segment/`, `event/`, `perm/`, `onebottest/`, `integration/`: public APIs and simulator-based verification
 
-[Core development](https://github.com/AlonaBot/AlonaBot/blob/main/docs/en/development/README.md) · [Component developer docs](https://alonabot.github.io/en/docs/tutorial/project)
+[Core development](https://github.com/AlonaBot/AlonaBot/blob/main/docs/agent/development/README.md) · [Component developer docs](https://alonabot.github.io/en/docs/tutorial/project)
 
 Local checks have covered typed handlers for complete notices/requests, reverse authentication and account rechecks through Core HTTP, SDK media URL/shared-path lease cleanup, and slow-fetch cancellation. Simulator checks and real-platform acceptance provide separate evidence. See the [recorded SnowLuma issue](usage.md#known-platform-issue).
 
