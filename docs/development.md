@@ -92,7 +92,7 @@ For documentation and GitHub metadata, check the changed links, YAML and scripts
 
 ## Maintain platform declarations
 
-Platform capabilities, format policies, combination rules, and extension descriptions/examples live in `internal/onebot11/declarations/`. Edit the corresponding multiline JSON directly. `formats.go` registers media sources and quote policies with the generic Registry. The SDK derives format support from the instance's standard Sender methods and reuses standard schemas/examples. `declarations.go` keeps extension type bindings. Event and action registrations live in `extension_event.go` and `action.go`. Preflight lives in `check.go`, and forward assembly in `forward_send.go`; check those behavior owners when changing descriptions.
+Platform capabilities, format policies, combination rules, and extension descriptions/examples live in `internal/onebot11/declarations/`. Edit the corresponding multiline JSON directly. `formats.go` registers media sources and quote policies with the generic Registry. The SDK derives format support from the instance's standard Sender methods and reuses standard schemas/examples. `declarations.go` keeps extension type bindings. Event and action registrations live in `extension_event.go` and `action.go`. Preflight lives in `outbound/check.go`, and forward assembly in `outbound/forward_send.go`; check those behavior owners when changing descriptions.
 
 Each `Registry()` call parses resources again and creates an independent registry. `Freeze()` on an `adapter.Bind` binding freezes the description and dispatch for a Session. In `RegisterHTTP(web.Registrar)`, the Adapter registers the reverse WebSocket route with `routes.HTTP(method, path).Auth(web.AuthPlatformToken).Handle(handler)`. A fixed-resource parse failure panics with the resource path and wraps the original error with `%w`. Keep examples structured in JSON while preserving the payload meaning of protocol strings such as `Raw.data`.
 
@@ -103,7 +103,7 @@ Before migrating declarations, capture the complete Descriptor or a real Session
 ## Source map
 
 - `onebot11.go`: public construction entry
-- `internal/onebot11/`: component implementation
+- `internal/onebot11/`: adapter orchestration; start at `inbound.go` for incoming reports, `send.go` for sending, `connection.go` for connection dispatch, and `config.go` for configuration parsing. For forwarded nodes, start at the parent package’s SDK `ReadNodes` entry and follow it into `nodes/`. See [architecture and receipt semantics](agent/architecture.md) for the five internal modules and their dependency rules.
 - `plugin.yaml`: component identity and packaging
 - `client/`, `segment/`, `event/`, `perm/`, `onebottest/`, `integration/`: public APIs and simulator-based verification
 

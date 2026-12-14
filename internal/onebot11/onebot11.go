@@ -17,11 +17,12 @@ import (
 	"github.com/AlonaBot/AlonaBot/sdk/errcode"
 	"github.com/AlonaBot/AlonaBot/sdk/permission"
 	"github.com/AlonaBot/AlonaBot/sdk/web"
+	"github.com/AlonaBot/alonabot-adapter-onebot11/internal/onebot11/protocol"
 	"github.com/AlonaBot/alonabot-adapter-onebot11/perm"
 )
 
 // AdapterID 标识 OneBot 11 平台。
-const AdapterID = "onebot11"
+const AdapterID = protocol.AdapterID
 
 // eventQueueCapacity 遵循 CONTRACTS §8 的实例接收队列容量。
 const eventQueueCapacity = 256
@@ -104,7 +105,7 @@ func (a *Adapter) Start(ctx context.Context, request adapter.StartRequest, core 
 		cancel()
 		return nil, err
 	}
-	source := newReceiveConnection(conn)
+	source := i.newReceiveConnection(conn)
 	i.conn = source
 	i.startRead(source)
 	account, err := i.login(ctx, source)
@@ -149,8 +150,7 @@ type instance struct {
 	deliveryDone  chan struct{}       // 交付循环退出时关闭，生命周期循环等待其收尾。
 	failures      chan *errcode.Error // 容量为 1，保留首个致命故障供生命周期循环报告。
 	events        chan receivedEvent  // 生命周期内保持打开，退出由 receiveCtx 通知。
-	dropped       uint64              // 仅由读取循环累加。
-	ignored       uint64              // 仅由交付循环累加。
+	dropped       uint64              // 由读取循环累加，受 mu 保护。
 
 	incoming    chan *receiveConnection // 仅反向模式使用；HTTP 握手交给唯一的连接管理循环。
 	remove      func()                  // 仅反向模式设置；Stop 从 Adapter 的实例表注销自己。
@@ -190,7 +190,7 @@ func (i *instance) stopReceive() {
 	i.mu.Unlock()
 
 	if source != nil {
-		if err := source.conn.CloseNow(); err != nil {
+		if err := source.wire.Conn.CloseNow(); err != nil {
 			slog.Debug("onebot websocket shutdown close failed", "adapter_instance_id", i.id, "error", i.config.safeError(err))
 		}
 	}

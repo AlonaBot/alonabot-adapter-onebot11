@@ -9,6 +9,7 @@ import (
 	"github.com/AlonaBot/AlonaBot/sdk"
 	"github.com/AlonaBot/AlonaBot/sdk/adapter"
 	"github.com/AlonaBot/AlonaBot/sdk/errcode"
+	"github.com/AlonaBot/alonabot-adapter-onebot11/internal/onebot11/transport"
 	"github.com/coder/websocket"
 )
 
@@ -19,17 +20,16 @@ const (
 
 // receiveConnection 绑定读取结束与账号复核门禁，防止重连登录前的上报提前交付。
 type receiveConnection struct {
-	conn     *websocket.Conn
+	wire     *transport.Session
 	readDone chan struct{}
-	checked  chan struct{}             // 登录完成后关闭；交付循环可在关闭后读取 valid。
-	valid    bool                      // 只由登录方在关闭 checked 前写入，断开后已复核的上报仍可交付。
-	ready    bool                      // 受实例 mu 保护，仅用于当前连接的平台调用。
-	pending  map[string]chan apiResult // 受实例 mu 保护；每个 echo 对应容量为 1 的单次响应。
+	checked  chan struct{} // 登录完成后关闭；交付循环可在关闭后读取 valid。
+	valid    bool          // 只由登录方在关闭 checked 前写入，断开后已复核的上报仍可交付。
+	ready    bool          // 受实例 mu 保护，仅用于当前连接的平台调用。
 }
 
 // newReceiveConnection 在占位前初始化该连接的读取、复核及响应状态。
-func newReceiveConnection(conn *websocket.Conn) *receiveConnection {
-	return &receiveConnection{conn: conn, readDone: make(chan struct{}), checked: make(chan struct{}), pending: make(map[string]chan apiResult)}
+func (i *instance) newReceiveConnection(conn *websocket.Conn) *receiveConnection {
+	return &receiveConnection{wire: transport.New(conn, &i.mu, i.config.safeError, i.config.redact.Replace), readDone: make(chan struct{}), checked: make(chan struct{})}
 }
 
 // startRead 为已占位的连接启动唯一读循环，退出时先清理在途调用。
@@ -83,7 +83,7 @@ func (i *instance) maintainConnection(source *receiveConnection) {
 			conn.CloseNow()
 			return
 		}
-		source = newReceiveConnection(conn)
+		source = i.newReceiveConnection(conn)
 		i.conn = source
 		i.mu.Unlock()
 		i.startRead(source)

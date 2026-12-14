@@ -9,6 +9,7 @@ import (
 	"github.com/AlonaBot/AlonaBot/sdk/adapter"
 	"github.com/AlonaBot/AlonaBot/sdk/errcode"
 	"github.com/AlonaBot/alonabot-adapter-onebot11/client"
+	"github.com/AlonaBot/alonabot-adapter-onebot11/internal/onebot11/protocol"
 )
 
 // actionBindings 将公开参数与作用域绑定到原始平台动作。
@@ -45,7 +46,7 @@ func bindAction[P, R any](definition action.Definition[P, R]) adapter.ActionBind
 		// 1. 编码通过定义校验的参数，失败时保留编码原因。
 		raw, err := definition.EncodeParams(params)
 		if err != nil {
-			return nil, safePublic(err)
+			return nil, protocol.PublicError(err)
 		}
 
 		// 2. 执行平台动作，原始结果与平台错误同时返回。
@@ -65,16 +66,16 @@ func (i *instance) action(ctx context.Context, to, name string, raw json.RawMess
 	decoder := json.NewDecoder(strings.NewReader(string(raw)))
 	decoder.UseNumber()
 	if err := decoder.Decode(&params); err != nil {
-		return nil, safePublic(err)
+		return nil, protocol.PublicError(err)
 	}
 
 	// 2. 目标身份来自 Core；会话动作覆盖平台目标字段，账号动作要求空会话。
 	actionName := strings.TrimPrefix(name, "onebot11.")
 	switch name {
 	case "onebot11.get_group_file_url", "onebot11.get_private_file_url":
-		target, err := i.targetParams(to)
+		target, err := protocol.TargetParams(i.id, to)
 		if err != nil {
-			return nil, safePublic(err)
+			return nil, protocol.PublicError(err)
 		}
 		kind := "group"
 		key := "group_id"
@@ -92,22 +93,22 @@ func (i *instance) action(ctx context.Context, to, name string, raw json.RawMess
 		"onebot11.set_group_card", "onebot11.set_group_special_title", "onebot11.set_group_admin",
 		"onebot11.set_group_name", "onebot11.set_group_leave", "onebot11.get_group_info",
 		"onebot11.get_group_member_info", "onebot11.get_group_member_list":
-		target, err := i.targetParams(to)
+		target, err := protocol.TargetParams(i.id, to)
 		if err != nil {
-			return nil, safePublic(err)
+			return nil, protocol.PublicError(err)
 		}
 		if target["message_type"] != "group" {
 			return nil, &errcode.Error{Code: errcode.Unsupported, Message: "action requires group target"}
 		}
 		params["group_id"] = target["group_id"]
 	case "onebot11.get_msg", "onebot11.get_forward_msg":
-		if _, err := i.targetParams(to); err != nil {
-			return nil, safePublic(err)
+		if _, err := protocol.TargetParams(i.id, to); err != nil {
+			return nil, protocol.PublicError(err)
 		}
 	case "onebot11.poke":
-		target, err := i.targetParams(to)
+		target, err := protocol.TargetParams(i.id, to)
 		if err != nil {
-			return nil, safePublic(err)
+			return nil, protocol.PublicError(err)
 		}
 		if target["message_type"] == "group" {
 			actionName = "group_poke"
@@ -128,5 +129,5 @@ func (i *instance) action(ctx context.Context, to, name string, raw json.RawMess
 	// 3. 执行原始 API 并保留 data 与平台错误，包括部分失败结果。
 	var result json.RawMessage
 	err := i.call(ctx, actionName, params, &result)
-	return result, safePublic(err)
+	return result, protocol.PublicError(err)
 }

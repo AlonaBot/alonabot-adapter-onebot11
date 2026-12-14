@@ -1,4 +1,4 @@
-package onebot11
+package protocol
 
 import (
 	"encoding/json"
@@ -8,12 +8,13 @@ import (
 	msg "github.com/AlonaBot/AlonaBot/sdk/message"
 )
 
-func (i *instance) targetParams(to string) (map[string]any, error) {
-	instanceID, chatType, id, thread, err := msg.ParseSID(to)
+// TargetParams 将目标会话解析为平台 API 参数，拒绝其他实例或带线程的目标。
+func TargetParams(instanceID, to string) (map[string]any, error) {
+	targetInstanceID, chatType, id, thread, err := msg.ParseSID(to)
 	if err != nil {
 		return nil, err
 	}
-	if instanceID != i.id || thread != "" {
+	if targetInstanceID != instanceID || thread != "" {
 		return nil, errcode.Unsupported.New("unsupported onebot target")
 	}
 	if number, err := strconv.ParseInt(id, 10, 64); err != nil || number <= 0 {

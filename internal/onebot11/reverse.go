@@ -59,7 +59,7 @@ func (a *Adapter) reverseHTTP(w http.ResponseWriter, r *http.Request) {
 		return
 	}
 	conn.SetReadLimit(-1)
-	source := newReceiveConnection(conn)
+	source := i.newReceiveConnection(conn)
 	i.conn = source
 	i.incoming <- source // conn 占位保证仅交接一条连接；管理循环接管读取与回收。
 }
@@ -95,7 +95,7 @@ func (i *instance) maintainReverse() {
 				err = fmt.Errorf("onebot account mismatch: expected %s, received %s", i.account.ID, account.ID)
 			}
 			slog.Warn("onebot reverse login rejected", "adapter_instance_id", i.id, "error", err)
-			if err := source.conn.CloseNow(); err != nil {
+			if err := source.wire.Conn.CloseNow(); err != nil {
 				slog.Debug("rejected onebot websocket close failed", "adapter_instance_id", i.id, "error", i.config.safeError(err))
 			}
 		}
