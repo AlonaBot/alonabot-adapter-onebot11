@@ -137,7 +137,7 @@ func (i *instance) historyPage(q history.PullRequest, group json.Number, before 
 	end := result.IsEnd || result.HasMore != nil && !*result.HasMore
 	if !end && oldest > 0 && (before == 0 || oldest < before) {
 		page.NextToken = base64.RawURLEncoding.EncodeToString([]byte(strconv.FormatInt(oldest, 10)))
-	} else if !end && result.HasMore != nil && *result.HasMore {
+	} else if !end && (before > 0 && oldest >= before || result.HasMore != nil && *result.HasMore) {
 		failures = append(failures, errors.New("onebot history has no advancing sequence"))
 	}
 	if len(failures) > 0 {
