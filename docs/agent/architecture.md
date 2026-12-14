@@ -1,0 +1,43 @@
+# OneBot 11 适配器架构
+
+本文描述适配器的当前实现。使用与命令分别见[使用指南](../usage.zh-CN.md)和[开发指南](../development.zh-CN.md)。
+
+## 模块、状态与 SDK 边界
+
+| 入口与模块 | 职责与状态 |
+| --- | --- |
+| [公开入口](../../onebot11.go) | `New()` 交出泛型 SDK Adapter 并提供嵌入资源；`AdapterID` 和 `Instance` 保留公开名称。不在这里处理 OneBot 协议。 |
+| [运行实例](../../internal/onebot11/onebot11.go) | 管理账号、连接、队列和取消；Adapter 持有反向模式实例表，实例持有当前连接与 echo 序号，单条连接持有待应答请求和账号复核结果。这些是进程内状态。 |
+| [平台协议实现](../../internal/onebot11/) | `connection.go` 读写 WebSocket 和关联 echo；`lifecycle.go`、`reverse.go` 管理连接切换和反向接入；`inbound.go` 归一化事件；`send.go` 校验并执行出站链。平台声明与绑定在 `declarations/`、`formats.go`、`action.go` 等处。 |
+| [client](../../client/)、[event](../../event/)、[segment](../../segment/)、[perm](../../perm/) | 供调用方使用的 OneBot 动作、事件、消息段与权限 API；不管理连接或适配器生命周期。 |
+| [独立命令](../../cmd/alonabot-adapter-onebot11/)、[模拟端](../../onebottest/)、[集成测试](../../integration/) | 命令通过公开入口和 SDK 独立运行；模拟端提供 OneBot 测试对端；集成测试通过公开入口验证消息流。生成配置 Schema 则由 [internal/schema](../../internal/schema/) 单独负责。 |
+
+SDK 提供运行时接口、标准消息/动作契约、注册表和 `adapter.Core`。适配器经该接口向宿主上报，不直接调用 Core 内部实现。反向 WebSocket 通过 SDK HTTP Registrar 注册平台令牌保护的路由；实现侧仍需校验平台连接身份。前向与反向都是同一个适配器的连接模式，不是独立部署单元。
+
+## 依赖规则
+
+这里的箭头表示 Go 静态导入，不表示运行时数据流。仓内允许的方向：
+
+- 独立命令 → 根包；根包 → `internal/onebot11`。
+- `internal/onebot11` → `client`、`event`、`segment`、`perm`。这是共享平台契约的现有边：公开客户端和适配器共用这些描述；不允许这些包反向导入运行实例，也不在公开包里编排平台 I/O。
+- 集成测试 → 根包、模拟端及所需的公开平台包，不直接进入适配器实现。生产代码不导入模拟端。
+- 根包的 `Instance` 类型别名、`AdapterID` 常量与组件委托是公开入口的现有例外。改动方法集、资源绑定或泛型类型时，由适配器维护者复核，不把这个例外扩大成业务逻辑入口。
+
+第三方平台连接与 SDK 契约由对应模块使用；新增依赖遵循[贡献规则](../../CONTRIBUTING.zh-CN.md)。`./scripts/check-deps.sh` 自动检查当前 Go 构建配置下生产包的直接导入：四个公开平台包及其子包不得导入本模块 `internal/`，模拟端子树以外的生产包不得导入 `onebottest/`；`*_test.go` 不纳入。它不覆盖所有 Go 构建标签和平台组合，也不自动检查上述其余设计约定。包导入检查并不验证运行时状态归属、公开语义或 SDK 契约，仍需代码评审和公开入口测试。
+
+## 一条群消息怎样到达宿主
+
+1. 正向 `Start` 先启动读循环，再用登录 API 复核平台账号。带 `echo` 的 WebSocket 帧归还给同一连接的请求；普通事件进入有界队列并携带来源连接。
+2. `deliverEvents` 等这条连接通过账号复核，再用 `normalize` 校验消息、补充群名、提及、引用信息并组装 SDK 事件。未复核成功的连接上报不交付；已复核连接断开后，其排队上报仍可交付。
+3. 逐条等待 `Core.Deliver` 应答后再取下一条。即使宿主返回 `accepted=false` 也继续；OneBot 上报不会重放。
+
+排障先按 `adapter_instance_id` 找日志。正向首次拨号或登录失败会直接返回，尚未进入重连；反向则先查路由、平台令牌和账号复核。读循环不因宿主消费慢而阻塞 echo：队列满时丢弃新上报并记录 `dropped`；格式损坏有跳过警告，字符串消息不是支持的数组载荷，会报告 `FailedPrecondition` 并结束接收。Core 返回 `FailedPrecondition` 时也停止接收；其他交付错误记录后继续。用 `TestReceiveLifecycle` 检查模拟端收发链路，平台兼容性另测；不在日志记录真实正文或凭证。
+
+## 按任务定位
+
+| 改什么 | 从哪里开始 | 验证与同步 |
+| --- | --- | --- |
+| 连接、配置或身份 | [connection.go](../../internal/onebot11/connection.go)、[lifecycle.go](../../internal/onebot11/lifecycle.go)、[reverse.go](../../internal/onebot11/reverse.go) | 核对生命周期与凭证脱敏集成测试；配置变化同步使用指南和生成 Schema。 |
+| 标准消息、扩展或动作 | [开发指南：维护平台声明](../development.zh-CN.md#维护平台声明) | 核对离线 SDK Session 和受影响的公开行为测试；公开契约变化同步双语使用指南。 |
+| 包依赖、状态或入口变化 | 先核对本页模块、依赖与例外，再改具体模块 | 运行开发指南的检查；变更合入时同步本页的边界、故障语义与源码路径。 |
+| 打包或工具链 | [发行指南](../releasing.zh-CN.md) | 核对 `go.mod` 锁定版本、组件检查和实际产物，工具入口变化同步开发指南。 |

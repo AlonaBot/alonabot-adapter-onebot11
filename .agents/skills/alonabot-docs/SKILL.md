@@ -9,6 +9,7 @@ description: 修改 OneBot 11 Adapter 的文档、changelog、AGENTS/CLAUDE 或�
 
 ## 选择唯一所有者
 
+- 阅读入口：[文档索引](../../../docs/README.md)；模块职责、依赖与排障：[架构](../../../docs/agent/architecture.md)。
 - 功能与配置：[使用指南](../../../docs/usage.zh-CN.md)；项目介绍：README。
 - 工具、命令与检查：[开发指南](../../../docs/development.zh-CN.md)；打包与发布：[发布指南](../../../docs/releasing.zh-CN.md)。
 - 版本变化：`changelog/<版本>/zh-CN.md` 与 `en-US.md`。

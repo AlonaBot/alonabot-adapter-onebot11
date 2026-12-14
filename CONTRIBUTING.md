@@ -18,7 +18,9 @@ Commit messages, PR titles, and final squash messages follow the [Core contribut
 4. [PR metadata](.github/workflows/pr-metadata.yml) validates the title, body, and every commit added relative to the base. It reads the trusted base and treats PR content and head Git objects only as data. Maintainers verify that confirmations match the changes.
 5. Validate the final squash message with `go run github.com/AlonaBot/AlonaBot/scripts/commitcheck <message-file>`. Merging to `main` requires current-head checks, an up-to-date branch, and resolved discussions. Squash is the only merge method, and protection also applies to administrators.
 
-Run `git config --local core.hooksPath scripts/hooks` at the repository root to enable commit message validation for this repository and its linked worktrees. Dependabot continues daily SDK updates; its commits and PRs follow the same rules.
+Commit hooks are optional; see [Development](docs/development.md#verify-a-change) to enable them. Dependabot continues daily SDK updates; its commits and PRs follow the same rules.
+
+[Documentation index](docs/README.md) · [Architecture and import boundaries (Chinese)](docs/agent/architecture.md)
 
 ## Component differences
 

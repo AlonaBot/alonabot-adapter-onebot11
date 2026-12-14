@@ -21,3 +21,5 @@
 /tmp/
 .env
 *.env
+/.repo/
+/.worktrees/

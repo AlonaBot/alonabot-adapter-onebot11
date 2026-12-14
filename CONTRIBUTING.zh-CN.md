@@ -18,7 +18,9 @@
 4. [PR metadata](.github/workflows/pr-metadata.yml) 校验标题、正文及相对 base 的全部新增提交；工作流读取受信 base，PR 内容与 head Git 对象仅作为数据校验。维护者核对确认项与实际改动。
 5. 合并前用 `go run github.com/AlonaBot/AlonaBot/scripts/commitcheck <消息文件>` 校验最终 squash 消息。`main` 要求当前 head 的必需检查通过、同步主分支并解决讨论；仅开放 squash merge，规则同样约束管理员。
 
-在仓库根执行 `git config --local core.hooksPath scripts/hooks` 启用提交消息校验；该设置对本仓库及关联 worktree 生效。Dependabot 保持每日 SDK 升级，生成的提交与 PR 同样遵循上述规范。
+提交钩子可选，启用方式见[开发指南](docs/development.zh-CN.md#验证改动)。Dependabot 保持每日 SDK 升级，生成的提交与 PR 同样遵循上述规范。
+
+[文档索引](docs/README.md) · [架构与依赖边界](docs/agent/architecture.md)
 
 ## 本仓差异
 

@@ -2,14 +2,40 @@
 
 [English](development.md)
 
-在本仓根目录执行。使用 `go.mod` 声明的 Go 版本，本地由 asdf 管理；SDK 以该文件固定版本为准。CLI 沿用组件工具链构建：
+## 干净检出的最短验证
+
+在仓库根目录使用 `go.mod` 声明的 Go 版本。首次检出先下载全部锁定依赖；竞态测试需要启用 CGO 并准备可用的 C 编译器。
+
+```sh
+go mod download
+./scripts/test.sh
+```
+
+不需要 OneBot 平台、账号凭据或 AlonaBot CLI。成功时 `integration` 包显示 `ok`，脚本以 0 退出。`./scripts/setup.sh` 离线检查 Go 工具链和模块缓存，不代替首次下载。
+
+## 完整检查的工具
+
+本地完整检查需要 PATH 中有按 `go.mod` 锁定 SDK 构建的 `alonabot`，以及与 CI 同版的 golangci-lint v2.15.0。使用以下命令构建 CLI：
 
 ```fish
-go mod download github.com/AlonaBot/AlonaBot
 env GOTOOLCHAIN=(go env GOVERSION) go -C (go list -m -f '{{.Dir}}' github.com/AlonaBot/AlonaBot) install ./cmd/alonabot
 ```
 
 将 Go bin 目录加入 PATH。跨仓开发可用本地 `go.work` 指向对应 Core checkout；发行验证使用锁定的 SDK。
+
+## 本地脚本
+
+| 命令 | 用途 |
+| --- | --- |
+| `./scripts/setup.sh` | 校验本地工具链；默认不安装钩子。 |
+| `./scripts/start.sh <配置目录>` | 校验、构建并在含 `bot.json` 的目录启动。 |
+| `./scripts/build.sh` | 构建到 `bin/alonabot-adapter-onebot11`（Windows 为 `.exe`）。 |
+| `./scripts/test.sh` | 运行 Go 竞态测试。 |
+| `./scripts/check.sh` | 本地质量门禁，含依赖边界、测试与组件 CLI 检查。 |
+| `./scripts/check-deps.sh` | 检查当前 Go 构建配置下生产包的直接导入边界。 |
+| `./scripts/clean.sh` | 清理脚本约定的构建与打包产物。 |
+
+打包见[发行指南](releasing.zh-CN.md)。
 
 ## 直接运行适配器
 
@@ -42,7 +68,7 @@ go run ./cmd/alonabot-adapter-onebot11
 
 ## 验证改动
 
-仓库根的 [`.pre-commit-config.yaml`](../.pre-commit-config.yaml) 在提交时对暂存的 Go 文件运行 `gofmt -w` 与 Core 的注释检查（见 [Core 验证指南](https://github.com/AlonaBot/AlonaBot/blob/main/docs/agent/development/verification.md)，`-fix` 自动补正 step 注释的空行，并报告编号与文档注释写法的问题），再运行 `golangci-lint run`。安装 [pre-commit](https://pre-commit.com/) 与 golangci-lint 后在仓库根执行一次 `pre-commit install`；钩子修改了文件时提交会中止，检查改动后重新暂存并提交。CI 运行同样的检查。
+已经准备好 pre-commit 和 golangci-lint 后，运行 `./scripts/setup.sh --hooks` 自愿启用提交前与提交消息检查。已有自定义 `core.hooksPath` 或非本项目钩子时，脚本会提示且不覆盖。提交前检查以 [pre-commit 配置](../.pre-commit-config.yaml) 为准；若钩子修改暂存 Go 文件，检查差异后重新暂存。完整本地验证使用 `./scripts/check.sh`。
 
 按影响选择检查。Go、依赖、`internal/onebot11/declarations/*.json`、`client/i18n/*.json` 和 CI 门禁变更触发以下 Go 检查；组件资源和检查工作流变更也触发两步 CLI 检查：先运行 `alonabot check .` 检查组件，再运行 `alonabot test .` 验证离线 Session 注册，无需连接真实 OneBot 平台。CI 复用按 `go.mod` 锁定的 SDK 构建的同一 CLI。
 

@@ -103,9 +103,11 @@ alonabot install --source AlonaBot/alonabot-adapter-onebot11 --yes
 
 ## 开发
 
+[文档索引](docs/README.md) · [干净检出的最短验证](docs/development.zh-CN.md#干净检出的最短验证)
+
 - [用 `bot.json` 直接运行 OneBot 11](docs/development.zh-CN.md#直接运行适配器)
 - [开发与检查](docs/development.zh-CN.md) · [贡献指南](CONTRIBUTING.zh-CN.md)
 - [打包与发布](docs/releasing.zh-CN.md)
-- [AlonaBot 文档站](https://alonabot.github.io/) · [Core 仓库](https://github.com/AlonaBot/AlonaBot) · [Core 文档索引](https://github.com/AlonaBot/AlonaBot/blob/main/docs/index.md)
+- [AlonaBot 文档站](https://alonabot.github.io/) · [Core 仓库](https://github.com/AlonaBot/AlonaBot) · [Core 文档索引](https://github.com/AlonaBot/AlonaBot/blob/main/docs/README.md)
 
 许可：[MIT](LICENSE)。[OneBot 标识](https://github.com/botuniverse/onebot/blob/d533f0fca3bd14781d4461776dba8d907d9de253/specs/assets/images/logo.png)由 OneBot Community 提供，以 MIT 许可原样使用；版权声明已保留在 [LICENSE](LICENSE) 中。

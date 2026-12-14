@@ -2,14 +2,40 @@
 
 [简体中文](development.zh-CN.md)
 
-Run these commands from this repository root. Use the Go version declared in `go.mod` (managed with asdf locally); the SDK stays pinned there. Build the CLI with the same component toolchain:
+## First check from a clean checkout
+
+Use the Go version in `go.mod` and run these commands from the repository root. Download all locked module dependencies first. Race tests require CGO enabled and a working C compiler.
+
+```sh
+go mod download
+./scripts/test.sh
+```
+
+No OneBot platform, account credentials, or AlonaBot CLI is required. A passing run prints `ok` for the `integration` package and exits with status 0. `./scripts/setup.sh` checks the Go toolchain and cached dependencies offline; it does not replace the initial download.
+
+## Tools for the full check
+
+The full local check requires an `alonabot` built from the SDK pinned in `go.mod` on PATH and golangci-lint v2.15.0, matching CI. Build the CLI with:
 
 ```fish
-go mod download github.com/AlonaBot/AlonaBot
 env GOTOOLCHAIN=(go env GOVERSION) go -C (go list -m -f '{{.Dir}}' github.com/AlonaBot/AlonaBot) install ./cmd/alonabot
 ```
 
 Keep the Go bin directory on PATH. For cross-repository development, a local `go.work` may select the corresponding Core checkout; verify releases using the locked SDK.
+
+## Local scripts
+
+| Command | Purpose |
+| --- | --- |
+| `./scripts/setup.sh` | Check the local toolchain without installing hooks by default. |
+| `./scripts/start.sh <config-directory>` | Check, build, then start in the directory containing `bot.json`. |
+| `./scripts/build.sh` | Build `bin/alonabot-adapter-onebot11` (`.exe` on Windows). |
+| `./scripts/test.sh` | Run Go tests with race detection. |
+| `./scripts/check.sh` | Run local checks, including import boundaries, tests, and component CLI checks. |
+| `./scripts/check-deps.sh` | Check direct production imports under the current Go build configuration. |
+| `./scripts/clean.sh` | Remove the build and packaging outputs owned by these scripts. |
+
+See [Releases](releasing.md) for packaging.
 
 ## Run the adapter directly
 
@@ -42,7 +68,7 @@ When supplying a reverse WebSocket account in Go with `adapter.NewBot(onebot11.N
 
 ## Verify a change
 
-The root [`.pre-commit-config.yaml`](../.pre-commit-config.yaml) runs `gofmt -w` and Core's comment check (see the [Core verification guide](https://github.com/AlonaBot/AlonaBot/blob/main/docs/agent/development/verification.md)) on staged Go files at commit time (`-fix` corrects blank lines around step comments and reports numbering and doc-comment wording problems), then `golangci-lint run`. After installing [pre-commit](https://pre-commit.com/) and golangci-lint, run `pre-commit install` once in the repository root. When a hook modifies files the commit stops; review the changes, stage them and commit again. CI runs the same checks.
+With pre-commit and golangci-lint available, run `./scripts/setup.sh --hooks` to opt in to pre-commit and commit-message checks. An existing custom `core.hooksPath` or unrelated hook is reported and not overwritten. See the [pre-commit configuration](../.pre-commit-config.yaml) for the staged checks. If a hook modifies staged Go files, review and restage the changes. Run `./scripts/check.sh` for the full local checks.
 
 Select checks by the affected behavior. CI runs the following Go checks for Go, dependency, `internal/onebot11/declarations/*.json`, `client/i18n/*.json`, and CI gate changes; component resources and checking workflows also trigger both CLI gates. Run `alonabot check .` to check the component, then `alonabot test .` to verify offline Session registration without a live OneBot platform. CI reuses the same CLI built from the SDK locked in `go.mod`.
 

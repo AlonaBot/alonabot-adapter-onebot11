@@ -103,9 +103,11 @@ File uploads, extended message segments, and nested forwards vary by implementat
 
 ## Development
 
+[Documentation index](docs/README.md) · [First check from a clean checkout](docs/development.md#first-check-from-a-clean-checkout)
+
 - [Run OneBot 11 directly with `bot.json`](docs/development.md#run-the-adapter-directly)
 - [Development and checks](docs/development.md) · [Contribution guide](CONTRIBUTING.md)
 - [Packaging and releases](docs/releasing.md)
-- [AlonaBot documentation](https://alonabot.github.io/) · [Core repository](https://github.com/AlonaBot/AlonaBot) · [Core documentation index](https://github.com/AlonaBot/AlonaBot/blob/main/docs/index.md)
+- [AlonaBot documentation](https://alonabot.github.io/) · [Core repository](https://github.com/AlonaBot/AlonaBot) · [Core documentation index](https://github.com/AlonaBot/AlonaBot/blob/main/docs/README.md)
 
 License: [MIT](LICENSE). The [OneBot logo](https://github.com/botuniverse/onebot/blob/d533f0fca3bd14781d4461776dba8d907d9de253/specs/assets/images/logo.png) is by OneBot Community and is used unchanged under the MIT License; its copyright notice is included in [LICENSE](LICENSE).
