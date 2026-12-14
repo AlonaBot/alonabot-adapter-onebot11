@@ -38,7 +38,7 @@ func (i *instance) readNodes(ctx context.Context, to string, forward msg.Forward
 		ancestors[key] = true
 		defer delete(ancestors, key)
 		var raw json.RawMessage
-		callErr := i.callAPI(ctx, "get_forward_msg", map[string]any{"id": forward.PlatformForwardID}, &raw, true)
+		callErr := i.call(ctx, "get_forward_msg", map[string]any{"id": forward.PlatformForwardID}, &raw)
 		var response struct {
 			Message  []json.RawMessage `json:"message"`  // 标准节点数组；显式空数组仍优先。
 			Messages []json.RawMessage `json:"messages"` // SnowLuma 节点数组，仅在 message 为 nil 时读取。
@@ -76,7 +76,7 @@ func (i *instance) readNodes(ctx context.Context, to string, forward msg.Forward
 			}
 			ancestors[key] = true
 			var raw json.RawMessage
-			callErr := i.callAPI(ctx, "get_msg", map[string]any{"message_id": item.PlatformMessageID}, &raw, true)
+			callErr := i.call(ctx, "get_msg", map[string]any{"message_id": item.PlatformMessageID}, &raw)
 			var readErr error
 			if len(raw) > 0 {
 				readErr = i.verifyMessageTarget(raw, item.PlatformMessageID, to)

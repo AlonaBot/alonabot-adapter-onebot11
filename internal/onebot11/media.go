@@ -178,7 +178,7 @@ func (i *instance) platformFileURL(ctx context.Context, token string) (string, e
 	var result struct {
 		URL string `json:"url"`
 	}
-	err = i.callAPI(ctx, action, params, &result, true)
+	err = i.call(ctx, action, params, &result)
 	if err != nil {
 		return "", err
 	}

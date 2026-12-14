@@ -27,8 +27,11 @@ func eventDefinitions() []adapter.EventDefinition {
 	}
 }
 
-func (i *instance) extensionEvent(raw json.RawMessage, post onebotPost, event *message.Event) (*message.Event, error) {
+// extensionEvent 原地写入扩展事件的类型、载荷和可用操作者。
+// 未知通知或请求使用对应的通用类型，载荷保留完整原文；原文解析失败或已知字段缺失、转换失败时返回错误。
+func extensionEvent(post onebotPost, event *message.Event) (*message.Event, error) {
 	// 1. 按通知或请求类别选择载荷；未知类别保留完整原文。
+	raw := event.PlatformPayload
 	var fields map[string]json.RawMessage
 	if err := json.Unmarshal(raw, &fields); err != nil {
 		return nil, err
@@ -45,7 +48,16 @@ func (i *instance) extensionEvent(raw json.RawMessage, post onebotPost, event *m
 		}
 	}
 	names := map[string][]string{
-		"poke": {"target_id"}, "lucky_king": {"target_id"}, "honor": {"honor_type"}, "group_admin": {"sub_type", "user_id"}, "group_ban": {"sub_type", "user_id", "duration"}, "group_upload": {"file"}, "friend_add": {}, "friend_request": {"comment", "flag"}, "group_request": {"sub_type", "comment", "flag"}, "input_status": {"status_text", "event_type"},
+		"poke":           {"target_id"},
+		"lucky_king":     {"target_id"},
+		"honor":          {"honor_type"},
+		"group_admin":    {"sub_type", "user_id"},
+		"group_ban":      {"sub_type", "user_id", "duration"},
+		"group_upload":   {"file"},
+		"friend_add":     {},
+		"friend_request": {"comment", "flag"},
+		"group_request":  {"sub_type", "comment", "flag"},
+		"input_status":   {"status_text", "event_type"},
 	}
 
 	// 2. 已知载荷仅登记 Schema 声明的字段，数字账号转为公开载荷要求的字符串。
@@ -98,10 +110,10 @@ func (i *instance) extensionEvent(raw json.RawMessage, post onebotPost, event *m
 	event.Type = "onebot11." + category
 	event.Payload = &message.AdapterEventPayload{Version: 1, PayloadJSON: string(encoded)}
 	if post.UserID != nil {
-		event.Actor = i.actor(*post.UserID)
+		event.Actor = eventActor(event, *post.UserID)
 	}
 	if post.OperatorID != nil && *post.OperatorID != 0 {
-		event.Actor = i.actor(*post.OperatorID)
+		event.Actor = eventActor(event, *post.OperatorID)
 	}
 	return event, nil
 }

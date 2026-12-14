@@ -18,7 +18,6 @@ import (
 	"github.com/AlonaBot/AlonaBot/sdk/permission"
 	"github.com/AlonaBot/AlonaBot/sdk/web"
 	"github.com/AlonaBot/alonabot-adapter-onebot11/perm"
-	"github.com/coder/websocket"
 )
 
 // AdapterID 标识 OneBot 11 平台。
@@ -79,15 +78,14 @@ func (a *Adapter) Start(ctx context.Context, request adapter.StartRequest, core 
 	receiveCtx, cancelReceive := context.WithCancel(lifetime)
 	i := &instance{
 		config: config, core: core, id: request.InstanceID, owner: a,
-		pending: make(map[string]chan apiResult),
-		ctx:     lifetime, cancel: cancel, done: make(chan struct{}),
+		ctx: lifetime, cancel: cancel, done: make(chan struct{}),
 		receiveCtx: receiveCtx, cancelReceive: cancelReceive,
 		deliveryDone: make(chan struct{}), failures: make(chan *errcode.Error, 1),
 		events: make(chan receivedEvent, eventQueueCapacity),
 	}
 	if config.Mode == reverseMode {
 		i.account = adapter.Account{ID: config.SelfID}
-		i.incoming = make(chan *websocket.Conn, 1)
+		i.incoming = make(chan *receiveConnection, 1)
 		a.mu.Lock()
 		if _, exists := a.instances[i.id]; exists {
 			a.mu.Unlock()
@@ -106,9 +104,10 @@ func (a *Adapter) Start(ctx context.Context, request adapter.StartRequest, core 
 		cancel()
 		return nil, err
 	}
-	i.conn = conn
-	source := i.startRead(conn)
-	account, err := i.login(ctx, conn)
+	source := newReceiveConnection(conn)
+	i.conn = source
+	i.startRead(source)
+	account, err := i.login(ctx, source)
 	if err != nil {
 		cancel()
 		conn.CloseNow()
@@ -119,7 +118,7 @@ func (a *Adapter) Start(ctx context.Context, request adapter.StartRequest, core 
 		return nil, errcode.Unavailable.New(config.safeError(err).Error())
 	}
 	i.account = account
-	i.publishLogin(conn, account)
+	i.publishLogin(source, account)
 	source.valid = true
 	close(source.checked) // 先发布账号复核结果，再让交付循环消费该连接的上报。
 
@@ -133,7 +132,7 @@ func (a *Adapter) Start(ctx context.Context, request adapter.StartRequest, core 
 // Instance 暴露账号实例的方法集，供公开入口保留泛型 Adapter 的静态分发信息。
 type Instance = instance
 
-// instance 由 mu 保护连接、echo 序号和在途调用；account 在 Start 返回前写入，之后只读。
+// instance 由 mu 保护当前连接、echo 序号和连接内的请求状态；account 在 Start 返回前写入，之后只读。
 // 读取循环唯一写入 events；交付循环按连接的账号复核结果消费上报。
 // receiveCtx 控制平台读写与交付；致命故障先结束这些操作，再用 ctx 报告故障，Stop 可取消两者。
 type instance struct {
@@ -153,14 +152,12 @@ type instance struct {
 	dropped       uint64              // 仅由读取循环累加。
 	ignored       uint64              // 仅由交付循环累加。
 
-	incoming    chan *websocket.Conn // 仅反向模式使用；HTTP 握手交给唯一的连接管理循环。
-	remove      func()               // 仅反向模式设置；Stop 从 Adapter 的实例表注销自己。
-	displayName string               // mu 保护反向连接登录后取得的昵称。
-	ready       bool                 // mu 保护，账号复核后开放平台操作。
+	incoming    chan *receiveConnection // 仅反向模式使用；HTTP 握手交给唯一的连接管理循环。
+	remove      func()                  // 仅反向模式设置；Stop 从 Adapter 的实例表注销自己。
+	displayName string                  // mu 保护反向连接登录后取得的昵称。
 	mu          sync.Mutex
-	conn        *websocket.Conn
+	conn        *receiveConnection
 	nextEcho    uint64
-	pending     map[string]chan apiResult // mu 保护；每个 echo 对应容量为 1 的单次响应。
 }
 
 // Account 返回绑定账号；反向连接验证后补充平台昵称。
@@ -189,21 +186,23 @@ func (i *instance) Stop(context.Context) error {
 func (i *instance) stopReceive() {
 	i.cancelReceive()
 	i.mu.Lock()
-	conn := i.conn
+	source := i.conn
 	i.mu.Unlock()
 
-	if conn != nil {
-		conn.CloseNow()
+	if source != nil {
+		if err := source.conn.CloseNow(); err != nil {
+			slog.Debug("onebot websocket shutdown close failed", "adapter_instance_id", i.id, "error", i.config.safeError(err))
+		}
 	}
 }
 
 // login 查询并校验平台账号，保留调用的取消和平台错误。
-func (i *instance) login(ctx context.Context, conn *websocket.Conn) (adapter.Account, error) {
+func (i *instance) login(ctx context.Context, source *receiveConnection) (adapter.Account, error) {
 	var login struct {
 		UserID   *int64  `json:"user_id"`
 		Nickname *string `json:"nickname"`
 	}
-	if err := i.callOnConnection(ctx, "get_login_info", nil, &login, conn); err != nil {
+	if err := i.exchange(ctx, source, "get_login_info", nil, &login); err != nil {
 		return adapter.Account{}, err
 	}
 	if login.UserID == nil || *login.UserID <= 0 || login.Nickname == nil {

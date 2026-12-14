@@ -287,7 +287,7 @@ func (i *instance) executePart(ctx context.Context, to string, part sendPart, on
 	var response struct {
 		MessageID json.Number `json:"message_id"`
 	}
-	err = i.callAPI(ctx, action, params, &response, true)
+	err = i.call(ctx, action, params, &response)
 	accepted = err == nil
 	id = response.MessageID.String()
 	if id == "0" {
@@ -473,7 +473,7 @@ func (i *instance) Delete(ctx context.Context, to string, ids []string) (*msg.De
 	for _, id := range ids {
 		item := msg.DeleteItemResult{PlatformMessageID: id, Status: msg.PartNotAttempted}
 		if failure == nil {
-			err := i.callAPI(ctx, "delete_msg", map[string]any{"message_id": id}, nil, true)
+			err := i.call(ctx, "delete_msg", map[string]any{"message_id": id}, nil)
 			if err == nil {
 				item.Status = msg.PartAccepted
 			} else {

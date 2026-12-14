@@ -48,6 +48,7 @@ type onebotPost struct {
 	} `json:"sender"`
 }
 
+// deliverEvents 在来源连接通过账号复核后按入队顺序交付上报，停止时关闭 deliveryDone。
 func (i *instance) deliverEvents() {
 	defer close(i.deliveryDone)
 	for i.receiveCtx.Err() == nil {
@@ -92,6 +93,7 @@ func (i *instance) deliverEvents() {
 	}
 }
 
+// normalize 校验上报身份和类别，按群名、提及、引用顺序补充信息，再构建 Core 事件。
 func (i *instance) normalize(ctx context.Context, raw json.RawMessage) (*msg.Event, error) {
 	// 1. 身份来自已复核的登录账号，错误账号的上报不进入 Core。
 	var post onebotPost
@@ -137,36 +139,46 @@ func (i *instance) normalize(ctx context.Context, raw json.RawMessage) (*msg.Eve
 		event.Session = msg.SID(i.id, chatType, strconv.FormatInt(*chatID, 10), "")
 	}
 
-	// 3. 消息与通知分别构造对应的 payload，Core 保留字段留空。
-	if post.PostType == "message" {
-		return i.messageEvent(enrichmentContext, post, event)
+	// 3. 消息与通知分别填充对应的事件字段，Core 保留字段留空。
+	switch post.PostType {
+	case "message":
+		chain, err := parseMessage(post, event.Session)
+		if err != nil {
+			return nil, err
+		}
+		i.enrichMentions(enrichmentContext, post, chain)
+		toMe := i.toMe(enrichmentContext, post.MessageType == "private", chain)
+		return messageEvent(post, event, chain, toMe), nil
+	case "notice":
+		switch post.NoticeType {
+		case "group_recall", "friend_recall", "group_increase", "group_decrease":
+			return noticeEvent(post, event)
+		}
 	}
-	if post.PostType == "request" || (post.NoticeType != "group_recall" && post.NoticeType != "friend_recall" && post.NoticeType != "group_increase" && post.NoticeType != "group_decrease") {
-		return i.extensionEvent(raw, post, event)
-	}
-	return i.noticeEvent(post, event)
+	return extensionEvent(post, event)
 }
 
+// ignore 统计不支持的上报类别，并记录脱敏后的类别。
 func (i *instance) ignore(post onebotPost) {
 	i.ignored++
 	slog.Debug("onebot event ignored: unsupported category", "adapter_instance_id", i.id,
 		"post_type", i.config.redact.Replace(post.PostType), "notice_type", i.config.redact.Replace(post.NoticeType), "ignored", i.ignored)
 }
 
-func (i *instance) messageEvent(ctx context.Context, post onebotPost, event *msg.Event) (*msg.Event, error) {
-	// 1. 先检查来源标识与数组片段，避免向 Core 交付不完整的消息。
+// parseMessage 检查消息必需的标识和数组片段，不查询平台。
+func parseMessage(post onebotPost, session string) (msg.Chain, error) {
 	if post.MessageID == nil || (post.SubType != "anonymous" && post.UserID == nil) {
 		return nil, errors.New("missing onebot message_id or user_id")
 	}
-	chain, err := messageChain(post.Message, event.Session)
-	if err != nil {
-		return nil, err
-	}
-	i.enrichMentions(ctx, post, chain)
+	return messageChain(post.Message, session)
+}
 
-	// 2. 权限只写平台事实，隐含关系留给 Core 展开。
+// messageEvent 原地写入消息类型、来源 ID、消息、载荷和非匿名操作者。
+// post 须已通过 parseMessage 校验；消息和载荷共享 chain。
+func messageEvent(post onebotPost, event *msg.Event, chain msg.Chain, toMe bool) *msg.Event {
+	// 权限只写平台事实，隐含关系留给 Core 展开。
 	if post.SubType != "anonymous" {
-		event.Actor = i.actor(*post.UserID)
+		event.Actor = eventActor(event, *post.UserID)
 		name := post.Sender.Card
 		if name == "" {
 			name = post.Sender.Nickname
@@ -186,15 +198,16 @@ func (i *instance) messageEvent(ctx context.Context, post onebotPost, event *msg
 		}
 	}
 
-	// 3. 来源消息与新消息 payload 使用同一份 Chain。
+	// 来源消息与新消息 payload 使用同一份 Chain。
 	platformID := strconv.FormatInt(*post.MessageID, 10)
 	event.Type = "message.created"
 	event.SourceEventID = platformID
 	event.Message = &msg.PlatformMessage{PlatformMessageID: platformID, Chain: chain}
-	event.Payload = &msg.CreatedPayload{PlatformMessageID: platformID, Chain: chain, ToMe: i.toMe(ctx, post.MessageType == "private", chain)}
-	return event, nil
+	event.Payload = &msg.CreatedPayload{PlatformMessageID: platformID, Chain: chain, ToMe: toMe}
+	return event
 }
 
+// toMe 优先用私聊或直接提及判定消息是否发给本机账号，否则查询引用的发送者。
 func (i *instance) toMe(ctx context.Context, private bool, chain msg.Chain) bool {
 	// 1. 私聊和显式提及已足够判断，无需查询引用消息。
 	if private {
@@ -233,7 +246,9 @@ func (i *instance) toMe(ctx context.Context, private bool, chain msg.Chain) bool
 	return false
 }
 
-func (i *instance) noticeEvent(post onebotPost, event *msg.Event) (*msg.Event, error) {
+// noticeEvent 原地写入标准撤回或成员变更事件的类型、载荷及可用操作者。
+// 调用方须先筛出这两类通知；缺少撤回消息 ID 或成员用户 ID 时返回错误，不修改 event。
+func noticeEvent(post onebotPost, event *msg.Event) (*msg.Event, error) {
 	switch post.NoticeType {
 	case "group_recall", "friend_recall":
 		if post.MessageID == nil {
@@ -242,7 +257,7 @@ func (i *instance) noticeEvent(post onebotPost, event *msg.Event) (*msg.Event, e
 		event.Type = "message.deleted"
 		event.Payload = &msg.DeletedPayload{PlatformMessageIDs: []string{strconv.FormatInt(*post.MessageID, 10)}}
 		if post.OperatorID != nil {
-			event.Actor = i.actor(*post.OperatorID)
+			event.Actor = eventActor(event, *post.OperatorID)
 		}
 	case "group_increase", "group_decrease":
 		if post.UserID == nil {
@@ -257,16 +272,18 @@ func (i *instance) noticeEvent(post onebotPost, event *msg.Event) (*msg.Event, e
 			event.Payload = payload
 		}
 		if post.OperatorID != nil && *post.OperatorID != 0 && *post.OperatorID != *post.UserID {
-			event.Actor = i.actor(*post.OperatorID)
+			event.Actor = eventActor(event, *post.OperatorID)
 		}
 	}
 	return event, nil
 }
 
-func (i *instance) actor(userID int64) *msg.Actor {
-	return &msg.Actor{ExternalUserID: strconv.FormatInt(userID, 10), AdapterInstanceID: i.id}
+// eventActor 将平台用户标识绑定到当前事件所属的适配器实例。
+func eventActor(event *msg.Event, userID int64) *msg.Actor {
+	return &msg.Actor{ExternalUserID: strconv.FormatInt(userID, 10), AdapterInstanceID: event.AdapterInstanceID}
 }
 
+// messageChain 解析数组上报，将回复绑定到当前会话，并保留未知片段。
 func messageChain(raw json.RawMessage, session string) (msg.Chain, error) {
 	// 1. 只接收数组上报，未知片段随后以原始扩展保留。
 	chain := msg.Chain{}

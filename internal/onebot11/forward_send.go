@@ -129,7 +129,7 @@ func (i *instance) materializeMixed(ctx context.Context, to string, segments []w
 			ResID     string `json:"res_id"`
 			ForwardID string `json:"forward_id"`
 		}
-		if err = i.callAPI(ctx, "upload_forward_msg", params, &result, true); err != nil {
+		if err = i.call(ctx, "upload_forward_msg", params, &result); err != nil {
 			onUpload(err, false)
 			return segments, err
 		}

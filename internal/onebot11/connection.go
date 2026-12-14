@@ -183,8 +183,9 @@ type apiResult struct {
 	err      error
 }
 
+// call 只在当前连接完成账号复核后发送普通平台请求；请求不会迁移到替代连接。
 func (i *instance) call(ctx context.Context, action string, params any, result any) error {
-	return i.callAPI(ctx, action, params, result, false)
+	return i.exchange(ctx, nil, action, params, result)
 }
 
 // apiCallError 保留请求是否可能写出，发送汇总据此区分拒绝与未知。
@@ -199,32 +200,28 @@ func (e *apiCallError) Error() string { return e.cause.Error() }
 // Unwrap 保留原始调用错误，供结果汇总判断取消和平台状态。
 func (e *apiCallError) Unwrap() error { return e.cause }
 
-// callAPI 保留既有调用外观；普通查询与发送都要求账号已经复核。
-func (i *instance) callAPI(ctx context.Context, action string, params any, result any, _ bool) error {
-	return i.callOnConnection(ctx, action, params, result, nil)
-}
-
-// callOnConnection 仅允许绑定到当前候选连接的登录请求绕过 ready。
-func (i *instance) callOnConnection(ctx context.Context, action string, params any, result any, candidate *websocket.Conn) error {
+// exchange 登记请求并等待同一连接的 echo；仅登录能指定尚未复核的候选连接。
+func (i *instance) exchange(ctx context.Context, source *receiveConnection, action string, params any, result any) error {
 	if err := ctx.Err(); err != nil {
 		return err
 	}
 
 	// 1. 在写出请求前登记 echo，响应先到也能保留在独立的缓冲 channel。
 	i.mu.Lock()
-	conn := i.conn
-	if conn == nil || i.receiveCtx.Err() != nil || (candidate == nil && !i.ready) || (candidate != nil && conn != candidate) {
+	current := i.conn
+	if current == nil || i.receiveCtx.Err() != nil || (source == nil && !current.ready) || (source != nil && source != current) {
 		i.mu.Unlock()
 		return &sdk.Error{Code: errcode.Unavailable, Message: "onebot connection is closed"}
 	}
+	source = current
 	i.nextEcho++
 	echo := strconv.FormatUint(i.nextEcho, 10)
 	response := make(chan apiResult, 1)
-	i.pending[echo] = response
+	source.pending[echo] = response
 	i.mu.Unlock()
 	defer func() {
 		i.mu.Lock()
-		delete(i.pending, echo)
+		delete(source.pending, echo)
 		i.mu.Unlock()
 	}()
 
@@ -237,7 +234,7 @@ func (i *instance) callOnConnection(ctx context.Context, action string, params a
 	if err != nil {
 		return fmt.Errorf("encode onebot request: %w", i.config.safeError(err))
 	}
-	if err := conn.Write(ctx, websocket.MessageText, raw); err != nil {
+	if err := source.conn.Write(ctx, websocket.MessageText, raw); err != nil {
 		if ctx.Err() != nil {
 			return &apiCallError{cause: ctx.Err(), attempted: true}
 		}
@@ -291,7 +288,7 @@ func (i *instance) callOnConnection(ctx context.Context, action string, params a
 func (i *instance) readConnection(source *receiveConnection) (readError error) {
 	conn := source.conn
 	defer conn.CloseNow()
-	defer func() { i.disconnect(conn, readError) }()
+	defer func() { i.disconnect(source, readError) }()
 	for {
 		_, raw, err := conn.Read(i.receiveCtx)
 		if err != nil {
@@ -310,7 +307,7 @@ func (i *instance) readConnection(source *receiveConnection) (readError error) {
 			continue
 		}
 		if echo, exists := fields["echo"]; exists {
-			i.respond(echo, raw)
+			i.respond(source, echo, raw)
 			continue
 		}
 		var postType string
@@ -341,7 +338,8 @@ func (i *instance) readConnection(source *receiveConnection) (readError error) {
 	}
 }
 
-func (i *instance) respond(rawEcho, raw json.RawMessage) {
+// respond 仅匹配该连接的 echo；过期或重复的响应不会送到调用方。
+func (i *instance) respond(source *receiveConnection, rawEcho, raw json.RawMessage) {
 	var echo string
 	if err := json.Unmarshal(rawEcho, &echo); err != nil {
 		slog.Warn("onebot response skipped: invalid echo", "adapter_instance_id", i.id, "error", i.config.safeError(err))
@@ -353,22 +351,22 @@ func (i *instance) respond(rawEcho, raw json.RawMessage) {
 	}
 	i.mu.Lock()
 	defer i.mu.Unlock()
-	if response, exists := i.pending[echo]; exists {
-		delete(i.pending, echo)
+	if response, exists := source.pending[echo]; exists {
+		delete(source.pending, echo)
 		response <- result // 单次发送到容量为 1 的 channel；等待者超时也不会阻塞读循环。
 	}
 }
 
-func (i *instance) disconnect(conn *websocket.Conn, cause error) {
+// disconnect 清除此连接的在途请求，且仅在它仍占位时释放实例连接槽。
+func (i *instance) disconnect(source *receiveConnection, cause error) {
 	i.mu.Lock()
 	defer i.mu.Unlock()
-	if i.conn != conn {
-		return
+	if i.conn == source {
+		i.conn = nil
 	}
-	i.conn = nil
-	i.ready = false
-	for echo, response := range i.pending {
+	source.ready = false
+	for echo, response := range source.pending {
 		response <- apiResult{err: &sdk.Error{Code: errcode.Unavailable, Message: i.config.safeError(cause).Error()}}
-		delete(i.pending, echo)
+		delete(source.pending, echo)
 	}
 }

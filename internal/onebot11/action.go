@@ -127,6 +127,6 @@ func (i *instance) action(ctx context.Context, to, name string, raw json.RawMess
 
 	// 3. 执行原始 API 并保留 data 与平台错误，包括部分失败结果。
 	var result json.RawMessage
-	err := i.callAPI(ctx, actionName, params, &result, true)
+	err := i.call(ctx, actionName, params, &result)
 	return result, safePublic(err)
 }
