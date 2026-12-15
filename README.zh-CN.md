@@ -17,88 +17,30 @@
   <a href="go.mod"><img src="https://img.shields.io/github/go-mod/go-version/AlonaBot/alonabot-adapter-onebot11?branch=main" alt="go.mod 中的 Go 版本"></a>
 </p>
 
-## 功能
-
-- **双向接入**：支持正向与反向 Universal WebSocket，连接时复核机器人账号身份，正向连接断开后自动重连。
-- **私聊与群聊**：收发文本、图片、视频、语音和文件，支持提及、OneBot 表情与全体提及。
-- **引用与合并转发**：发送引用回复，读取原消息，收发并递归展开合并转发中的子节点。
-- **灵活交付媒体**：通过 Core 临时媒体 URL 或共享目录交付上传文件，按需读取入站媒体。
-- **事件与平台动作**：接收撤回、成员进退群及 OneBot 通知和请求；向插件提供群管理、审批、消息查询等类型化 API。
-- **发送前预检**：声明支持的消息格式和组合规则，发送前检查消息链，发送中保留部分成功的回执与具体错误。
-
 ## 安装
 
-使用 AlonaBot Core v0.6.0 或更高版本，并准备运行中的 OneBot 11 实现端。实现端需启用 **Universal WebSocket**，并以**数组格式**上报消息。
+需要 AlonaBot Core v0.6.0 或更高版本，以及运行中的 OneBot 11 实现端。在 WebUI 的「插件 → 商店」中安装 **OneBot 11**，也可在运行 Core 的机器上执行：
 
-在 WebUI 的「插件 → 商店」中找到 **OneBot 11**，一键安装。也可在运行 Core 的机器上执行：
-
-```fish
+```sh
 alonabot install alonabot-adapter-onebot11
 ```
 
-直接从官方仓库安装：
-
-```fish
-alonabot install --source AlonaBot/alonabot-adapter-onebot11 --yes
-```
-
-安装后添加 **OneBot11** 账号，选择连接模式并填写下方配置。组件 ID 为 `alonabot-adapter-onebot11`，平台标识为 `onebot11`。
+按[快速开始](docs/guide/zh-CN/quickstart.md)启用 Universal WebSocket、添加账号并验证首次连接。组件 ID：`alonabot-adapter-onebot11`；平台标识：`onebot11`。
 
 ## 配置
 
-账号实例的完整字段见[配置参考](docs/reference/configuration.zh-CN.md)和[配置 Schema](adapter_config_schema.json)。
-
-**正向连接**：在账号实例中填写实现端的地址与凭证，例如：
-
-```json
-{
-  "mode": "forward",
-  "ws_url": "ws://127.0.0.1:3001",
-  "access_token": "替换为实现端的凭证"
-}
-```
-
-**反向连接**：填写机器人账号与凭证，例如：
-
-```json
-{
-  "mode": "reverse",
-  "self_id": "123456789",
-  "access_token": "替换为实现端的凭证"
-}
-```
-
-将实现端的反向 WebSocket 地址设为 `<Core base_url>/plugins/alonabot-adapter-onebot11/ws/<instance_id>`，使用该实例的实际 ID，并携带 `Authorization: Bearer <access_token>`、`X-Self-ID: <self_id>` 与 `X-Client-Role: Universal`。也可通过 `access_token` 查询参数传入凭证。
-
-省略 `media_dir` 时，上传媒体通过 Core 临时 URL 交付；远程或容器部署需确保实现端可访问 `media_url_base`。使用共享目录时，`local` 与 `remote` 应映射到同一目录，并允许两个进程读写。更多示例见[使用与配置指南](docs/guide/usage.zh-CN.md)。
+正向与反向 WebSocket 的设置见[实例配置](docs/guide/zh-CN/configuration.md)，字段及默认值见[配置参考](docs/reference/zh-CN/configuration.md)。
 
 ## 平台能力
 
-实际可用性取决于 OneBot 11 实现端及账号权限；格式与组合声明见 [declarations](internal/onebot11/declarations/)。
+- 支持正向和反向 WebSocket，连接时复核账号，正向断开后自动重连。
+- 支持私聊与群聊的媒体、引用回复和嵌套转发。上传媒体可通过 Core 临时 URL 或共享目录交付。
+- 支持发送前预检、部分成功回执，并向插件提供类型化的事件与动作 API。
 
-| 能力 | 支持情况 |
-| --- | --- |
-| 会话类型 | 私聊、群聊；频道和话题暂不支持 |
-| [历史补拉](docs/guide/usage.zh-CN.md#补拉群聊历史) | 仅群聊，需实现端提供 `get_group_msg_history`；私聊不支持 |
-| 收发消息 | 普通文本、图片、视频、语音、文件、提及、OneBot 表情、全体提及 |
-| 媒体 | HTTPS URL、Core 媒体引用、入站媒体复用、内联 Base64；上传媒体支持临时 URL 或共享目录交付 |
-| 引用回复 | 支持同会话、同实例的一条引用，附在首条普通消息上（含视频、语音）；首个操作为文件或转发、以及转发节点内引用暂不支持 |
-| 合并转发 | 支持自编节点与同会话、同实例的已有消息混排、递归节点、节点内文件及原消息查询 |
-| 撤回与编辑 | 支持撤回及撤回事件；消息编辑暂不支持 |
-| Markdown 与富文本 | 通用出站 Markdown 和富文本暂不支持；入站 Markdown 可解析，`onebot11.markdown` 扩展发送取决于实现端 |
-| 按钮与交互回调 | 暂不支持 |
-| 平台命令菜单 | 暂不支持 |
-| 事件与动作 | 成员进退群、通知和请求；群管理、好友与加群审批、消息和文件地址查询等平台动作 |
+依赖实现端的功能和暂不支持的操作见[平台能力](docs/guide/zh-CN/usage.md)。
 
-协议端的文件上传、扩展消息段和嵌套转发支持存在差异，详见[已知平台问题](docs/guide/usage.zh-CN.md#已知平台问题)。
+## 文档
 
-## 开发
-
-[文档索引](docs/README.md) · [干净检出的最短验证](docs/agent/development/README.zh-CN.md#干净检出的最短验证)
-
-- [用 `bot.json` 直接运行 OneBot 11](docs/agent/development/README.zh-CN.md#直接运行适配器)
-- [开发与检查](docs/agent/development/README.zh-CN.md) · [贡献指南](CONTRIBUTING.zh-CN.md)
-- [打包与发布](docs/agent/releasing.zh-CN.md)
-- [AlonaBot 文档站](https://alonabot.github.io/) · [Core 仓库](https://github.com/AlonaBot/AlonaBot) · [Core 文档索引](https://github.com/AlonaBot/AlonaBot/blob/main/docs/README.md)
+[使用指南](docs/guide/README.md) · [源码开发](docs/agent/zh-CN/development/README.md) · [全部文档](docs/README.md)
 
 许可：[MIT](LICENSE)。[OneBot 标识](https://github.com/botuniverse/onebot/blob/d533f0fca3bd14781d4461776dba8d907d9de253/specs/assets/images/logo.png)由 OneBot Community 提供，以 MIT 许可原样使用；版权声明已保留在 [LICENSE](LICENSE) 中。

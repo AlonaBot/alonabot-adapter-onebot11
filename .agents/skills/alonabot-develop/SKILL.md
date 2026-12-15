@@ -5,17 +5,17 @@ description: 实现、诊断、重构或设计 OneBot 11 Adapter 的代码时使
 
 # 开发 OneBot 11 Adapter
 
-本技能把需求落实到本仓的实现。规则以本仓文档为准：[AGENTS.md](../../../AGENTS.md)、[编码规范](../../../docs/agent/standards/README.zh-CN.md)、[开发指南](../../../docs/agent/development/README.zh-CN.md)与[贡献指南](../../../CONTRIBUTING.zh-CN.md)。SDK 用法见 [组件开发文档](https://alonabot.github.io/docs/tutorial/project)，协议字段见 Core [Protobuf 定义](https://github.com/AlonaBot/AlonaBot/blob/main/contracts/proto/alonabot/v1)。
+本技能把需求落实到本仓的实现。规则以本仓文档为准：[AGENTS.md](../../../AGENTS.md)、[编码规范](../../../docs/agent/zh-CN/standards/README.md)、[开发指南](../../../docs/agent/zh-CN/development/README.md)与[贡献指南](../../../CONTRIBUTING.zh-CN.md)。SDK 用法见 [组件开发文档](https://alonabot.github.io/docs/tutorial/project)，协议字段见 Core [Protobuf 定义](https://github.com/AlonaBot/AlonaBot/blob/main/contracts/proto/alonabot/v1)。
 
 ## 确定责任和完成条件
 
-读取需求、受影响实现、调用者、已有测试与当前 diff，确认分支和基线；Git 写操作使用独立 worktree。公开入口是 `onebot11.go`，实现位于 `internal/onebot11/`；`client/`、`segment/`、`event/`、`perm/` 是公开 API；`onebottest/` 是模拟 OneBot 端。调整包依赖或状态前，先核对[架构与依赖边界](../../../docs/agent/architecture/README.md#依赖规则)。
+读取需求、受影响实现、调用者、已有测试与当前 diff，确认分支和基线；Git 写操作使用独立 worktree。公开入口是 `onebot11.go`，实现位于 `internal/onebot11/`；`client/`、`segment/`、`event/`、`perm/` 是公开 API；`onebottest/` 是模拟 OneBot 端。调整包依赖或状态前，先核对[架构与依赖边界](../../../docs/agent/zh-CN/architecture/README.md#依赖规则)。
 
 对 Bug 先追踪输入、责任层和可复现失败；对新行为明确使用者、可观察结果和兼容性影响。需要 Core 或 SDK 配合的改动先在 Core 仓库确认方向，不在本仓绕过 SDK 或复制 Core 的逻辑。
 
 ## 在一个所有者内完成修改
 
-代码风格遵循 Google Go Style Guide（可用时加载 `go-google-style-guide`、`go-google-style-decisions`、`go-google-best-practices`），命名使用[编码规范](../../../docs/agent/standards/README.zh-CN.md#命名)中的术语；只在信任边界做校验，不写防御性的重复检查。优先 SDK 已有能力、具体类型和标准库，类型、方法与常量按职责就近放置。生成资源只改生成源，再运行 `go generate ./...`，不手改生成产物。按[版本与兼容性规范](../../../docs/agent/standards/README.zh-CN.md#版本与兼容性)保护已发布的入口和行为；未发布的内部签名变化同步修改调用方，不预加兼容层。
+代码风格遵循 Google Go Style Guide（可用时加载 `go-google-style-guide`、`go-google-style-decisions`、`go-google-best-practices`），命名使用[编码规范](../../../docs/agent/zh-CN/standards/README.md#命名)中的术语；只在信任边界做校验，不写防御性的重复检查。优先 SDK 已有能力、具体类型和标准库，类型、方法与常量按职责就近放置。生成资源只改生成源，再运行 `go generate ./...`，不手改生成产物。按[版本与兼容性规范](../../../docs/agent/zh-CN/standards/README.md#版本与兼容性)保护已发布的入口和行为；未发布的内部签名变化同步修改调用方，不预加兼容层。
 
 本次触及的包文档、类型字段和函数阶段按[注释技能](../alonabot-code-commenting/SKILL.md)补齐。新依赖须先说明必要性与替代方案并取得维护者批准；新增限额、重试或降级须有现行行为或可复现故障依据。
 

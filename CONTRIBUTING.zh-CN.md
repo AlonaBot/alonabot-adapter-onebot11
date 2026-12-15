@@ -2,7 +2,7 @@
 
 [English](CONTRIBUTING.md)
 
-遵循本仓[编码规范](docs/agent/standards/README.zh-CN.md)（同步自 Core）与 Core [贡献流程](https://github.com/AlonaBot/AlonaBot/blob/main/CONTRIBUTING.zh-CN.md)。本组件变更提交到本仓；较大改动先在 Issue 确认方向，新增依赖先取得维护者明确批准。
+遵循本仓[编码规范](docs/agent/zh-CN/standards/README.md)（同步自 Core）与 Core [贡献流程](https://github.com/AlonaBot/AlonaBot/blob/main/CONTRIBUTING.zh-CN.md)。本组件变更提交到本仓；较大改动先在 Issue 确认方向，新增依赖先取得维护者明确批准。
 
 代码注释、内部维护说明与 commit message 使用简体中文；日志、错误、标识符和 CLI 输出使用英文。公开使用与开发指南提供中英版本。
 
@@ -18,9 +18,9 @@
 4. [PR metadata](.github/workflows/pr-metadata.yml) 校验标题、正文及相对 base 的全部新增提交；工作流读取受信 base，PR 内容与 head Git 对象仅作为数据校验。维护者核对确认项与实际改动。
 5. 合并前用 `go run github.com/AlonaBot/AlonaBot/scripts/commitcheck <消息文件>` 校验最终 squash 消息。`main` 要求当前 head 的必需检查通过、同步主分支并解决讨论；仅开放 squash merge，规则同样约束管理员。
 
-提交钩子可选，启用方式见[开发指南](docs/agent/development/README.zh-CN.md#验证改动)。Dependabot 保持每日 SDK 升级，生成的提交与 PR 同样遵循上述规范。
+提交钩子可选，启用方式见[开发指南](docs/agent/zh-CN/development/README.md#验证改动)。Dependabot 保持每日 SDK 升级，生成的提交与 PR 同样遵循上述规范。
 
-[文档索引](docs/README.md) · [架构与依赖边界](docs/agent/architecture/README.md)
+[文档索引](docs/README.md) · [架构与依赖边界](docs/agent/zh-CN/architecture/README.md)
 
 ## 本仓差异
 
@@ -28,8 +28,8 @@ SDK 版本固定在 `go.mod`，由 Dependabot 每天检查并开 `build(deps): �
 
 公开入口为 `onebot11.go`，实现位于 `internal/onebot11/`。保留公共导入路径，生成资源先改生成源再重新生成。
 
-具体工具链、生成器、前端和组件命令见[开发指南](docs/agent/development/README.zh-CN.md)。CI 始终检查实际提交范围空白，再按路径选择 Go、前端与组件检查。
+具体工具链、生成器、前端和组件命令见[开发指南](docs/agent/zh-CN/development/README.md)。CI 始终检查实际提交范围空白，再按路径选择 Go、前端与组件检查。
 
-涉及跨组件行为时，与 Core 维护者协调组件锁文件与整合验证。[打包与发布](docs/agent/releasing.zh-CN.md)说明维护者流程。
+涉及跨组件行为时，与 Core 维护者协调组件锁文件与整合验证。[打包与发布](docs/agent/zh-CN/releasing.md)说明维护者流程。
 
 贡献采用 [MIT License](LICENSE)。

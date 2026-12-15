@@ -1,6 +1,6 @@
 ---
 name: alonabot-docs
-description: 修改 OneBot 11 Adapter 的文档、changelog、AGENTS/CLAUDE 或仓库技能时使用；维护单一权威、准确状态和中英同步，不扩展为产品实现。
+description: 修改 OneBot 11 Adapter 的文档、changelog、代理入口或仓库技能时使用；维护单一权威、准确状态和中英同步，不扩展为产品实现。
 ---
 
 # 维护 OneBot 11 Adapter 的文档与技能
@@ -9,12 +9,14 @@ description: 修改 OneBot 11 Adapter 的文档、changelog、AGENTS/CLAUDE 或�
 
 ## 选择唯一所有者
 
-- 阅读入口：[文档索引](../../../docs/README.md)；维护任务：[维护入口](../../../docs/agent/README.md#按任务定位)；模块职责、依赖与排障：[架构](../../../docs/agent/architecture/README.md)。
-- 功能和配置场景：[使用指南](../../../docs/guide/usage.zh-CN.md)；配置字段：[配置参考](../../../docs/reference/configuration.zh-CN.md)；项目介绍：README。
-- 工具、命令与检查：[开发指南](../../../docs/agent/development/README.zh-CN.md)；打包与发布：[发布指南](../../../docs/agent/releasing.zh-CN.md)。
+- 阅读入口：[文档索引](../../../docs/README.md)；维护任务：[维护入口](../../../docs/agent/zh-CN/README.md#按任务定位)；模块职责、依赖与排障：[架构](../../../docs/agent/zh-CN/architecture/README.md)。
+- 项目概览和最短安装命令：根 README；按任务选用户文档：[使用索引](../../../docs/guide/README.md)。
+- 安装和首次验证：[快速开始](../../../docs/guide/zh-CN/quickstart.md)；正反向配置：[实例配置](../../../docs/guide/zh-CN/configuration.md)；媒体部署和排障：[部署与排障](../../../docs/guide/zh-CN/deployment.md)。
+- 平台能力：[使用指南](../../../docs/guide/zh-CN/usage.md)；插件调用流程：[插件工作流](../../../docs/guide/zh-CN/workflow.md)；字段类型、默认值和限制：[配置参考](../../../docs/reference/zh-CN/configuration.md)。
+- 工具、命令与检查：[开发指南](../../../docs/agent/zh-CN/development/README.md)；打包与发布：[发布指南](../../../docs/agent/zh-CN/releasing.md)。
 - 版本变化：`changelog/<版本>/zh-CN.md` 与 `en-US.md`。
-- 编码规范：[docs/agent/standards/README.zh-CN.md](../../../docs/agent/standards/README.zh-CN.md) 同步自 Core。规则只在 Core 修改后同步过来，本仓只维护文末的「本仓差异」。
-- 代理入口：根 [AGENTS.md](../../../AGENTS.md) 只放路由与必要红线，`CLAUDE.md` 保留薄引用；重复流程写成 `.agents/skills/alonabot-*/SKILL.md`。
+- 编码规范：[docs/agent/zh-CN/standards/README.md](../../../docs/agent/zh-CN/standards/README.md) 同步自 Core。规则只在 Core 修改后同步过来，本仓只维护文末的「本仓差异」。
+- 代理入口：根 [AGENTS.md](../../../AGENTS.md) 只放路由与必要红线；Claude Code 通过根 `CLAUDE.md` 中的 `@AGENTS.md` 导入同一份规则，不另存副本。重复流程写成 `.agents/skills/alonabot-*/SKILL.md`。
 - SDK、协议和 Core 行为由 [Core 仓库](https://github.com/AlonaBot/AlonaBot)维护，通用的安装与使用由[文档站](https://github.com/AlonaBot/alonabot.github.io)维护，本仓只链接。
 
 ## 保持说明可用
