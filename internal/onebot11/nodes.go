@@ -13,5 +13,5 @@ import (
 func (i *instance) ReadNodes(ctx context.Context, to string, forward msg.ForwardSegment) ([]msg.ForwardItem, *errcode.Error) {
 	reader := nodes.Reader{InstanceID: i.id, AccountID: i.account.ID, Call: i.call}
 	items, err := reader.Read(ctx, to, forward)
-	return items, protocol.PublicError(err)
+	return items, protocol.MapError(err)
 }

@@ -20,14 +20,14 @@ func (e *CallError) Error() string { return e.Cause.Error() }
 // Unwrap 保留原始调用错误，供结果汇总判断取消和平台状态。
 func (e *CallError) Unwrap() error { return e.Cause }
 
-// PublicError 保留完整诊断文本，将平台错误码、取消和超时映射为协议错误。
-func PublicError(err error) *errcode.Error {
+// MapError 保留完整诊断文本，将平台错误码、取消和超时映射为协议错误。
+func MapError(err error) *errcode.Error {
 	if err == nil {
 		return nil
 	}
-	var public *sdk.Error
-	if errors.As(err, &public) {
-		return &errcode.Error{Code: public.Code, Message: err.Error()}
+	var sdkErr *sdk.Error
+	if errors.As(err, &sdkErr) {
+		return &errcode.Error{Code: sdkErr.Code, Message: err.Error()}
 	}
 	code := errcode.Internal
 	if errors.Is(err, context.Canceled) {

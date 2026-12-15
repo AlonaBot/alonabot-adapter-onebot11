@@ -20,10 +20,10 @@ const (
 // CheckMessage 通过纯发送计划预检格式和组合；资源引用内容待平台查询，返回 unknown。
 func CheckMessage(ctx context.Context, instanceID, to string, chain msg.Chain) (msg.SupportStatus, *errcode.Error) {
 	if err := ctx.Err(); err != nil {
-		return msg.SupportUnknown, protocol.PublicError(err)
+		return msg.SupportUnknown, protocol.MapError(err)
 	}
 	if _, err := plan(instanceID, to, chain); err != nil {
-		return msg.SupportUnsupported, protocol.PublicError(err)
+		return msg.SupportUnsupported, protocol.MapError(err)
 	}
 	if hasForwardReference(chain) {
 		return msg.SupportUnknown, nil

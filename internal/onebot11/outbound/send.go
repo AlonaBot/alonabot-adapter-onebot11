@@ -169,11 +169,11 @@ func (sender Sender) Send(ctx context.Context, to string, chain msg.Chain) (*msg
 	// 1. 展开资源引用并完成整链计划，正文发送前即可拒绝本地格式错误。
 	chain, err := sender.expandSendChain(ctx, to, chain)
 	if err != nil {
-		return nil, protocol.PublicError(err)
+		return nil, protocol.MapError(err)
 	}
 	parts, err := plan(sender.InstanceID, to, chain)
 	if err != nil {
-		return nil, protocol.PublicError(err)
+		return nil, protocol.MapError(err)
 	}
 
 	// 2. 按动作发送并记录子资源回执；首次错误后的父动作保持未尝试。
@@ -201,7 +201,7 @@ func (sender Sender) sendPart(ctx context.Context, to string, part sendPart, res
 		upload := msg.PartResult{PartIndex: uint32(len(result.PartResults)), SegmentIndexes: part.indexes, Status: msg.PartAccepted, MessageIDsUnavailable: true}
 		if uploadError != nil {
 			uploadFailed = true
-			upload.Error = protocol.PublicError(uploadError)
+			upload.Error = protocol.MapError(uploadError)
 			if !accepted {
 				upload.Status = failedPartStatus(uploadError)
 			}
@@ -210,7 +210,7 @@ func (sender Sender) sendPart(ctx context.Context, to string, part sendPart, res
 	}
 
 	id, unavailable, accepted, err := sender.executePart(ctx, to, part, onUpload)
-	failure := protocol.PublicError(err)
+	failure := protocol.MapError(err)
 	if uploadFailed {
 		result.Status = uploadFailureStatus(result.PartResults)
 		return failure
@@ -291,7 +291,7 @@ func failedPartStatus(err error) msg.PartStatus {
 // Delete 按输入顺序撤回，失败后的条目保持未尝试。
 func (sender Sender) Delete(ctx context.Context, to string, ids []string) (*msg.DeleteResult, *errcode.Error) {
 	if _, err := protocol.TargetParams(sender.InstanceID, to); err != nil {
-		return nil, protocol.PublicError(err)
+		return nil, protocol.MapError(err)
 	}
 	result := &msg.DeleteResult{Session: to}
 	var failure *errcode.Error
@@ -302,7 +302,7 @@ func (sender Sender) Delete(ctx context.Context, to string, ids []string) (*msg.
 			if err == nil {
 				item.Status = msg.PartAccepted
 			} else {
-				failure = protocol.PublicError(err)
+				failure = protocol.MapError(err)
 				item.Error = failure
 				item.Status = failedPartStatus(err)
 			}
