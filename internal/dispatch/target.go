@@ -1,4 +1,4 @@
-package binding
+package dispatch
 
 import (
 	"github.com/AlonaBot/AlonaBot/sdk/errcode"

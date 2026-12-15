@@ -1,13 +1,15 @@
 package groupmute
 
 import (
-	"github.com/AlonaBot/AlonaBot/sdk/action"
-	"github.com/AlonaBot/AlonaBot/sdk/adapter"
+	"context"
+	"encoding/json"
+
+	"github.com/AlonaBot/AlonaBot/sdk/errcode"
 	"github.com/AlonaBot/alonabot-adapter-onebot11/client"
-	"github.com/AlonaBot/alonabot-adapter-onebot11/internal/actions/binding"
+	"github.com/AlonaBot/alonabot-adapter-onebot11/internal/dispatch"
 )
 
-// Bind 注册 set_group_whole_ban 的会话作用域、参数与返回类型。
-func Bind[I adapter.Instance](runtime binding.Runtime[I]) adapter.ActionBinding[I] {
-	return binding.Bind[client.SetGroupWholeBanParams, map[string]any](runtime, "set_group_whole_ban", action.ScopeChat, binding.Group)
+// Handle 设置当前群的全员禁言状态，保留平台回执及错误。
+func Handle(ctx context.Context, instanceID, to string, params client.SetGroupWholeBanParams, call dispatch.Call) (json.RawMessage, *errcode.Error) {
+	return dispatch.Execute(ctx, instanceID, to, "set_group_whole_ban", params, call, dispatch.Group)
 }

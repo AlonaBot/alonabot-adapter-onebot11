@@ -18,9 +18,10 @@ go list -mod=readonly -f '{{.ImportPath}}{{range .Imports}} {{.}}{{end}}' ./... 
       for (i = 2; i <= NF; i++) {
         target = index($i, prefix) == 1 ? substr($i, length(prefix) + 1) : ""
         forbidden = 0
-        if (domain ~ /^(protocol|inbound|outbound|transport|nodes|actions)$/) {
+        if (domain ~ /^(protocol|inbound|outbound|transport|nodes|actions|dispatch)$/) {
           dependency = layer(target)
-          forbidden = (target ~ /^internal(\/|$)/ && dependency != domain && dependency != "protocol") ||
+          actionDispatch = (domain == "actions" && dependency == "dispatch")
+          forbidden = (target ~ /^internal(\/|$)/ && dependency != domain && dependency != "protocol" && !actionDispatch) ||
                       (domain != "transport" && $i ~ /^github[.]com\/coder\/websocket(\/|$)/)
         }
         if (forbidden || (source ~ /^(client|event|segment|perm)(\/|$)/ && target ~ /^internal(\/|$)/) ||

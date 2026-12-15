@@ -48,13 +48,14 @@ func (a *Adapter) Registry() *adapter.Registry[*instance] {
 		WithCombinations(combinationRules()...).
 		WithCheck((*instance).CheckMessage).
 		Messages(extensionBindings()...).
-		Events(inbound.EventDefinitions()...).
-		Actions(actionBindings()...).
-		Permissions(
-			permission.Platform(perm.GroupOwner).Implies(permission.PermissionName(perm.GroupAdmin)).LabelKey("permission.group_owner"),
-			permission.Platform(perm.GroupAdmin).Implies(permission.ChatAdmin).LabelKey("permission.group_admin"),
-			permission.Platform(perm.PrivateFriend).LabelKey("permission.private_friend"),
-		)
+		Events(inbound.EventDefinitions()...)
+
+	registerActions(registry)
+	registry.Permissions(
+		permission.Platform(perm.GroupOwner).Implies(permission.PermissionName(perm.GroupAdmin)).LabelKey("permission.group_owner"),
+		permission.Platform(perm.GroupAdmin).Implies(permission.ChatAdmin).LabelKey("permission.group_admin"),
+		permission.Platform(perm.PrivateFriend).LabelKey("permission.private_friend"),
+	)
 
 	registerFormats(registry)
 	return registry

@@ -1,17 +1,18 @@
 package poke
 
 import (
-	"github.com/AlonaBot/AlonaBot/sdk/action"
-	"github.com/AlonaBot/AlonaBot/sdk/adapter"
+	"context"
+	"encoding/json"
+
 	"github.com/AlonaBot/AlonaBot/sdk/errcode"
 	"github.com/AlonaBot/alonabot-adapter-onebot11/client"
-	"github.com/AlonaBot/alonabot-adapter-onebot11/internal/actions/binding"
+	"github.com/AlonaBot/alonabot-adapter-onebot11/internal/dispatch"
 	"github.com/AlonaBot/alonabot-adapter-onebot11/internal/protocol"
 )
 
-// Bind 注册 poke 的会话作用域、参数与返回类型。
-func Bind[I adapter.Instance](runtime binding.Runtime[I]) adapter.ActionBinding[I] {
-	return binding.Bind[client.PokeParams, map[string]any](runtime, "poke", action.ScopeChat, route)
+// Handle 向当前私聊对象或群聊中指定的用户发送戳一戳，保留平台回执及错误。
+func Handle(ctx context.Context, instanceID, to string, params client.PokeParams, call dispatch.Call) (json.RawMessage, *errcode.Error) {
+	return dispatch.Execute(ctx, instanceID, to, "poke", params, call, route)
 }
 
 // route 按群聊或私聊选择平台戳一戳接口，并设置对应会话目标。

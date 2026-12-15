@@ -1,13 +1,15 @@
 package like
 
 import (
-	"github.com/AlonaBot/AlonaBot/sdk/action"
-	"github.com/AlonaBot/AlonaBot/sdk/adapter"
+	"context"
+	"encoding/json"
+
+	"github.com/AlonaBot/AlonaBot/sdk/errcode"
 	"github.com/AlonaBot/alonabot-adapter-onebot11/client"
-	"github.com/AlonaBot/alonabot-adapter-onebot11/internal/actions/binding"
+	"github.com/AlonaBot/alonabot-adapter-onebot11/internal/dispatch"
 )
 
-// Bind 注册 send_like 的账号作用域、参数与返回类型。
-func Bind[I adapter.Instance](runtime binding.Runtime[I]) adapter.ActionBinding[I] {
-	return binding.Bind[client.SendLikeParams, map[string]any](runtime, "send_like", action.ScopeAccount, binding.Account)
+// Handle 用当前账号给指定用户点赞，保留平台回执及错误。
+func Handle(ctx context.Context, instanceID, to string, params client.SendLikeParams, call dispatch.Call) (json.RawMessage, *errcode.Error) {
+	return dispatch.Execute(ctx, instanceID, to, "send_like", params, call, dispatch.Account)
 }

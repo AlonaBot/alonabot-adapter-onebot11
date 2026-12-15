@@ -11,7 +11,7 @@
 | [公开入口](../../../../onebot11.go) | `New()` 交出泛型 SDK Adapter 并提供嵌入资源；`AdapterID` 和 `Instance` 保留公开名称。不在这里处理 OneBot 协议。 |
 | [运行实例](../../../../internal/onebot11.go) | 管理账号、连接、队列和取消；Adapter 持有反向模式实例表，实例持有当前连接与 echo 序号，单条连接持有待应答请求和账号复核结果。这些是进程内状态。 |
 | [实例编排](../../../../internal/) | `config.go` 解析配置；`lifecycle.go`、`reverse.go` 管理正向拨号、反向握手与连接切换；`connection.go` 运行读循环并将帧分流到请求或上报队列。`inbound.go` 和 `send.go` 把 SDK 入口接到对应领域。`declarations/`、`formats.go` 管平台声明与消息绑定；`action.go` 把实例提供的调用函数交给统一的动作注册器。 |
-| [actions](../../../../internal/actions/) | 平台扩展动作按名称分目录，每个目录内的同名 Go 文件声明类型和目标策略。[register.go](../../../../internal/actions/register.go) 集中注册；`binding/` 共享类型化绑定和可信会话规则。贴表情要求实例提供固定在同一条已复核连接上的调用函数。 |
+| [actions](../../../../internal/actions/) | 每个动作独立成 Go 包，只暴露一个处理函数。[register.go](../../../../internal/actions/register.go) 声明 SDK 动作并直接注册；[dispatch](../../../../internal/dispatch/) 共享可信会话策略和平台调用。贴表情固定在同一条已复核连接上。 |
 | [protocol](../../../../internal/protocol/) | 共享消息、目标和错误语义，不管理连接或业务流程。 |
 | [inbound](../../../../internal/inbound/) | 归一化上报，持有忽略事件计数；实例负责队列及宿主交付。也负责把群历史响应转换成 SDK 归档记录。 |
 | [outbound](../../../../internal/outbound/) | 整链预检、规划与执行，调用媒体处理并记录逐项发送回执；媒体落盘和授权取件仍在父包。 |

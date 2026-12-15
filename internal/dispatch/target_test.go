@@ -1,4 +1,4 @@
-package binding
+package dispatch
 
 import (
 	"encoding/json"

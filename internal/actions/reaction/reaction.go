@@ -5,12 +5,10 @@ import (
 	"encoding/json"
 	"strconv"
 
-	"github.com/AlonaBot/AlonaBot/sdk/action"
-	"github.com/AlonaBot/AlonaBot/sdk/adapter"
 	"github.com/AlonaBot/AlonaBot/sdk/errcode"
 	"github.com/AlonaBot/AlonaBot/sdk/message"
 	"github.com/AlonaBot/alonabot-adapter-onebot11/client"
-	"github.com/AlonaBot/alonabot-adapter-onebot11/internal/actions/binding"
+	"github.com/AlonaBot/alonabot-adapter-onebot11/internal/dispatch"
 	"github.com/AlonaBot/alonabot-adapter-onebot11/internal/protocol"
 )
 
@@ -20,21 +18,18 @@ const (
 	snowLumaAppName          = "SnowLuma"
 )
 
-// Bind 注册会话内添加表情回应的类型化入口。
-func Bind[I adapter.Instance](runtime binding.Runtime[I]) adapter.ActionBinding[I] {
-	definition := action.Action[client.AddReactionParams, map[string]any](protocol.AdapterID+"."+client.AddReactionAction, 1, action.ScopeChat)
-	return adapter.HandleAction(definition, func(i I, ctx context.Context, to string, params client.AddReactionParams) (*adapter.ActionResult[map[string]any], *errcode.Error) {
-		raw, failure := addReaction(ctx, runtime.InstanceID(i), runtime.AccountID(i), to, params, func() (binding.SynchronousCall, *errcode.Error) { return runtime.Sync(i) })
-		// 动作结果只允许对象或 null；不把畸形平台回执传给 Core 校验。
-		if len(raw) == 0 || raw[0] != '{' && string(raw) != "null" {
-			return nil, failure
-		}
-		return &adapter.ActionResult[map[string]any]{Raw: raw}, failure
-	})
+// Handle 在固定的已复核连接上给当前会话的消息添加表情，保留可用回执和失败。
+func Handle(ctx context.Context, instanceID, accountID, to string, params client.AddReactionParams, pin func() (dispatch.SynchronousCall, *errcode.Error)) (json.RawMessage, *errcode.Error) {
+	raw, failure := addReaction(ctx, instanceID, accountID, to, params, pin)
+	// 动作结果只允许对象或 null；不把畸形平台回执传给 Core 校验。
+	if len(raw) == 0 || raw[0] != '{' && string(raw) != "null" {
+		return nil, failure
+	}
+	return raw, failure
 }
 
 // addReaction 只在已复核的同一连接上查询消息归属，再给该消息添加一个表情。
-func addReaction(ctx context.Context, instanceID, accountID, to string, params client.AddReactionParams, pin func() (binding.SynchronousCall, *errcode.Error)) (json.RawMessage, *errcode.Error) {
+func addReaction(ctx context.Context, instanceID, accountID, to string, params client.AddReactionParams, pin func() (dispatch.SynchronousCall, *errcode.Error)) (json.RawMessage, *errcode.Error) {
 	// 1. 先校验可信会话和十进制编号。OneBot 消息 ID 可以为负数。
 	if _, err := protocol.TargetParams(instanceID, to); err != nil {
 		return nil, protocol.MapError(err)
@@ -87,7 +82,7 @@ func addReaction(ctx context.Context, instanceID, accountID, to string, params c
 }
 
 // confirmSnowLumaReaction 区分 SnowLuma 的空成功回执和其他实现的缺失确认；不重发写操作。
-func confirmSnowLumaReaction(ctx context.Context, call binding.SynchronousCall, to string) *errcode.Error {
+func confirmSnowLumaReaction(ctx context.Context, call dispatch.SynchronousCall, to string) *errcode.Error {
 	response, err := call(ctx, versionInfoAction, nil)
 	if err != nil {
 		return protocol.MapError(err)

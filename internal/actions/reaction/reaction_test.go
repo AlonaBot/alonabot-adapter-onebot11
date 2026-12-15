@@ -9,7 +9,7 @@ import (
 	"github.com/AlonaBot/AlonaBot/sdk/errcode"
 	"github.com/AlonaBot/AlonaBot/sdk/message"
 	"github.com/AlonaBot/alonabot-adapter-onebot11/client"
-	"github.com/AlonaBot/alonabot-adapter-onebot11/internal/actions/binding"
+	"github.com/AlonaBot/alonabot-adapter-onebot11/internal/dispatch"
 )
 
 // TestReactionConnection 验证参数先于连接错误，表情写出后确认失败也不会换连接或重试。
@@ -45,7 +45,7 @@ func TestReactionConnection(t *testing.T) {
 		t.Run(tc.name, func(t *testing.T) {
 			pins := 0
 			var calls []string
-			pin := func() (binding.SynchronousCall, *errcode.Error) {
+			pin := func() (dispatch.SynchronousCall, *errcode.Error) {
 				pins++
 				if tc.pinFailure != nil {
 					return nil, tc.pinFailure

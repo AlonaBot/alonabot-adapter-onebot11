@@ -7,13 +7,13 @@ import (
 	"github.com/AlonaBot/AlonaBot/sdk/adapter"
 	"github.com/AlonaBot/AlonaBot/sdk/errcode"
 	"github.com/AlonaBot/alonabot-adapter-onebot11/internal/actions"
-	"github.com/AlonaBot/alonabot-adapter-onebot11/internal/actions/binding"
+	"github.com/AlonaBot/alonabot-adapter-onebot11/internal/dispatch"
 	"github.com/AlonaBot/alonabot-adapter-onebot11/internal/transport"
 )
 
-// actionBindings 把实例身份与平台调用能力交给公开动作注册器。
-func actionBindings() []adapter.ActionBinding[*instance] {
-	return actions.Register(binding.Runtime[*instance]{
+// registerActions 将实例身份和平台调用能力交给公开动作注册器。
+func registerActions(registry *adapter.Registry[*instance]) {
+	actions.Register(registry, actions.Runtime[*instance]{
 		InstanceID: func(i *instance) string { return i.id },
 		AccountID:  func(i *instance) string { return i.account.ID },
 		Call:       (*instance).call,
@@ -22,7 +22,7 @@ func actionBindings() []adapter.ActionBinding[*instance] {
 }
 
 // fixedActionCall 固定表情操作用的连接，避免重连后拿旧消息 ID 请求新连接。
-func (i *instance) fixedActionCall() (binding.SynchronousCall, *errcode.Error) {
+func (i *instance) fixedActionCall() (dispatch.SynchronousCall, *errcode.Error) {
 	i.mu.Lock()
 	source := i.conn
 	i.mu.Unlock()
