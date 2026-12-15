@@ -1,8 +1,8 @@
 # AlonaBot 编码规范
 
-[English](coding-standards.md)
+[English](README.md)
 
-本仓采用 [Core 工程规范](https://github.com/AlonaBot/AlonaBot/blob/main/docs/agent/standards/README.md) 中适用于适配器的规则，不套用 Core 内部实现约定。流程见[贡献指南](../CONTRIBUTING.zh-CN.md)，命令见[开发指南](development.zh-CN.md)。
+本仓采用 [Core 工程规范](https://github.com/AlonaBot/AlonaBot/blob/main/docs/agent/standards/README.md) 中适用于适配器的规则，不套用 Core 内部实现约定。流程见[贡献指南](../../../CONTRIBUTING.zh-CN.md)，命令见[开发指南](../development/README.zh-CN.md)。
 
 ## 风格基线
 
@@ -51,4 +51,4 @@
 - 公开入口是 `onebot11.go`，实现位于 `internal/onebot11/`，保留公共导入路径。`client/`、`segment/`、`event/`、`perm/` 是公开 API；`onebottest/` 是模拟 OneBot 端。
 - 平台能力、格式策略、组合规则和扩展说明与示例维护在 `internal/onebot11/declarations/*.json`，使用多行 JSON，经 `go:embed` 与 `encoding/json` 读取。标准 Schema 与例子复用 SDK `StandardFormats`；载荷类型绑定、注册顺序、动态数值和行为校验留在 Go。每次 `Registry()` 调用创建独立注册表，`adapter.Bind` 绑定的 `Freeze()` 冻结 Session 的描述与分发。固定资源损坏时携带资源路径及原始错误显式失败。示例保存为 JSON 对象，协议要求的字符串载荷（如 `Raw.data`）保留字符串。
 - 生成资源只改生成源，再运行 `go generate ./...`，不手改生成产物。
-- 检查命令以[开发指南](development.zh-CN.md)为准。
+- 检查命令以[开发指南](../development/README.zh-CN.md)为准。

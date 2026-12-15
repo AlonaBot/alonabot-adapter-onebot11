@@ -1,4 +1,4 @@
-package onebot11
+package outbound
 
 import (
 	"context"
@@ -8,23 +8,25 @@ import (
 
 	"github.com/AlonaBot/AlonaBot/sdk/errcode"
 	msg "github.com/AlonaBot/AlonaBot/sdk/message"
+	"github.com/AlonaBot/alonabot-adapter-onebot11/internal/onebot11/protocol"
 )
 
 // forwardNodes 保留节点来源与时间，所有临时文件归最终父操作统一清理。
-func (i *instance) forwardNodes(ctx context.Context, items []msg.ForwardItem) (nodes []wireSegment, cleanups []func() error, err error) {
+func (sender Sender) forwardNodes(ctx context.Context, items []msg.ForwardItem) (nodes []protocol.Segment, cleanups []func() error, err error) {
 	for _, item := range items {
 		data := map[string]any{}
 		if item.PlatformMessageID != "" && len(item.Chain) == 0 {
 			data["id"] = item.PlatformMessageID
 		} else {
-			content, cleanup, e := i.segments(ctx, item.Chain)
+			content, cleanup, e := sender.segments(ctx, item.Chain)
 			cleanups = append(cleanups, cleanup...)
 			if e != nil {
 				return nodes, cleanups, e
 			}
 			data["content"] = content
-			data["user_id"] = i.account.ID
-			data["nickname"] = i.Account().DisplayName
+			account := sender.Account()
+			data["user_id"] = account.ID
+			data["nickname"] = account.DisplayName
 			if item.Source != nil {
 				if item.Source.ExternalUserID != "" {
 					data["user_id"] = item.Source.ExternalUserID
@@ -37,7 +39,7 @@ func (i *instance) forwardNodes(ctx context.Context, items []msg.ForwardItem) (n
 				data["time"] = item.OccurredAt.Unix()
 			}
 		}
-		nodes = append(nodes, wireSegment{"node", data})
+		nodes = append(nodes, protocol.Segment{Type: "node", Data: data})
 	}
 	return
 }
@@ -66,9 +68,9 @@ func decodeRawNode(raw json.RawMessage) (map[string]any, error) {
 	if err := json.Unmarshal(content, &children); err != nil {
 		return nil, fmt.Errorf("decode raw node content: %w", err)
 	}
-	segments := make([]wireSegment, len(children))
+	segments := make([]protocol.Segment, len(children))
 	for n, child := range children {
-		segments[n] = wireSegment{child.Type, child.Data}
+		segments[n] = protocol.Segment{Type: child.Type, Data: child.Data}
 	}
 	data["content"] = segments
 	return data, nil
@@ -76,7 +78,7 @@ func decodeRawNode(raw json.RawMessage) (map[string]any, error) {
 
 // materializeMixed 原地展开 node 正文；纯节点数组保留，混合正文中的连续节点上传后改为资源引用。
 // onUpload 记录每次上传结果；accepted 表示平台已接受上传，资源 ID 缺失仍会同时返回错误。
-func (i *instance) materializeMixed(ctx context.Context, to string, segments []wireSegment, onUpload func(error, bool)) ([]wireSegment, error) {
+func (sender Sender) materializeMixed(ctx context.Context, to string, segments []protocol.Segment, onUpload func(error, bool)) ([]protocol.Segment, error) {
 	// 1. 先递归处理子节点；构造节点和原始扩展节点统一为可修改的字段表。
 	hasNode, hasOther := false, false
 	for index, segment := range segments {
@@ -93,8 +95,8 @@ func (i *instance) materializeMixed(ctx context.Context, to string, segments []w
 				return segments, err
 			}
 		}
-		if content, ok := data["content"].([]wireSegment); ok {
-			next, err := i.materializeMixed(ctx, to, content, onUpload)
+		if content, ok := data["content"].([]protocol.Segment); ok {
+			next, err := sender.materializeMixed(ctx, to, content, onUpload)
 			if err != nil {
 				return segments, err
 			}
@@ -107,7 +109,7 @@ func (i *instance) materializeMixed(ctx context.Context, to string, segments []w
 	}
 
 	// 2. 按原顺序上传混合正文里的连续节点组，父消息由 executePart 发送。
-	var out []wireSegment
+	var out []protocol.Segment
 	for index := 0; index < len(segments); {
 		if segments[index].Type != "node" {
 			out = append(out, segments[index])
@@ -118,7 +120,7 @@ func (i *instance) materializeMixed(ctx context.Context, to string, segments []w
 		for end < len(segments) && segments[end].Type == "node" {
 			end++
 		}
-		params, err := i.targetParams(to)
+		params, err := protocol.TargetParams(sender.InstanceID, to)
 		if err != nil {
 			return segments, err
 		}
@@ -129,7 +131,7 @@ func (i *instance) materializeMixed(ctx context.Context, to string, segments []w
 			ResID     string `json:"res_id"`
 			ForwardID string `json:"forward_id"`
 		}
-		if err = i.call(ctx, "upload_forward_msg", params, &result); err != nil {
+		if err = sender.Call(ctx, "upload_forward_msg", params, &result); err != nil {
 			onUpload(err, false)
 			return segments, err
 		}
@@ -143,17 +145,17 @@ func (i *instance) materializeMixed(ctx context.Context, to string, segments []w
 			return segments, err
 		}
 		onUpload(nil, true)
-		out = append(out, wireSegment{"forward", map[string]string{"id": id}})
+		out = append(out, protocol.Segment{Type: "forward", Data: map[string]string{"id": id}})
 		index = end
 	}
 	return out, nil
 }
 
 // expandSendChain 在计划前展开资源引用，原地更新转发节点内的 Chain；查询失败时停止发送。
-func (i *instance) expandSendChain(ctx context.Context, to string, chain msg.Chain) (msg.Chain, error) {
+func (sender Sender) expandSendChain(ctx context.Context, to string, chain msg.Chain) (msg.Chain, error) {
 	out := make(msg.Chain, 0, len(chain))
 	for _, segment := range chain {
-		if extension, ok := segment.(msg.ExtensionSegment); ok && extension.AdapterID == AdapterID && extension.Name == "onebot11.forward_ref" && extension.Version == 1 {
+		if extension, ok := segment.(msg.ExtensionSegment); ok && extension.AdapterID == protocol.AdapterID && extension.Name == "onebot11.forward_ref" && extension.Version == 1 {
 			var ref struct {
 				ID string `json:"id"`
 			}
@@ -163,7 +165,7 @@ func (i *instance) expandSendChain(ctx context.Context, to string, chain msg.Cha
 			if ref.ID == "" {
 				return out, errcode.InvalidArgument.New("missing forward resource ID")
 			}
-			items, err := i.ReadNodes(ctx, to, msg.ForwardSegment{PlatformForwardID: ref.ID})
+			items, err := sender.ReadNodes(ctx, to, msg.ForwardSegment{PlatformForwardID: ref.ID})
 			if err != nil {
 				return out, err
 			}
@@ -176,7 +178,7 @@ func (i *instance) expandSendChain(ctx context.Context, to string, chain msg.Cha
 			}
 			for index, item := range forward.Items {
 				if len(item.Chain) > 0 {
-					content, err := i.expandSendChain(ctx, to, item.Chain)
+					content, err := sender.expandSendChain(ctx, to, item.Chain)
 					if err != nil {
 						return out, err
 					}
