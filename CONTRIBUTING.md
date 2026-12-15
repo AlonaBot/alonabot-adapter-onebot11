@@ -2,7 +2,7 @@
 
 [简体中文](CONTRIBUTING.zh-CN.md)
 
-Follow this repository's [coding standards](docs/coding-standards.md) (synced from Core) and the Core [contribution process](https://github.com/AlonaBot/AlonaBot/blob/main/CONTRIBUTING.md). Submit changes to this component here; larger changes need maintainer agreement on an Issue, and new dependencies need explicit approval.
+Follow this repository's [coding standards](docs/agent/standards/README.md) (synced from Core) and the Core [contribution process](https://github.com/AlonaBot/AlonaBot/blob/main/CONTRIBUTING.md). Submit changes to this component here; larger changes need maintainer agreement on an Issue, and new dependencies need explicit approval.
 
 Use Simplified Chinese for code comments, internal maintenance notes, and commit messages; keep logs, errors, identifiers, and CLI output in English. Provide public usage and developer guides in English and Simplified Chinese.
 
@@ -18,9 +18,9 @@ Commit messages, PR titles, and final squash messages follow the [Core contribut
 4. [PR metadata](.github/workflows/pr-metadata.yml) validates the title, body, and every commit added relative to the base. It reads the trusted base and treats PR content and head Git objects only as data. Maintainers verify that confirmations match the changes.
 5. Validate the final squash message with `go run github.com/AlonaBot/AlonaBot/scripts/commitcheck <message-file>`. Merging to `main` requires current-head checks, an up-to-date branch, and resolved discussions. Squash is the only merge method, and protection also applies to administrators.
 
-Commit hooks are optional; see [Development](docs/development.md#verify-a-change) to enable them. Dependabot continues daily SDK updates; its commits and PRs follow the same rules.
+Commit hooks are optional; see [Development](docs/agent/development/README.md#verify-a-change) to enable them. Dependabot continues daily SDK updates; its commits and PRs follow the same rules.
 
-[Documentation index](docs/README.md) · [Architecture and import boundaries (Chinese)](docs/agent/architecture.md)
+[Documentation index](docs/README.md) · [Architecture and import boundaries (Chinese)](docs/agent/architecture/README.md)
 
 ## Component differences
 
@@ -28,8 +28,8 @@ The SDK version is pinned in `go.mod`; Dependabot checks daily and opens `build(
 
 The public entry is `onebot11.go`; implementation lives in `internal/onebot11/`. Preserve public import paths and update the generator source before regenerating resources.
 
-See [development](docs/development.md) for the exact toolchain, generator, frontend, and component commands. CI always checks the commit range for whitespace, then selects Go, frontend, and component checks from changed paths.
+See [development](docs/agent/development/README.md) for the exact toolchain, generator, frontend, and component commands. CI always checks the commit range for whitespace, then selects Go, frontend, and component checks from changed paths.
 
-Coordinate cross-component behavior changes with the Core maintainers for the component lock and integration checks. [Packaging and releases](docs/releasing.md) describes the maintainer workflow.
+Coordinate cross-component behavior changes with the Core maintainers for the component lock and integration checks. [Packaging and releases](docs/agent/releasing.md) describes the maintainer workflow.
 
 Contributions use the [MIT License](LICENSE).

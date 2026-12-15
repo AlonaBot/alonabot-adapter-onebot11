@@ -7,7 +7,7 @@ fi
 root=$(CDPATH= cd -- "$(dirname -- "$0")/.." && pwd)
 CDPATH= cd -- "$1"
 if [ ! -f bot.json ] || [ ! -r bot.json ]; then
-  printf 'Missing or unreadable bot.json in %s. See docs/development.md for a configuration example.\n' "$(pwd)" >&2
+  printf 'Missing or unreadable bot.json in %s. See docs/agent/development/README.md for a configuration example.\n' "$(pwd)" >&2
   exit 1
 fi
 "$root/scripts/setup.sh"

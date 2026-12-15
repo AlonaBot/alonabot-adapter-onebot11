@@ -2,7 +2,7 @@
 
 [English](releasing.md)
 
-先按[开发指南](development.zh-CN.md)准备锁定 SDK 的 CLI。支持 linux/amd64、linux/arm64、windows/amd64、darwin/amd64、darwin/arm64 五目标。
+先按[开发指南](development/README.zh-CN.md)准备锁定 SDK 的 CLI。支持 linux/amd64、linux/arm64、windows/amd64、darwin/amd64、darwin/arm64 五目标。
 
 ```sh
 ./scripts/package.sh linux/amd64

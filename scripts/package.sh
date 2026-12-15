@@ -2,7 +2,7 @@
 set -eu
 CDPATH= cd -- "$(dirname -- "$0")/.."
 if ! command -v alonabot >/dev/null 2>&1; then
-  printf '%s\n' 'Build the CLI from the SDK version locked in go.mod and add alonabot to PATH. See docs/development.md.' >&2
+  printf '%s\n' 'Build the CLI from the SDK version locked in go.mod and add alonabot to PATH. See docs/agent/development/README.md.' >&2
   exit 1
 fi
 export GOWORK=off

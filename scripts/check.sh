@@ -10,7 +10,7 @@ for file in scripts/*.sh scripts/hooks/commit-msg; do
 done
 for tool in golangci-lint alonabot; do
   if ! command -v "$tool" >/dev/null 2>&1; then
-    printf '%s is required; see docs/development.md for the project toolchain.\n' "$tool" >&2
+    printf '%s is required; see docs/agent/development/README.md for the project toolchain.\n' "$tool" >&2
     exit 1
   fi
 done

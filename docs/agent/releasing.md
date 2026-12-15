@@ -2,7 +2,7 @@
 
 [简体中文](releasing.zh-CN.md)
 
-Prepare the locked SDK CLI following [development](development.md). The five supported targets are linux/amd64, linux/arm64, windows/amd64, darwin/amd64, and darwin/arm64.
+Prepare the locked SDK CLI following [development](development/README.md). The five supported targets are linux/amd64, linux/arm64, windows/amd64, darwin/amd64, and darwin/arm64.
 
 ```sh
 ./scripts/package.sh linux/amd64
