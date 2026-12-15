@@ -1,12 +1,12 @@
 # Configure a OneBot 11 account
 
-[Simplified Chinese](configuration.zh-CN.md) · [Guide index](README.md)
+[Simplified Chinese](../zh-CN/configuration.md) · [Guide index](../README.md)
 
 Use **forward** when the adapter can reach the OneBot implementation. Use **reverse** when the implementation should dial Core. The configuration applies to one account instance, not all OneBot accounts. Set values before starting it; if changing endpoints, tokens, or identity settings, restart that instance and verify receipt of a fresh message.
 
 ## Configure an instance
 
-See the [configuration reference](../reference/configuration.md) for fields, defaults, and when they apply.
+See the [configuration reference](../../reference/configuration.md) for fields, defaults, and when they apply.
 
 Under Core's `adapters.onebot11`, set `package: "alonabot-adapter-onebot11"` and configure accounts in `instances`.
 

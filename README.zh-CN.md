@@ -25,11 +25,11 @@
 alonabot install alonabot-adapter-onebot11
 ```
 
-按[快速开始](docs/guide/quickstart.zh-CN.md)启用 Universal WebSocket、添加账号并验证首次连接。组件 ID：`alonabot-adapter-onebot11`；平台标识：`onebot11`。
+按[快速开始](docs/guide/zh-CN/quickstart.md)启用 Universal WebSocket、添加账号并验证首次连接。组件 ID：`alonabot-adapter-onebot11`；平台标识：`onebot11`。
 
 ## 配置
 
-正向与反向 WebSocket 的设置见[实例配置](docs/guide/configuration.zh-CN.md)，字段及默认值见[配置参考](docs/reference/configuration.zh-CN.md)。
+正向与反向 WebSocket 的设置见[实例配置](docs/guide/zh-CN/configuration.md)，字段及默认值见[配置参考](docs/reference/configuration.zh-CN.md)。
 
 ## 平台能力
 
@@ -37,7 +37,7 @@ alonabot install alonabot-adapter-onebot11
 - 支持私聊与群聊的媒体、引用回复和嵌套转发。上传媒体可通过 Core 临时 URL 或共享目录交付。
 - 支持发送前预检、部分成功回执，并向插件提供类型化的事件与动作 API。
 
-依赖实现端的功能和暂不支持的操作见[平台能力](docs/guide/usage.zh-CN.md)。
+依赖实现端的功能和暂不支持的操作见[平台能力](docs/guide/zh-CN/usage.md)。
 
 ## 文档
 

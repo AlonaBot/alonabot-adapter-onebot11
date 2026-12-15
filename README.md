@@ -25,11 +25,11 @@ Requires AlonaBot Core v0.6.0 or later and a running OneBot 11 implementation. I
 alonabot install alonabot-adapter-onebot11
 ```
 
-Follow the [quickstart](docs/guide/quickstart.md) to enable Universal WebSocket, add the account, and verify the first connection. Component ID: `alonabot-adapter-onebot11`; platform ID: `onebot11`.
+Follow the [quickstart](docs/guide/en/quickstart.md) to enable Universal WebSocket, add the account, and verify the first connection. Component ID: `alonabot-adapter-onebot11`; platform ID: `onebot11`.
 
 ## Configuration
 
-See the [instance configuration guide](docs/guide/configuration.md) for forward and reverse WebSocket settings, or the [configuration reference](docs/reference/configuration.md) for fields and defaults.
+See the [instance configuration guide](docs/guide/en/configuration.md) for forward and reverse WebSocket settings, or the [configuration reference](docs/reference/configuration.md) for fields and defaults.
 
 ## Platform capabilities
 
@@ -37,7 +37,7 @@ See the [instance configuration guide](docs/guide/configuration.md) for forward 
 - Private and group messaging, including media, quoted replies, and nested forwards. Uploaded media can use temporary Core URLs or a shared directory.
 - Message preflight and partial send receipts, plus typed event and action APIs for plugins.
 
-See the [platform capabilities](docs/guide/usage.md) for implementation-dependent features and unsupported operations.
+See the [platform capabilities](docs/guide/en/usage.md) for implementation-dependent features and unsupported operations.
 
 ## Documentation
 

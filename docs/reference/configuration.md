@@ -2,7 +2,7 @@
 
 [简体中文](configuration.zh-CN.md)
 
-These fields configure a single instance. The [configuration schema](../../adapter_config_schema.json) declares field types, display conditions, and the default mode. [Startup validation](../../internal/onebot11/config.go) enforces the mode-specific requirements. See the [instance configuration guide](../guide/configuration.md) for setup examples.
+These fields configure a single instance. The [configuration schema](../../adapter_config_schema.json) declares field types, display conditions, and the default mode. [Startup validation](../../internal/onebot11/config.go) enforces the mode-specific requirements. See the [instance configuration guide](../guide/en/configuration.md) for setup examples.
 
 | Field | JSON type | Mode / required | Default, empty values, and limits |
 | --- | --- | --- | --- |

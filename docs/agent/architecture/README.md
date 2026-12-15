@@ -1,6 +1,6 @@
 # OneBot 11 适配器架构
 
-本文描述适配器的当前实现。改动前先在[维护入口](../README.md#按任务定位)查找源码和验证方式。使用与命令分别见[使用指南](../../guide/usage.zh-CN.md)和[开发指南](../development/README.zh-CN.md)。
+本文描述适配器的当前实现。改动前先在[维护入口](../README.md#按任务定位)查找源码和验证方式。使用与命令分别见[使用指南](../../guide/zh-CN/usage.md)和[开发指南](../development/README.zh-CN.md)。
 
 ## 模块、状态与 SDK 边界
 
