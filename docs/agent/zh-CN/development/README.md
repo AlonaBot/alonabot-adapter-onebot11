@@ -91,7 +91,7 @@ alonabot test .
 
 ## 维护平台声明
 
-平台能力、格式策略、组合规则和扩展说明与示例位于 `internal/declarations/`。直接编辑对应的多行 JSON；`formats.go` 向泛型 Registry 登记媒体来源与引用策略，SDK 根据实例的标准 Sender 方法推导格式支持，复用标准 Schema 与例子。`declarations.go` 保留扩展类型绑定，事件注册和字段投影位于 `inbound/extension_fields.go`，投影规则来自 `event/event.go` 的 `json` 和 `onebot` 标签；每个动作定义在 `internal/actions` 的同名子目录中，由 `internal/actions/register.go` 集中注册。预检在 `outbound/check.go`，转发装配在 `outbound/forward_send.go`；修改说明时核对这些行为所有者。
+平台能力、格式策略、组合规则和扩展说明与示例位于 `internal/declarations/`。直接编辑对应的多行 JSON；`formats.go` 向泛型 Registry 登记媒体来源与引用策略，SDK 根据实例的标准 Sender 方法推导格式支持，复用标准 Schema 与例子。`declarations.go` 保留扩展类型绑定，事件注册和字段投影位于 `inbound/extension_fields.go`，投影规则来自 `event/event.go` 的 `json` 和 `onebot` 标签；每个动作独立成包，由 `internal/actions/register.go` 集中注册。例如，SDK 动作 `onebot11.add_reaction` 定义在 `internal/actions/reaction/reaction.go`。预检在 `outbound/check.go`，转发装配在 `outbound/forward_send.go`；修改说明时核对这些行为所有者。
 
 每次调用 `Registry()` 都重新解析资源并创建独立注册表；`adapter.Bind` 的 `Freeze()` 为 Session 冻结描述和分发。Adapter 在 `RegisterHTTP(web.Registrar)` 中通过 `routes.HTTP(method, path).Auth(web.AuthPlatformToken).Handle(handler)` 登记反向 WebSocket 路由。固定资源解析失败会 panic，错误含资源路径并用 `%w` 保留原始原因。JSON 中的例子保留结构，`Raw.data` 等协议字符串保持其原始载荷含义。
 
