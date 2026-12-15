@@ -46,17 +46,7 @@ Then add a **OneBot11** account, choose a connection mode, and enter the setting
 
 ## Configuration
 
-Configure these fields for each account instance. The table follows the [configuration schema](adapter_config_schema.json), which declares a default only for `mode`. The descriptions explain what happens when other fields are left empty.
-
-| Field | Description | Default |
-| --- | --- | --- |
-| `mode` | `forward`: the adapter connects to the implementation; `reverse`: the implementation connects to Core | `forward` |
-| `ws_url` | Required in forward mode: the implementation's `ws://` or `wss://` Universal WebSocket endpoint | Unset |
-| `access_token` | Connection token matching the implementation; required in reverse mode, optional in forward mode; stored as a secret | Unset |
-| `self_id` | Required in reverse mode: the bot account ID as a decimal string | Unset |
-| `media_url_base` | Core media endpoint reachable by the implementation; uses Core's configuration when empty | Unset |
-| `media_dir.local` | Shared directory path visible to the adapter; required when using a shared directory, which must already exist | Unset |
-| `media_dir.remote` | Path to the same shared directory as seen by the implementation; uses `media_dir.local` when empty | Unset |
+For every account field, see the [configuration reference](docs/reference/configuration.md) or the [configuration schema](adapter_config_schema.json).
 
 **Forward connection**: enter the implementation's endpoint and token in the account instance, for example:
 
@@ -80,7 +70,7 @@ Configure these fields for each account instance. The table follows the [configu
 
 Set the implementation's reverse WebSocket endpoint to `<Core base_url>/plugins/alonabot-adapter-onebot11/ws/<instance_id>`, using the actual instance ID. Include `Authorization: Bearer <access_token>`, `X-Self-ID: <self_id>`, and `X-Client-Role: Universal`. The token can also be passed as the `access_token` query parameter.
 
-When `media_dir` is omitted, uploaded media is delivered through temporary Core URLs. For remote or container deployments, ensure the implementation can reach `media_url_base`. When using a shared directory, `local` and `remote` must map to the same directory, with read/write access for both processes. See the [usage and configuration guide](docs/usage.md) for more examples.
+When `media_dir` is omitted, uploaded media is delivered through temporary Core URLs. For remote or container deployments, ensure the implementation can reach `media_url_base`. When using a shared directory, `local` and `remote` must map to the same directory, with read/write access for both processes. See the [usage and configuration guide](docs/guide/usage.md) for more examples.
 
 ## Platform capabilities
 
@@ -99,15 +89,15 @@ Availability depends on the OneBot 11 implementation and account permissions. Se
 | Platform command menus | Not yet supported |
 | Events and actions | Member joins and departures, notices, and requests; platform actions for group management, friend and group approvals, message queries, and file URL queries |
 
-File uploads, extended message segments, and nested forwards vary by implementation. See [known platform issues](docs/usage.md#known-platform-issue).
+File uploads, extended message segments, and nested forwards vary by implementation. See [known platform issues](docs/guide/usage.md#known-platform-issue).
 
 ## Development
 
-[Documentation index](docs/README.md) · [First check from a clean checkout](docs/development.md#first-check-from-a-clean-checkout)
+[Documentation index](docs/README.md) · [First check from a clean checkout](docs/agent/development/README.md#first-check-from-a-clean-checkout)
 
-- [Run OneBot 11 directly with `bot.json`](docs/development.md#run-the-adapter-directly)
-- [Development and checks](docs/development.md) · [Contribution guide](CONTRIBUTING.md)
-- [Packaging and releases](docs/releasing.md)
+- [Run OneBot 11 directly with `bot.json`](docs/agent/development/README.md#run-the-adapter-directly)
+- [Development and checks](docs/agent/development/README.md) · [Contribution guide](CONTRIBUTING.md)
+- [Packaging and releases](docs/agent/releasing.md)
 - [AlonaBot documentation](https://alonabot.github.io/) · [Core repository](https://github.com/AlonaBot/AlonaBot) · [Core documentation index](https://github.com/AlonaBot/AlonaBot/blob/main/docs/README.md)
 
 License: [MIT](LICENSE). The [OneBot logo](https://github.com/botuniverse/onebot/blob/d533f0fca3bd14781d4461776dba8d907d9de253/specs/assets/images/logo.png) is by OneBot Community and is used unchanged under the MIT License; its copyright notice is included in [LICENSE](LICENSE).

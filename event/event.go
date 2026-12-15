@@ -2,6 +2,7 @@
 //
 // [Poke]、[GroupBan] 等订阅入口将平台通知交给 SDK Handler；载荷保留 OneBot 字段名，
 // 账号、会话与操作者由 Adapter 填入标准事件。
+// onebot:"account" 标记从平台上报的数字转换为字符串的账号字段。
 package event
 
 import (
@@ -13,7 +14,7 @@ type Empty struct{}
 
 // Target 保存被戳或运气王的号码。
 type Target struct {
-	TargetID string `json:"target_id"`
+	TargetID string `json:"target_id" onebot:"account"`
 }
 
 // HonorPayload 保存荣誉类别。
@@ -24,13 +25,13 @@ type HonorPayload struct {
 // AdminPayload 保存管理员变动。
 type AdminPayload struct {
 	SubType string `json:"sub_type"`
-	UserID  string `json:"user_id"`
+	UserID  string `json:"user_id" onebot:"account"`
 }
 
 // BanPayload 保存禁言变动。
 type BanPayload struct {
 	SubType  string `json:"sub_type"`
-	UserID   string `json:"user_id"`
+	UserID   string `json:"user_id" onebot:"account"`
 	Duration int64  `json:"duration"` // 单位秒；0 表示解除禁言。
 }
 

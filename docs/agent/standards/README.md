@@ -1,8 +1,8 @@
 # AlonaBot coding standards
 
-[简体中文](coding-standards.zh-CN.md)
+[简体中文](README.zh-CN.md)
 
-Follow the parts of the [Core engineering standards](https://github.com/AlonaBot/AlonaBot/blob/main/docs/agent/standards/README.md) that apply to the adapter, not Core implementation rules. See [contributing](../CONTRIBUTING.md) for workflow and [development](development.md) for commands.
+Follow the parts of the [Core engineering standards](https://github.com/AlonaBot/AlonaBot/blob/main/docs/agent/standards/README.md) that apply to the adapter, not Core implementation rules. See [contributing](../../../CONTRIBUTING.md) for workflow and [development](../development/README.md) for commands.
 
 ## Style baseline
 
@@ -51,4 +51,4 @@ Follow the [package documentation and comments rules](https://github.com/AlonaBo
 - The public entry is `onebot11.go` and the implementation lives in `internal/onebot11/`; keep public import paths. `client/`, `segment/`, `event/` and `perm/` are the public API; `onebottest/` is the mock OneBot endpoint.
 - Maintain platform capabilities, format policies, combination rules, and extension descriptions/examples in multiline `internal/onebot11/declarations/*.json`, loaded with `go:embed` and `encoding/json`. Reuse SDK `StandardFormats` for standard schemas and examples; keep payload type bindings, registration order, dynamic values, and behavioral validation in Go. Each `Registry()` call creates an independent registry; `Freeze()` on an `adapter.Bind` binding freezes the Session's description and dispatch. Corrupt fixed resources fail explicitly with the resource path and original error. Store examples as JSON objects while preserving protocol-required string payloads such as `Raw.data`.
 - Edit generator sources and rerun `go generate ./...`; never edit generated output by hand.
-- Commands are defined in [development](development.md).
+- Commands are defined in [development](../development/README.md).

@@ -2,9 +2,11 @@
 
 [English](usage.md)
 
-使用 Core v0.6.0 或更高版本，协议主版本为 2。安装入口见 [README](../README.zh-CN.md)，SDK 与打包器固定到 `go.mod`。
+使用 Core v0.6.0 或更高版本，协议主版本为 2。安装入口见 [README](../../README.zh-CN.md)，SDK 与打包器固定到 `go.mod`。
 
 ## 配置实例
+
+字段、默认值与适用条件见[配置字段参考](../reference/configuration.zh-CN.md)。
 
 在 Core 的 `adapters.onebot11` 下指定 `package: "alonabot-adapter-onebot11"`，在 `instances` 中配置各实例：
 
@@ -176,4 +178,4 @@ SnowLuma v2.4.2 的实测记录显示，接收端可能将部分嵌套资源返�
 
 协议字段依据 [OneBot 11 消息段](https://github.com/botuniverse/onebot-11/blob/master/message/segment.md)和[公开 API](https://github.com/botuniverse/onebot-11/blob/master/api/public.md)，上传文件、poke 和 markdown 的具体支持取决于实现端响应。
 
-[开发与验证](development.zh-CN.md) · [打包与发布](releasing.zh-CN.md)
+[开发与验证](../agent/development/README.zh-CN.md) · [打包与发布](../agent/releasing.zh-CN.md)

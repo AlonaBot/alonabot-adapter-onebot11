@@ -2,9 +2,11 @@
 
 [简体中文](usage.zh-CN.md)
 
-Use Core v0.6.0 or later with protocol major version 2. See [README](../README.md) for installation. `go.mod` pins the SDK and packager.
+Use Core v0.6.0 or later with protocol major version 2. See [README](../../README.md) for installation. `go.mod` pins the SDK and packager.
 
 ## Configure an instance
+
+See the [configuration reference](../reference/configuration.md) for fields, defaults, and when they apply.
 
 Under Core's `adapters.onebot11`, set `package: "alonabot-adapter-onebot11"` and configure accounts in `instances`. Forward mode:
 
@@ -190,4 +192,4 @@ In recorded SnowLuma v2.4.2 tests, some nested resources arrived as XML with `m_
 
 Protocol fields follow [OneBot 11 segments](https://github.com/botuniverse/onebot-11/blob/master/message/segment.md) and [public APIs](https://github.com/botuniverse/onebot-11/blob/master/api/public.md). File uploads, poke, and markdown support depend on the implementation's response.
 
-[Development and verification](development.md) · [Packaging and releases](releasing.md)
+[Development and verification](../agent/development/README.md) · [Packaging and releases](../agent/releasing.md)

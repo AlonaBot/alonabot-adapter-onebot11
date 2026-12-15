@@ -1,16 +1,17 @@
-package onebot11
+package inbound
 
 import (
 	"context"
 	"log/slog"
 	"strconv"
 
+	"github.com/AlonaBot/AlonaBot/sdk/adapter"
 	msg "github.com/AlonaBot/AlonaBot/sdk/message"
 )
 
 // enrichMentions 补充可选展示名；查询失败时保留提及和整条消息。
-func (i *instance) enrichMentions(ctx context.Context, post onebotPost, chain msg.Chain) {
-	names := map[string]string{i.account.ID: i.Account().DisplayName}
+func (n *Normalizer) enrichMentions(ctx context.Context, account adapter.Account, post onebotPost, chain msg.Chain) {
+	names := map[string]string{account.ID: account.DisplayName}
 	if post.UserID != nil {
 		name := post.Sender.Card
 		if name == "" {
@@ -20,7 +21,7 @@ func (i *instance) enrichMentions(ctx context.Context, post onebotPost, chain ms
 			names[strconv.FormatInt(*post.UserID, 10)] = name
 		}
 	}
-	for n, segment := range chain {
+	for index, segment := range chain {
 		mention, ok := segment.(msg.MentionSegment)
 		if !ok || mention.Display != "" {
 			continue
@@ -37,20 +38,20 @@ func (i *instance) enrichMentions(ctx context.Context, post onebotPost, chain ms
 				action = "get_group_member_info"
 				params["group_id"] = *post.GroupID
 			}
-			if err := i.call(ctx, action, params, &user); err != nil {
-				slog.Warn("onebot mention display lookup failed", "adapter_instance_id", i.id, "user_id", mention.ExternalUserID, "error", i.config.safeError(err))
+			if err := n.Call(ctx, action, params, &user); err != nil {
+				slog.Warn("onebot mention display lookup failed", "adapter_instance_id", n.InstanceID, "user_id", mention.ExternalUserID, "error", n.SafeError(err))
 			} else {
 				name = user.Card
 				if name == "" {
 					name = user.Nickname
 				}
 				if name == "" {
-					slog.Warn("onebot mention display lookup returned no name", "adapter_instance_id", i.id, "user_id", mention.ExternalUserID)
+					slog.Warn("onebot mention display lookup returned no name", "adapter_instance_id", n.InstanceID, "user_id", mention.ExternalUserID)
 				}
 			}
 			names[mention.ExternalUserID] = name
 		}
 		mention.Display = name
-		chain[n] = mention
+		chain[index] = mention
 	}
 }

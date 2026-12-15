@@ -8,7 +8,7 @@
 ### 变更
 
 - **需要 Core v0.6.0**：本版本使用组件协议 2.0，须与 Core 一起升级。 ([#29](https://github.com/AlonaBot/alonabot-adapter-onebot11/pull/29))
-- 会话以实例名开头，例如 `qq1:group:9`，消息句柄为 `qq1:group:9/42`。Core 升级时迁移自身保存的会话记录；插件或脚本中保存的旧会话和句柄请按[会话与消息句柄](../../docs/usage.zh-CN.md#会话与消息句柄)转换。 ([#29](https://github.com/AlonaBot/alonabot-adapter-onebot11/pull/29))
+- 会话以实例名开头，例如 `qq1:group:9`，消息句柄为 `qq1:group:9/42`。Core 升级时迁移自身保存的会话记录；插件或脚本中保存的旧会话和句柄请按[会话与消息句柄](../../docs/guide/usage.zh-CN.md#会话与消息句柄)转换。 ([#29](https://github.com/AlonaBot/alonabot-adapter-onebot11/pull/29))
 - 删除 `event` 包中与事件同值的 `*Definition` 变量，例如 `event.PokeDefinition` 改用 `event.Poke`。 ([#29](https://github.com/AlonaBot/alonabot-adapter-onebot11/pull/29))
 - 插件读取引用改用 `c.GetSegments[message.ReferenceSegment]()`，读取转发改用 `c.GetSegments[message.ForwardSegment]()`；普通文本使用 `message.Text`，原有文本实体限制继续生效。 ([#29](https://github.com/AlonaBot/alonabot-adapter-onebot11/pull/29))
 
