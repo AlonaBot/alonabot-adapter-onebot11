@@ -79,6 +79,7 @@ Availability depends on the OneBot 11 implementation and account permissions. Se
 | Capability | Support |
 | --- | --- |
 | Conversation types | Private and group chats; channels and threads are not yet supported |
+| [History](docs/guide/usage.md#pull-group-history) | Group chats require `get_group_msg_history`; private chats are unsupported |
 | Incoming and outgoing messages | Plain text, images, videos, voice recordings, files, mentions, OneBot faces, and group-wide mentions |
 | Media | HTTPS URLs, Core media references, incoming media reuse, and inline Base64; uploaded media uses temporary URLs or a shared directory |
 | Quoted replies | One reference from the same conversation and instance, attached to the first ordinary message (including video or voice); replies on an initial file or forward operation, and replies inside forward nodes, are not yet supported |

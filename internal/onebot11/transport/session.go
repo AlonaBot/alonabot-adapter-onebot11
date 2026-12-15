@@ -101,6 +101,9 @@ func (s *Session) decodeResult(action string, received apiResult, result any) er
 	}
 	if (received.response.Status != "ok" && received.response.Status != "async") || (*received.response.Retcode != 0 && received.response.Status != "async") {
 		message := fmt.Sprintf("onebot API %s returned status %q retcode %d", action, received.response.Status, *received.response.Retcode) + " " + received.response.Message + " " + received.response.Wording
+		if protocol.IsHistoryUnsupported(action, *received.response.Retcode, received.response.Message, received.response.Wording) {
+			return errcode.Unsupported.New(s.redact(message))
+		}
 		if result != nil {
 			if err := json.Unmarshal(received.response.Data, result); err != nil {
 				return errors.Join(&sdk.Error{Code: errcode.FailedPrecondition, Message: s.redact(message)}, fmt.Errorf("decode failed API data: %w", s.safeError(err)))
