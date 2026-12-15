@@ -5,7 +5,7 @@ import (
 
 	"github.com/AlonaBot/AlonaBot/sdk/errcode"
 	msg "github.com/AlonaBot/AlonaBot/sdk/message"
-	"github.com/AlonaBot/alonabot-adapter-onebot11/internal/onebot11/outbound"
+	"github.com/AlonaBot/alonabot-adapter-onebot11/internal/outbound"
 )
 
 // sender 将实例持有的连接和平台能力绑定到出站流程。

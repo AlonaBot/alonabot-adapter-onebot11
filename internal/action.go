@@ -9,7 +9,7 @@ import (
 	"github.com/AlonaBot/AlonaBot/sdk/adapter"
 	"github.com/AlonaBot/AlonaBot/sdk/errcode"
 	"github.com/AlonaBot/alonabot-adapter-onebot11/client"
-	"github.com/AlonaBot/alonabot-adapter-onebot11/internal/onebot11/protocol"
+	"github.com/AlonaBot/alonabot-adapter-onebot11/internal/protocol"
 )
 
 // actionBindings 将公开参数与作用域绑定到原始平台动作。

@@ -5,7 +5,7 @@ import (
 
 	"github.com/AlonaBot/AlonaBot/sdk/errcode"
 	msg "github.com/AlonaBot/AlonaBot/sdk/message"
-	"github.com/AlonaBot/alonabot-adapter-onebot11/internal/onebot11/outbound"
+	"github.com/AlonaBot/alonabot-adapter-onebot11/internal/outbound"
 )
 
 // CheckMessage 通过纯发送计划预检格式和组合；资源引用内容待平台查询，返回 unknown。

@@ -8,7 +8,7 @@ import (
 
 	"github.com/AlonaBot/AlonaBot/sdk/errcode"
 	msg "github.com/AlonaBot/AlonaBot/sdk/message"
-	"github.com/AlonaBot/alonabot-adapter-onebot11/internal/onebot11/protocol"
+	"github.com/AlonaBot/alonabot-adapter-onebot11/internal/protocol"
 )
 
 // forwardNodes 保留节点来源与时间，所有临时文件归最终父操作统一清理。

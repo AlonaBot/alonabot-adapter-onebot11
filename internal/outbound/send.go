@@ -11,7 +11,7 @@ import (
 	"github.com/AlonaBot/AlonaBot/sdk/adapter"
 	"github.com/AlonaBot/AlonaBot/sdk/errcode"
 	msg "github.com/AlonaBot/AlonaBot/sdk/message"
-	"github.com/AlonaBot/alonabot-adapter-onebot11/internal/onebot11/protocol"
+	"github.com/AlonaBot/alonabot-adapter-onebot11/internal/protocol"
 )
 
 // Sender 执行单个适配器实例的出站操作，不持有连接或可变实例状态。

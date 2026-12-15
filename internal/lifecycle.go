@@ -9,7 +9,7 @@ import (
 	"github.com/AlonaBot/AlonaBot/sdk"
 	"github.com/AlonaBot/AlonaBot/sdk/adapter"
 	"github.com/AlonaBot/AlonaBot/sdk/errcode"
-	"github.com/AlonaBot/alonabot-adapter-onebot11/internal/onebot11/transport"
+	"github.com/AlonaBot/alonabot-adapter-onebot11/internal/transport"
 	"github.com/coder/websocket"
 )
 

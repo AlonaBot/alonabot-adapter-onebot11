@@ -7,7 +7,7 @@ import (
 
 	"github.com/AlonaBot/AlonaBot/sdk"
 	"github.com/AlonaBot/AlonaBot/sdk/errcode"
-	"github.com/AlonaBot/alonabot-adapter-onebot11/internal/onebot11/inbound"
+	"github.com/AlonaBot/alonabot-adapter-onebot11/internal/inbound"
 )
 
 // receivedEvent 保留待交付的上报和负责身份复核的来源连接。

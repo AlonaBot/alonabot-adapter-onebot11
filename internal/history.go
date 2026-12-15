@@ -6,7 +6,7 @@ import (
 	"github.com/AlonaBot/AlonaBot/sdk/adapter"
 	"github.com/AlonaBot/AlonaBot/sdk/history"
 	msg "github.com/AlonaBot/AlonaBot/sdk/message"
-	"github.com/AlonaBot/alonabot-adapter-onebot11/internal/onebot11/inbound"
+	"github.com/AlonaBot/alonabot-adapter-onebot11/internal/inbound"
 )
 
 var _ adapter.HistoryReader = (*instance)(nil)

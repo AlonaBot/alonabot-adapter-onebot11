@@ -4,7 +4,7 @@ import (
 	"encoding/json"
 
 	"github.com/AlonaBot/AlonaBot/sdk/message"
-	"github.com/AlonaBot/alonabot-adapter-onebot11/internal/onebot11/protocol"
+	"github.com/AlonaBot/alonabot-adapter-onebot11/internal/protocol"
 )
 
 // extensionEvent 原地写入扩展事件的类型、载荷和可用操作者。

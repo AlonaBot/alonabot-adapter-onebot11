@@ -26,9 +26,9 @@ Commit hooks are optional; see [Development](docs/agent/en/development/README.md
 
 The SDK version is pinned in `go.mod`; Dependabot checks daily and opens `build(deps): 升级 AlonaBot SDK` PRs to upgrade it.
 
-The public entry is `onebot11.go`; implementation lives in `internal/onebot11/`. Preserve public import paths and update the generator source before regenerating resources.
+The public entry is `onebot11.go`; implementation lives in `internal/`. Preserve public import paths and edit the configuration schema directly; validation does not generate or rewrite it.
 
-See [development](docs/agent/en/development/README.md) for the exact toolchain, generator, frontend, and component commands. CI always checks the commit range for whitespace, then selects Go, frontend, and component checks from changed paths.
+See [development](docs/agent/en/development/README.md) for the exact toolchain, frontend, and component commands. CI always checks the commit range for whitespace, then selects Go, frontend, and component checks from changed paths.
 
 Coordinate cross-component behavior changes with the Core maintainers for the component lock and integration checks. [Packaging and releases](docs/agent/en/releasing.md) describes the maintainer workflow.
 

@@ -10,7 +10,7 @@ import (
 	"strings"
 
 	"github.com/AlonaBot/AlonaBot/sdk/errcode"
-	"github.com/AlonaBot/alonabot-adapter-onebot11/internal/onebot11/protocol"
+	"github.com/AlonaBot/alonabot-adapter-onebot11/internal/protocol"
 )
 
 // queryContent 仅为查询响应解析 CQ 字符串；实时上报仍要求数组。

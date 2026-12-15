@@ -9,7 +9,7 @@ import (
 	"time"
 
 	msg "github.com/AlonaBot/AlonaBot/sdk/message"
-	"github.com/AlonaBot/alonabot-adapter-onebot11/internal/onebot11/protocol"
+	"github.com/AlonaBot/alonabot-adapter-onebot11/internal/protocol"
 )
 
 // Reader 通过指定实例的 OneBot API 读取转发资源和消息引用。

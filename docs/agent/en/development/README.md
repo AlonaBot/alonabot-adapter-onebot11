@@ -70,10 +70,9 @@ When supplying a reverse WebSocket account in Go with `adapter.NewBot(onebot11.N
 
 With pre-commit and golangci-lint available, run `./scripts/setup.sh --hooks` to opt in to pre-commit and commit-message checks. An existing custom `core.hooksPath` or unrelated hook is reported and not overwritten. See the [pre-commit configuration](../../../../.pre-commit-config.yaml) for the staged checks. If a hook modifies staged Go files, review and restage the changes. Run `./scripts/check.sh` for the full local checks.
 
-Select checks by the affected behavior. CI runs the following Go checks for Go, dependency, `internal/onebot11/declarations/*.json`, `client/i18n/*.json`, and CI gate changes; component resources and checking workflows also trigger both CLI gates. Run `alonabot check .` to check the component, then `alonabot test .` to verify offline Session registration without a live OneBot platform. CI reuses the same CLI built from the SDK locked in `go.mod`.
+Select checks by the affected behavior. CI runs the following Go checks for Go, dependency, `internal/declarations/*.json`, `client/i18n/*.json`, and CI gate changes; component resources and checking workflows also trigger both CLI gates. Run `alonabot check .` to check the component, then `alonabot test .` to verify offline Session registration without a live OneBot platform. CI reuses the same CLI built from the SDK locked in `go.mod`.
 
 ```fish
-go generate ./...
 gofmt -l (git ls-files '*.go')
 go vet ./...
 golangci-lint run
@@ -86,13 +85,13 @@ alonabot check .
 alonabot test .
 ```
 
-The schema generator is `internal/schema/main.go`, invoked by `go generate ./...`; compare the result with `adapter_config_schema.json` and keep generation deterministic.
+Edit `adapter_config_schema.json` directly; `alonabot check .` validates it with the pinned SDK.
 
 For documentation and GitHub metadata, check the changed links, YAML and scripts, plus `git diff --check`. In CI, Repository compares the event base SHA with HEAD; docs-only changes skip Go checks. Record actual commands, platform, failures, and unrun checks in the PR.
 
 ## Maintain platform declarations
 
-Platform capabilities, format policies, combination rules, and extension descriptions/examples live in `internal/onebot11/declarations/`. Edit the corresponding multiline JSON directly. `formats.go` registers media sources and quote policies with the generic Registry. The SDK derives format support from the instance's standard Sender methods and reuses standard schemas/examples. `declarations.go` keeps extension type bindings. Event registration and field projection live in `inbound/extension_fields.go`, which derives its rules from the `json` and `onebot` tags in `event/event.go`; action registration stays in `action.go`. Preflight lives in `outbound/check.go`, and forward assembly in `outbound/forward_send.go`; check those behavior owners when changing descriptions.
+Platform capabilities, format policies, combination rules, and extension descriptions/examples live in `internal/declarations/`. Edit the corresponding multiline JSON directly. `formats.go` registers media sources and quote policies with the generic Registry. The SDK derives format support from the instance's standard Sender methods and reuses standard schemas/examples. `declarations.go` keeps extension type bindings. Event registration and field projection live in `inbound/extension_fields.go`, which derives its rules from the `json` and `onebot` tags in `event/event.go`; action registration stays in `action.go`. Preflight lives in `outbound/check.go`, and forward assembly in `outbound/forward_send.go`; check those behavior owners when changing descriptions.
 
 Each `Registry()` call parses resources again and creates an independent registry. `Freeze()` on an `adapter.Bind` binding freezes the description and dispatch for a Session. In `RegisterHTTP(web.Registrar)`, the Adapter registers the reverse WebSocket route with `routes.HTTP(method, path).Auth(web.AuthPlatformToken).Handle(handler)`. A fixed-resource parse failure panics with the resource path and wraps the original error with `%w`. Keep examples structured in JSON while preserving the payload meaning of protocol strings such as `Raw.data`.
 
@@ -103,7 +102,7 @@ Before migrating declarations, capture the complete Descriptor or a real Session
 ## Source map
 
 - `onebot11.go`: public construction entry
-- `internal/onebot11/`: adapter orchestration; start at `inbound.go` for incoming reports, `send.go` for sending, `connection.go` for connection dispatch, and `config.go` for configuration parsing. For forwarded nodes, start at the parent package’s SDK `ReadNodes` entry and follow it into `nodes/`. See [architecture and receipt semantics](../../zh-CN/architecture/README.md) for the five internal modules and their dependency rules.
+- `internal/`: adapter orchestration; start at `inbound.go` for incoming reports, `send.go` for sending, `connection.go` for connection dispatch, and `config.go` for configuration parsing. For forwarded nodes, start at the parent package’s SDK `ReadNodes` entry and follow it into `nodes/`. See [architecture and receipt semantics](../../zh-CN/architecture/README.md) for the five internal modules and their dependency rules.
 - `plugin.yaml`: component identity and packaging
 - `client/`, `segment/`, `event/`, `perm/`, `onebottest/`, `integration/`: public APIs and simulator-based verification
 

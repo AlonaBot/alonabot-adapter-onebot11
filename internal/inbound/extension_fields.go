@@ -9,7 +9,7 @@ import (
 	"github.com/AlonaBot/AlonaBot/sdk/adapter"
 	eventapi "github.com/AlonaBot/AlonaBot/sdk/event"
 	"github.com/AlonaBot/alonabot-adapter-onebot11/event"
-	"github.com/AlonaBot/alonabot-adapter-onebot11/internal/onebot11/protocol"
+	"github.com/AlonaBot/alonabot-adapter-onebot11/internal/protocol"
 )
 
 // extensionDefinitions 同时为注册和载荷投影提供公开事件定义。

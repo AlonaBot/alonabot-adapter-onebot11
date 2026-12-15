@@ -70,10 +70,9 @@ go run ./cmd/alonabot-adapter-onebot11
 
 已经准备好 pre-commit 和 golangci-lint 后，运行 `./scripts/setup.sh --hooks` 自愿启用提交前与提交消息检查。已有自定义 `core.hooksPath` 或非本项目钩子时，脚本会提示且不覆盖。提交前检查以 [pre-commit 配置](../../../../.pre-commit-config.yaml) 为准；若钩子修改暂存 Go 文件，检查差异后重新暂存。完整本地验证使用 `./scripts/check.sh`。
 
-按影响选择检查。Go、依赖、`internal/onebot11/declarations/*.json`、`client/i18n/*.json` 和 CI 门禁变更触发以下 Go 检查；组件资源和检查工作流变更也触发两步 CLI 检查：先运行 `alonabot check .` 检查组件，再运行 `alonabot test .` 验证离线 Session 注册，无需连接真实 OneBot 平台。CI 复用按 `go.mod` 锁定的 SDK 构建的同一 CLI。
+按影响选择检查。Go、依赖、`internal/declarations/*.json`、`client/i18n/*.json` 和 CI 门禁变更触发以下 Go 检查；组件资源和检查工作流变更也触发两步 CLI 检查：先运行 `alonabot check .` 检查组件，再运行 `alonabot test .` 验证离线 Session 注册，无需连接真实 OneBot 平台。CI 复用按 `go.mod` 锁定的 SDK 构建的同一 CLI。
 
 ```fish
-go generate ./...
 gofmt -l (git ls-files '*.go')
 go vet ./...
 golangci-lint run
@@ -86,13 +85,13 @@ alonabot check .
 alonabot test .
 ```
 
-Schema 生成入口为 `internal/schema/main.go`，通过 `go generate ./...` 调用；核对 `adapter_config_schema.json`，保持生成结果一致。
+直接维护 `adapter_config_schema.json`，用锁定 SDK 的 `alonabot check .` 校验。
 
 文档和 GitHub 元数据检查改动链接、YAML、脚本及 `git diff --check`。CI 的 Repository 比较事件 base SHA 与 HEAD；纯文档改动跳过 Go 检查。PR 记录实际命令、平台、失败与未运行项。
 
 ## 维护平台声明
 
-平台能力、格式策略、组合规则和扩展说明与示例位于 `internal/onebot11/declarations/`。直接编辑对应的多行 JSON；`formats.go` 向泛型 Registry 登记媒体来源与引用策略，SDK 根据实例的标准 Sender 方法推导格式支持，复用标准 Schema 与例子。`declarations.go` 保留扩展类型绑定，事件注册和字段投影位于 `inbound/extension_fields.go`，投影规则来自 `event/event.go` 的 `json` 和 `onebot` 标签；动作注册仍位于 `action.go`。预检在 `outbound/check.go`，转发装配在 `outbound/forward_send.go`；修改说明时核对这些行为所有者。
+平台能力、格式策略、组合规则和扩展说明与示例位于 `internal/declarations/`。直接编辑对应的多行 JSON；`formats.go` 向泛型 Registry 登记媒体来源与引用策略，SDK 根据实例的标准 Sender 方法推导格式支持，复用标准 Schema 与例子。`declarations.go` 保留扩展类型绑定，事件注册和字段投影位于 `inbound/extension_fields.go`，投影规则来自 `event/event.go` 的 `json` 和 `onebot` 标签；动作注册仍位于 `action.go`。预检在 `outbound/check.go`，转发装配在 `outbound/forward_send.go`；修改说明时核对这些行为所有者。
 
 每次调用 `Registry()` 都重新解析资源并创建独立注册表；`adapter.Bind` 的 `Freeze()` 为 Session 冻结描述和分发。Adapter 在 `RegisterHTTP(web.Registrar)` 中通过 `routes.HTTP(method, path).Auth(web.AuthPlatformToken).Handle(handler)` 登记反向 WebSocket 路由。固定资源解析失败会 panic，错误含资源路径并用 `%w` 保留原始原因。JSON 中的例子保留结构，`Raw.data` 等协议字符串保持其原始载荷含义。
 
@@ -103,7 +102,7 @@ Schema 生成入口为 `internal/schema/main.go`，通过 `go generate ./...` �
 ## 源码导航
 
 - `onebot11.go`: 公开构造入口
-- `internal/onebot11/`：实例编排。上报从 `inbound.go`、发送从 `send.go`、连接分流从 `connection.go`、配置解析从 `config.go` 开始。转发节点查询从父包 SDK `ReadNodes` 入口进入 `nodes/`。五个子模块、依赖规则与回执语义见[架构说明](../architecture/README.md)。
+- `internal/`：实例编排。上报从 `inbound.go`、发送从 `send.go`、连接分流从 `connection.go`、配置解析从 `config.go` 开始。转发节点查询从父包 SDK `ReadNodes` 入口进入 `nodes/`。五个子模块、依赖规则与回执语义见[架构说明](../architecture/README.md)。
 - `plugin.yaml`: 组件身份与打包声明
 - `client/`、`segment/`、`event/`、`perm/`、`onebottest/`、`integration/`：公开 API 与模拟端验证
 

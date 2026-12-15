@@ -17,8 +17,8 @@ import (
 	"github.com/AlonaBot/AlonaBot/sdk/errcode"
 	"github.com/AlonaBot/AlonaBot/sdk/permission"
 	"github.com/AlonaBot/AlonaBot/sdk/web"
-	"github.com/AlonaBot/alonabot-adapter-onebot11/internal/onebot11/inbound"
-	"github.com/AlonaBot/alonabot-adapter-onebot11/internal/onebot11/protocol"
+	"github.com/AlonaBot/alonabot-adapter-onebot11/internal/inbound"
+	"github.com/AlonaBot/alonabot-adapter-onebot11/internal/protocol"
 	"github.com/AlonaBot/alonabot-adapter-onebot11/perm"
 )
 

@@ -3,7 +3,7 @@ package outbound
 import (
 	"github.com/AlonaBot/AlonaBot/sdk/errcode"
 	msg "github.com/AlonaBot/AlonaBot/sdk/message"
-	"github.com/AlonaBot/alonabot-adapter-onebot11/internal/onebot11/protocol"
+	"github.com/AlonaBot/alonabot-adapter-onebot11/internal/protocol"
 )
 
 // sendPart 保存一个发送动作；引用另存 reply，媒体取件和平台请求留到 executePart。
