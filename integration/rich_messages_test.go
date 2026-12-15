@@ -7,6 +7,7 @@ import (
 	"testing"
 	"time"
 
+	"github.com/AlonaBot/AlonaBot/sdk/errcode"
 	msg "github.com/AlonaBot/AlonaBot/sdk/message"
 	"github.com/AlonaBot/alonabot-adapter-onebot11/onebottest"
 	"github.com/AlonaBot/alonabot-adapter-onebot11/segment"
@@ -60,5 +61,48 @@ func TestRichMessageDelivery(t *testing.T) {
 	wantSegment := []any{map[string]any{"type": "poke", "data": map[string]any{"type": "1", "id": json.Number("9007199254740993")}}}
 	if len(calls) != 2 || calls[0].Action != "send_group_forward_msg" || calls[1].Action != "send_msg" || !reflect.DeepEqual(calls[0].Params["messages"], wantNodes) || !reflect.DeepEqual(calls[1].Params["message"], wantSegment) {
 		t.Fatalf("platform calls = %#v", calls)
+	}
+}
+
+// TestPartialMessageDelivery 验证平台拒绝转发后保留首条消息 ID，且不发送第三段。
+func TestPartialMessageDelivery(t *testing.T) {
+	ctx, cancel := context.WithTimeout(context.Background(), 5*time.Second)
+	defer cancel()
+	server := onebottest.NewServer(t, "")
+	server.SetLogin(42, "Alona")
+	server.Respond("send_msg", func(map[string]any) (string, int, any) {
+		return "ok", 0, map[string]any{"message_id": 101}
+	})
+	server.Respond("send_group_forward_msg", func(map[string]any) (string, int, any) {
+		return "failed", 100, map[string]any{}
+	})
+	running := startInstance(t, ctx, server, "", newRecordingCore(t))
+	target := msg.SID("integration", msg.ChatGroup, "9", "")
+	result, failure := running.SendChain(ctx, target, msg.Chain{
+		msg.Text("First"),
+		msg.ForwardSegment{Items: []msg.ForwardItem{{PlatformMessageID: "77"}}},
+		msg.Text("Not sent"),
+	})
+	if failure == nil || failure.Code != errcode.FailedPrecondition || result == nil || result.Status != msg.SendPartial {
+		t.Fatalf("expected partial delivery, got result=%+v failure=%v", result, failure)
+	}
+	if result.PrimaryPlatformMessageID != "101" || !reflect.DeepEqual(result.PlatformMessageIDs, []string{"101"}) {
+		t.Fatalf("unexpected message IDs: %+v", result)
+	}
+	want := []msg.PartStatus{msg.PartAccepted, msg.PartRejected, msg.PartNotAttempted}
+	if len(result.PartResults) != len(want) {
+		t.Fatalf("unexpected receipts: %+v", result.PartResults)
+	}
+	for n, part := range result.PartResults {
+		if part.Status != want[n] || part.PartIndex != uint32(n) || !reflect.DeepEqual(part.SegmentIndexes, []uint32{uint32(n)}) {
+			t.Fatalf("receipt %d = %+v", n, part)
+		}
+	}
+	if !reflect.DeepEqual(result.PartResults[0].PlatformMessageIDs, []string{"101"}) || result.PartResults[2].Error != nil {
+		t.Fatalf("unexpected receipt payloads: %+v", result.PartResults)
+	}
+	calls := server.Calls()
+	if len(calls) != 3 || calls[0].Action != "get_login_info" || calls[1].Action != "send_msg" || calls[2].Action != "send_group_forward_msg" {
+		t.Fatalf("unexpected platform calls: %+v", calls)
 	}
 }

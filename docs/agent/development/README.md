@@ -1,17 +1,41 @@
 # Development
 
-[简体中文](development.zh-CN.md)
+[简体中文](README.zh-CN.md)
 
-Run these commands from this repository root. Use the Go version declared in `go.mod` (managed with asdf locally); the SDK stays pinned there. Build the CLI with the same component toolchain:
+## First check from a clean checkout
+
+Use the Go version in `go.mod` and run these commands from the repository root. Download all locked module dependencies first. Race tests require CGO enabled and a working C compiler.
+
+```sh
+go mod download
+./scripts/test.sh
+```
+
+No OneBot platform, account credentials, or AlonaBot CLI is required. A passing run prints `ok` for the `integration` package and exits with status 0. `./scripts/setup.sh` checks the Go toolchain and cached dependencies offline; it does not replace the initial download.
+
+## Tools for the full check
+
+The full local check requires an `alonabot` built from the SDK pinned in `go.mod` on PATH and golangci-lint v2.15.0, matching CI. Build the CLI with:
 
 ```fish
-go mod download github.com/AlonaBot/AlonaBot
 env GOTOOLCHAIN=(go env GOVERSION) go -C (go list -m -f '{{.Dir}}' github.com/AlonaBot/AlonaBot) install ./cmd/alonabot
 ```
 
 Keep the Go bin directory on PATH. For cross-repository development, a local `go.work` may select the corresponding Core checkout; verify releases using the locked SDK.
 
-The existing GORM dependency uses upstream releases pinned in `go.mod`.
+## Local scripts
+
+| Command | Purpose |
+| --- | --- |
+| `./scripts/setup.sh` | Check the local toolchain without installing hooks by default. |
+| `./scripts/start.sh <config-directory>` | Check, build, then start in the directory containing `bot.json`. |
+| `./scripts/build.sh` | Build `bin/alonabot-adapter-onebot11` (`.exe` on Windows). |
+| `./scripts/test.sh` | Run Go tests with race detection. |
+| `./scripts/check.sh` | Run local checks, including import boundaries, tests, and component CLI checks. |
+| `./scripts/check-deps.sh` | Check direct production imports under the current Go build configuration. |
+| `./scripts/clean.sh` | Remove the build and packaging outputs owned by these scripts. |
+
+See [Releases](../releasing.md) for packaging.
 
 ## Run the adapter directly
 
@@ -36,7 +60,7 @@ go run ./cmd/alonabot-adapter-onebot11
 
 To run a compiled executable, use `go build -o bin/alonabot-adapter-onebot11 ./cmd/alonabot-adapter-onebot11`, then run it from the directory containing `bot.json`. Received events are printed to standard output. Press Ctrl+C to stop. Send text with `POST /send`, the header `Authorization: Bearer <bot HTTP API token>`, and a JSON body such as `{"to":"mybot:private:123456","text":"Hello"}`.
 
-For reverse WebSocket, set `config.mode` to `reverse` and supply `config.self_id` and `config.access_token`. Point the OneBot implementation at `ws://127.0.0.1:8090/ws/mybot`, adjusting the address and instance ID to match your configuration. Use the platform credentials and headers from the [reverse connection instructions](../README.md#configuration).
+For reverse WebSocket, set `config.mode` to `reverse` and supply `config.self_id` and `config.access_token`. Point the OneBot implementation at `ws://127.0.0.1:8090/ws/mybot`, adjusting the address and instance ID to match your configuration. Use the platform credentials and headers from the [reverse connection instructions](../../../README.md#configuration).
 
 When supplying a reverse WebSocket account in Go with `adapter.NewBot(onebot11.New()).Instance(...)`, call `.Listen(address, apiToken)` before `.Run()` so the platform has an address to connect to. With `.Start(ctx)`, mount `bot.Handler(apiToken)` on the host HTTP server.
 
@@ -44,9 +68,9 @@ When supplying a reverse WebSocket account in Go with `adapter.NewBot(onebot11.N
 
 ## Verify a change
 
-The root [`.pre-commit-config.yaml`](../.pre-commit-config.yaml) runs `gofmt -w` and Core's [comment check](https://github.com/AlonaBot/AlonaBot/blob/main/scripts/commentcheck/main.go) on staged Go files at commit time (`-fix` corrects blank lines around step comments and reports numbering and doc-comment wording problems), then `golangci-lint run`. After installing [pre-commit](https://pre-commit.com/) and golangci-lint, run `pre-commit install` once in the repository root. When a hook modifies files the commit stops; review the changes, stage them and commit again. CI runs the same checks.
+With pre-commit and golangci-lint available, run `./scripts/setup.sh --hooks` to opt in to pre-commit and commit-message checks. An existing custom `core.hooksPath` or unrelated hook is reported and not overwritten. See the [pre-commit configuration](../../../.pre-commit-config.yaml) for the staged checks. If a hook modifies staged Go files, review and restage the changes. Run `./scripts/check.sh` for the full local checks.
 
-Select checks by the affected behavior. CI runs the following Go checks for Go, dependency, `internal/onebot11/declarations/*.json`, `client/i18n/*.json`, and CI gate changes; component resources and checking workflows also trigger `alonabot check .`.
+Select checks by the affected behavior. CI runs the following Go checks for Go, dependency, `internal/onebot11/declarations/*.json`, `client/i18n/*.json`, and CI gate changes; component resources and checking workflows also trigger both CLI gates. Run `alonabot check .` to check the component, then `alonabot test .` to verify offline Session registration without a live OneBot platform. CI reuses the same CLI built from the SDK locked in `go.mod`.
 
 ```fish
 go generate ./...
@@ -59,6 +83,7 @@ for target in linux/amd64 linux/arm64 windows/amd64 darwin/amd64 darwin/arm64
     env GOOS=$parts[1] GOARCH=$parts[2] CGO_ENABLED=0 go build ./...
 end
 alonabot check .
+alonabot test .
 ```
 
 The schema generator is `internal/schema/main.go`, invoked by `go generate ./...`; compare the result with `adapter_config_schema.json` and keep generation deterministic.
@@ -67,7 +92,7 @@ For documentation and GitHub metadata, check the changed links, YAML and scripts
 
 ## Maintain platform declarations
 
-Platform capabilities, format policies, combination rules, and extension descriptions/examples live in `internal/onebot11/declarations/`. Edit the corresponding multiline JSON directly. `formats.go` registers media sources and quote policies with the generic Registry. The SDK derives format support from the instance's standard Sender methods and reuses standard schemas/examples. `declarations.go` keeps extension type bindings. Event and action registrations live in `extension_event.go` and `action.go`. Preflight lives in `check.go`, and forward assembly in `forward_send.go`; check those behavior owners when changing descriptions.
+Platform capabilities, format policies, combination rules, and extension descriptions/examples live in `internal/onebot11/declarations/`. Edit the corresponding multiline JSON directly. `formats.go` registers media sources and quote policies with the generic Registry. The SDK derives format support from the instance's standard Sender methods and reuses standard schemas/examples. `declarations.go` keeps extension type bindings. Event registration and field projection live in `inbound/extension_fields.go`, which derives its rules from the `json` and `onebot` tags in `event/event.go`; action registration stays in `action.go`. Preflight lives in `outbound/check.go`, and forward assembly in `outbound/forward_send.go`; check those behavior owners when changing descriptions.
 
 Each `Registry()` call parses resources again and creates an independent registry. `Freeze()` on an `adapter.Bind` binding freezes the description and dispatch for a Session. In `RegisterHTTP(web.Registrar)`, the Adapter registers the reverse WebSocket route with `routes.HTTP(method, path).Auth(web.AuthPlatformToken).Handle(handler)`. A fixed-resource parse failure panics with the resource path and wraps the original error with `%w`. Keep examples structured in JSON while preserving the payload meaning of protocol strings such as `Raw.data`.
 
@@ -78,13 +103,13 @@ Before migrating declarations, capture the complete Descriptor or a real Session
 ## Source map
 
 - `onebot11.go`: public construction entry
-- `internal/onebot11/`: component implementation
+- `internal/onebot11/`: adapter orchestration; start at `inbound.go` for incoming reports, `send.go` for sending, `connection.go` for connection dispatch, and `config.go` for configuration parsing. For forwarded nodes, start at the parent package’s SDK `ReadNodes` entry and follow it into `nodes/`. See [architecture and receipt semantics](../architecture/README.md) for the five internal modules and their dependency rules.
 - `plugin.yaml`: component identity and packaging
 - `client/`, `segment/`, `event/`, `perm/`, `onebottest/`, `integration/`: public APIs and simulator-based verification
 
-[Core development](https://github.com/AlonaBot/AlonaBot/blob/main/docs/en/development/README.md) · [Component developer docs](https://alonabot.github.io/en/docs/tutorial/project)
+[Core development](https://github.com/AlonaBot/AlonaBot/blob/main/docs/agent/development/README.md) · [Component developer docs](https://alonabot.github.io/en/docs/tutorial/project)
 
-Local checks have covered typed handlers for complete notices/requests, reverse authentication and account rechecks through Core HTTP, SDK media URL/shared-path lease cleanup, and slow-fetch cancellation. Simulator checks and real-platform acceptance provide separate evidence. See the [recorded SnowLuma issue](usage.md#known-platform-issue).
+Local checks have covered typed handlers for complete notices/requests, reverse authentication and account rechecks through Core HTTP, SDK media URL/shared-path lease cleanup, and slow-fetch cancellation. Simulator checks and real-platform acceptance provide separate evidence. See the [recorded SnowLuma issue](../../guide/usage.md#known-platform-issue).
 
 For cross-repository rich-message development, keep a dedicated `tmp/go.work` in the ignored directory, listing only this repository and its Core checkout, and set `GOWORK` explicitly. Set `GOWORK=off` when validating the remote SDK pinned in `go.mod`. `alonabot test .` uses a real offline Session to validate extension purpose/example/schema registration. `TestRichMessageDelivery` drives the public adapter and `onebottest` to verify bot-authored/message-reference nodes and raw extension delivery.
 

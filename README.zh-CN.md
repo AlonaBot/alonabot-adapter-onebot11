@@ -46,17 +46,7 @@ alonabot install --source AlonaBot/alonabot-adapter-onebot11 --yes
 
 ## 配置
 
-以下字段配置在每个账号实例中，依据 [配置 Schema](adapter_config_schema.json) 列出。Schema 仅为 `mode` 声明默认值；其余字段的留空行为见说明。
-
-| 字段 | 说明 | 默认值 |
-| --- | --- | --- |
-| `mode` | `forward`：Adapter 连接实现端；`reverse`：实现端连接 Core | `forward` |
-| `ws_url` | 正向模式必填，实现端的 `ws://` 或 `wss://` Universal WebSocket 地址 | 未设置 |
-| `access_token` | 与实现端一致的连接凭证；反向模式必填，正向模式可选；按密钥保存 | 未设置 |
-| `self_id` | 反向模式必填，机器人账号的十进制 ID 字符串 | 未设置 |
-| `media_url_base` | 实现端可访问的 Core 媒体入口地址；留空沿用 Core 配置 | 未设置 |
-| `media_dir.local` | 共享目录在 Adapter 侧的路径；配置共享目录时必填，目录需预先存在 | 未设置 |
-| `media_dir.remote` | 同一共享目录在实现端侧的路径；留空沿用 `media_dir.local` | 未设置 |
+账号实例的完整字段见[配置参考](docs/reference/configuration.zh-CN.md)和[配置 Schema](adapter_config_schema.json)。
 
 **正向连接**：在账号实例中填写实现端的地址与凭证，例如：
 
@@ -80,7 +70,7 @@ alonabot install --source AlonaBot/alonabot-adapter-onebot11 --yes
 
 将实现端的反向 WebSocket 地址设为 `<Core base_url>/plugins/alonabot-adapter-onebot11/ws/<instance_id>`，使用该实例的实际 ID，并携带 `Authorization: Bearer <access_token>`、`X-Self-ID: <self_id>` 与 `X-Client-Role: Universal`。也可通过 `access_token` 查询参数传入凭证。
 
-省略 `media_dir` 时，上传媒体通过 Core 临时 URL 交付；远程或容器部署需确保实现端可访问 `media_url_base`。使用共享目录时，`local` 与 `remote` 应映射到同一目录，并允许两个进程读写。更多示例见[使用与配置指南](docs/usage.zh-CN.md)。
+省略 `media_dir` 时，上传媒体通过 Core 临时 URL 交付；远程或容器部署需确保实现端可访问 `media_url_base`。使用共享目录时，`local` 与 `remote` 应映射到同一目录，并允许两个进程读写。更多示例见[使用与配置指南](docs/guide/usage.zh-CN.md)。
 
 ## 平台能力
 
@@ -89,7 +79,7 @@ alonabot install --source AlonaBot/alonabot-adapter-onebot11 --yes
 | 能力 | 支持情况 |
 | --- | --- |
 | 会话类型 | 私聊、群聊；频道和话题暂不支持 |
-| [历史补拉](docs/usage.zh-CN.md#补拉群聊历史) | 仅群聊，需实现端提供 `get_group_msg_history`；私聊不支持 |
+| [历史补拉](docs/guide/usage.zh-CN.md#补拉群聊历史) | 仅群聊，需实现端提供 `get_group_msg_history`；私聊不支持 |
 | 收发消息 | 普通文本、图片、视频、语音、文件、提及、OneBot 表情、全体提及 |
 | 媒体 | HTTPS URL、Core 媒体引用、入站媒体复用、内联 Base64；上传媒体支持临时 URL 或共享目录交付 |
 | 引用回复 | 支持同会话、同实例的一条引用，附在首条普通消息上（含视频、语音）；首个操作为文件或转发、以及转发节点内引用暂不支持 |
@@ -100,13 +90,15 @@ alonabot install --source AlonaBot/alonabot-adapter-onebot11 --yes
 | 平台命令菜单 | 暂不支持 |
 | 事件与动作 | 成员进退群、通知和请求；群管理、好友与加群审批、消息和文件地址查询等平台动作 |
 
-协议端的文件上传、扩展消息段和嵌套转发支持存在差异，详见[已知平台问题](docs/usage.zh-CN.md#已知平台问题)。
+协议端的文件上传、扩展消息段和嵌套转发支持存在差异，详见[已知平台问题](docs/guide/usage.zh-CN.md#已知平台问题)。
 
 ## 开发
 
-- [用 `bot.json` 直接运行 OneBot 11](docs/development.zh-CN.md#直接运行适配器)
-- [开发与检查](docs/development.zh-CN.md) · [贡献指南](CONTRIBUTING.zh-CN.md)
-- [打包与发布](docs/releasing.zh-CN.md)
-- [AlonaBot 文档站](https://alonabot.github.io/) · [Core 仓库](https://github.com/AlonaBot/AlonaBot) · [Core 文档索引](https://github.com/AlonaBot/AlonaBot/blob/main/docs/index.md)
+[文档索引](docs/README.md) · [干净检出的最短验证](docs/agent/development/README.zh-CN.md#干净检出的最短验证)
+
+- [用 `bot.json` 直接运行 OneBot 11](docs/agent/development/README.zh-CN.md#直接运行适配器)
+- [开发与检查](docs/agent/development/README.zh-CN.md) · [贡献指南](CONTRIBUTING.zh-CN.md)
+- [打包与发布](docs/agent/releasing.zh-CN.md)
+- [AlonaBot 文档站](https://alonabot.github.io/) · [Core 仓库](https://github.com/AlonaBot/AlonaBot) · [Core 文档索引](https://github.com/AlonaBot/AlonaBot/blob/main/docs/README.md)
 
 许可：[MIT](LICENSE)。[OneBot 标识](https://github.com/botuniverse/onebot/blob/d533f0fca3bd14781d4461776dba8d907d9de253/specs/assets/images/logo.png)由 OneBot Community 提供，以 MIT 许可原样使用；版权声明已保留在 [LICENSE](LICENSE) 中。

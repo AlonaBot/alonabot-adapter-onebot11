@@ -2,9 +2,11 @@
 
 [English](usage.md)
 
-使用 Core v0.6.0 或更高版本，协议主版本为 2。安装入口见 [README](../README.zh-CN.md)，SDK 与打包器固定到 `go.mod`。
+使用 Core v0.6.0 或更高版本，协议主版本为 2。安装入口见 [README](../../README.zh-CN.md)，SDK 与打包器固定到 `go.mod`。
 
 ## 配置实例
+
+字段、默认值与适用条件见[配置字段参考](../reference/configuration.zh-CN.md)。
 
 在 Core 的 `adapters.onebot11` 下指定 `package: "alonabot-adapter-onebot11"`，在 `instances` 中配置各实例：
 
@@ -24,7 +26,7 @@
 {"mode":"reverse","self_id":"123456789","access_token":"平台凭证"}
 ```
 
-实现端连接 `<Core base_url>/plugins/alonabot-adapter-onebot11/ws/<instance_id>`，reverse 的 `access_token` 必须非空。实现端可用 `Authorization: Bearer <access_token>` 或 `access_token` 查询参数鉴权，并携带`X-Self-ID: <self_id>` 和 `X-Client-Role: Universal`。未知实例返回 404，凭证错误返回 401，身份或角色错误返回 403，重复连接返回 409。每次连入均通过 `get_login_info` 复核；离线期间发送与动作返回 `UNAVAILABLE`。
+实现端连接 `<Core base_url>/plugins/alonabot-adapter-onebot11/ws/<instance_id>`，reverse 的 `access_token` 必须非空。实现端可用 `Authorization: Bearer <access_token>` 或 `access_token` 查询参数鉴权，并携带`X-Self-ID: <self_id>` 和 `X-Client-Role: Universal`。未知实例返回 404，凭证错误返回 401，身份或角色错误返回 403，重复连接返回 409。每次连入均通过 `get_login_info` 复核；离线期间发送与动作返回 `UNAVAILABLE`。正向和反向连接均仅在当前连接通过复核后开放业务请求（含查询与发送）；仅用于复核的 `get_login_info` 可在此之前发出，且仅发往待复核的连接。
 
 ## 会话与消息句柄
 
@@ -128,7 +130,7 @@ if err != nil {
 
 ### 查询提及昵称与引用内容
 
-会话标题取私聊发送者昵称，群名在进程内首次遇到时查询一次，失败记诊断并缓存空结果。入站提及会优先使用事件发送者与已验证的账号昵称，其余通过群成员或陌生人查询补充 `MentionSegment.Display`；同一事件中的重复提及共用查询结果。查询失败记录 `onebot mention display lookup failed`，原消息和提及仍交付。插件也可调用 `GetGroupMemberInfo` 或 `GetStrangerInfo` 按需取得最新资料。
+会话标题取私聊发送者昵称，群名在进程内首次遇到时查询一次，失败记诊断并缓存空结果。入站提及会优先使用事件发送者与已验证的账号昵称，其余通过群成员或陌生人查询补充 `MentionSegment.Display`；同一事件中的重复提及共用查询结果。查询失败记录 `onebot mention display lookup failed`，原消息和提及仍交付。插件也可调用 `GetGroupMemberInfo` 或 `GetStrangerInfo` 按需取得最新资料。每条入站事件的群名、提及昵称和引用发送者查询共用 1 秒预算。保留已取得的结果；未取到的群名和提及显示名留空，未确认发送者的引用不作为 `ToMe` 的依据。事件仍按序交付。
 
 在支持 `GetSegments` 的消息或命令回调中，用它替代 `client.ReadReply` 读取直接引用的正文和媒体。部分内容读取失败时，`Snapshot` 仍保留已读内容。先处理可用内容，再用错误中的片段下标定位失败项。
 
@@ -182,4 +184,4 @@ SnowLuma v2.4.2 的实测记录显示，接收端可能将部分嵌套资源返�
 
 协议字段依据 [OneBot 11 消息段](https://github.com/botuniverse/onebot-11/blob/master/message/segment.md)和[公开 API](https://github.com/botuniverse/onebot-11/blob/master/api/public.md)，上传文件、poke 和 markdown 的具体支持取决于实现端响应。
 
-[开发与验证](development.zh-CN.md) · [打包与发布](releasing.zh-CN.md)
+[开发与验证](../agent/development/README.zh-CN.md) · [打包与发布](../agent/releasing.zh-CN.md)

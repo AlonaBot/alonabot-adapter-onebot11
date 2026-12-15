@@ -16,6 +16,7 @@ import (
 
 	"github.com/AlonaBot/AlonaBot/sdk/errcode"
 	msg "github.com/AlonaBot/AlonaBot/sdk/message"
+	"github.com/AlonaBot/alonabot-adapter-onebot11/internal/onebot11/protocol"
 )
 
 // mediaChunkBytes 遵循媒体读取协议的单块 1 MiB 上限。
@@ -129,38 +130,20 @@ func (i *instance) ReadPlatformFile(ctx context.Context, fileID string, offset u
 	return data, offset + uint64(len(data)), eof, nil
 }
 
-// validateInline 在写平台请求前报告损坏的内联来源。
-func validateInline(source msg.MediaSource) error {
-	if source.InlineBase64 != "" {
-		if _, err := base64.StdEncoding.DecodeString(source.InlineBase64); err != nil {
-			return fmt.Errorf("invalid inline media: %w", err)
-		}
-	}
-	return nil
-}
-
-const fileTokenPrefix = "onebot-file:"
-
-// platformFile 将来源会话与实现端文件元数据留在 Core 登记的私有描述符中。
-type platformFile struct {
-	Session string // 生成描述符时的来源会话，下载 API 据此补齐 group_id 或 user_id。
-	ID      string
-	Data    map[string]json.RawMessage // 保留原始文件元数据，取件时传回 busid 和 file_hash。
-}
-
+// platformFileURL 将文件描述符解析为可下载地址；普通来源原样返回。
 func (i *instance) platformFileURL(ctx context.Context, token string) (string, error) {
-	if !strings.HasPrefix(token, fileTokenPrefix) {
+	if !strings.HasPrefix(token, protocol.FileTokenPrefix) {
 		return token, nil
 	}
-	raw, err := base64.RawURLEncoding.DecodeString(strings.TrimPrefix(token, fileTokenPrefix))
+	raw, err := base64.RawURLEncoding.DecodeString(strings.TrimPrefix(token, protocol.FileTokenPrefix))
 	if err != nil {
 		return "", err
 	}
-	var file platformFile
+	var file protocol.PlatformFile
 	if err = json.Unmarshal(raw, &file); err != nil {
 		return "", err
 	}
-	params, err := i.targetParams(file.Session)
+	params, err := protocol.TargetParams(i.id, file.Session)
 	if err != nil {
 		return "", err
 	}
@@ -178,7 +161,7 @@ func (i *instance) platformFileURL(ctx context.Context, token string) (string, e
 	var result struct {
 		URL string `json:"url"`
 	}
-	err = i.callAPI(ctx, action, params, &result, true)
+	err = i.call(ctx, action, params, &result)
 	if err != nil {
 		return "", err
 	}
