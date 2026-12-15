@@ -7,7 +7,9 @@ import (
 	"time"
 
 	"github.com/AlonaBot/AlonaBot/sdk"
+	"github.com/AlonaBot/AlonaBot/sdk/adapter"
 	"github.com/AlonaBot/AlonaBot/sdk/errcode"
+	"github.com/AlonaBot/alonabot-adapter-onebot11/internal/onebot11/transport"
 	"github.com/coder/websocket"
 )
 
@@ -18,22 +20,27 @@ const (
 
 // receiveConnection 绑定读取结束与账号复核门禁，防止重连登录前的上报提前交付。
 type receiveConnection struct {
-	conn     *websocket.Conn
+	wire     *transport.Session
 	readDone chan struct{}
 	checked  chan struct{} // 登录完成后关闭；交付循环可在关闭后读取 valid。
-	valid    bool          // 只由登录方在关闭 checked 前写入。
+	valid    bool          // 只由登录方在关闭 checked 前写入，断开后已复核的上报仍可交付。
+	ready    bool          // 受实例 mu 保护，仅用于当前连接的平台调用。
 }
 
-// startRead 为当前连接启动唯一读循环；调用者等待 readDone 后才能建立下一条连接。
-func (i *instance) startRead(conn *websocket.Conn) *receiveConnection {
-	source := &receiveConnection{conn: conn, readDone: make(chan struct{}), checked: make(chan struct{})}
+// newReceiveConnection 在占位前初始化该连接的读取、复核及响应状态。
+func (i *instance) newReceiveConnection(conn *websocket.Conn) *receiveConnection {
+	return &receiveConnection{wire: transport.New(conn, &i.mu, i.config.safeError, i.config.redact.Replace), readDone: make(chan struct{}), checked: make(chan struct{})}
+}
+
+// startRead 为已占位的连接启动唯一读循环，退出时先清理在途调用。
+func (i *instance) startRead(source *receiveConnection) {
 	go func() {
 		defer close(source.readDone)
 		i.readConnection(source)
 	}()
-	return source
 }
 
+// maintainConnection 在正向连接断开后退避重连，账号变更时终止实例。
 func (i *instance) maintainConnection(source *receiveConnection) {
 	defer close(i.done)
 	defer i.cancel()
@@ -76,10 +83,11 @@ func (i *instance) maintainConnection(source *receiveConnection) {
 			conn.CloseNow()
 			return
 		}
-		i.conn = conn
+		source = i.newReceiveConnection(conn)
+		i.conn = source
 		i.mu.Unlock()
-		source = i.startRead(conn)
-		account, err := i.login(i.receiveCtx)
+		i.startRead(source)
+		account, err := i.login(i.receiveCtx, source)
 		if err != nil || i.receiveCtx.Err() != nil || account.ID != i.account.ID {
 			conn.CloseNow()
 			<-source.readDone
@@ -97,14 +105,25 @@ func (i *instance) maintainConnection(source *receiveConnection) {
 		}
 
 		// 3. 身份复核成功后恢复初始退避；不重放旧连接的任何请求。
-		i.mu.Lock()
-		i.ready = true
-		i.mu.Unlock()
+		i.publishLogin(source, account)
 		source.valid = true
 		close(source.checked)
 		slog.Debug("reconnected onebot websocket", "adapter_instance_id", i.id, "url", i.config.safeURL)
 		backoff = initialReconnectBackoff
 		<-source.readDone
+	}
+}
+
+// publishLogin 只开放通过复核且仍占位的连接，不影响旧来源已复核的上报。
+func (i *instance) publishLogin(source *receiveConnection, account adapter.Account) {
+	i.mu.Lock()
+	defer i.mu.Unlock()
+	if i.conn != source || i.receiveCtx.Err() != nil {
+		return
+	}
+	source.ready = true
+	if i.config.Mode == reverseMode {
+		i.displayName = account.DisplayName
 	}
 }
 

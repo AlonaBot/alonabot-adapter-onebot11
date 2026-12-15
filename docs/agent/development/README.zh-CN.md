@@ -1,17 +1,41 @@
 # 源码开发
 
-[English](development.md)
+[English](README.md)
 
-在本仓根目录执行。使用 `go.mod` 声明的 Go 版本，本地由 asdf 管理；SDK 以该文件固定版本为准。CLI 沿用组件工具链构建：
+## 干净检出的最短验证
+
+在仓库根目录使用 `go.mod` 声明的 Go 版本。首次检出先下载全部锁定依赖；竞态测试需要启用 CGO 并准备可用的 C 编译器。
+
+```sh
+go mod download
+./scripts/test.sh
+```
+
+不需要 OneBot 平台、账号凭据或 AlonaBot CLI。成功时 `integration` 包显示 `ok`，脚本以 0 退出。`./scripts/setup.sh` 离线检查 Go 工具链和模块缓存，不代替首次下载。
+
+## 完整检查的工具
+
+本地完整检查需要 PATH 中有按 `go.mod` 锁定 SDK 构建的 `alonabot`，以及与 CI 同版的 golangci-lint v2.15.0。使用以下命令构建 CLI：
 
 ```fish
-go mod download github.com/AlonaBot/AlonaBot
 env GOTOOLCHAIN=(go env GOVERSION) go -C (go list -m -f '{{.Dir}}' github.com/AlonaBot/AlonaBot) install ./cmd/alonabot
 ```
 
 将 Go bin 目录加入 PATH。跨仓开发可用本地 `go.work` 指向对应 Core checkout；发行验证使用锁定的 SDK。
 
-现有 GORM 依赖使用 `go.mod` 固定的上游正式版本。
+## 本地脚本
+
+| 命令 | 用途 |
+| --- | --- |
+| `./scripts/setup.sh` | 校验本地工具链；默认不安装钩子。 |
+| `./scripts/start.sh <配置目录>` | 校验、构建并在含 `bot.json` 的目录启动。 |
+| `./scripts/build.sh` | 构建到 `bin/alonabot-adapter-onebot11`（Windows 为 `.exe`）。 |
+| `./scripts/test.sh` | 运行 Go 竞态测试。 |
+| `./scripts/check.sh` | 本地质量门禁，含依赖边界、测试与组件 CLI 检查。 |
+| `./scripts/check-deps.sh` | 检查当前 Go 构建配置下生产包的直接导入边界。 |
+| `./scripts/clean.sh` | 清理脚本约定的构建与打包产物。 |
+
+打包见[发行指南](../releasing.zh-CN.md)。
 
 ## 直接运行适配器
 
@@ -36,7 +60,7 @@ go run ./cmd/alonabot-adapter-onebot11
 
 也可用 `go build -o bin/alonabot-adapter-onebot11 ./cmd/alonabot-adapter-onebot11` 编译，再从 `bot.json` 所在目录运行生成的程序。收到的事件打印到标准输出，按 Ctrl+C 停止。发送文本时请求 `POST /send`，附加 `Authorization: Bearer <bot HTTP API 令牌>`，请求正文可用 `{"to":"mybot:private:123456","text":"你好"}`。
 
-使用反向 WebSocket 时，将 `config.mode` 设为 `reverse`，并填写 `config.self_id` 和 `config.access_token`。实现端连到 `ws://127.0.0.1:8090/ws/mybot`，地址和实例 ID 按实际配置填写，平台凭证与请求头见 [反向连接说明](../README.zh-CN.md#配置)。
+使用反向 WebSocket 时，将 `config.mode` 设为 `reverse`，并填写 `config.self_id` 和 `config.access_token`。实现端连到 `ws://127.0.0.1:8090/ws/mybot`，地址和实例 ID 按实际配置填写，平台凭证与请求头见 [反向连接说明](../../../README.zh-CN.md#配置)。
 
 用 `adapter.NewBot(onebot11.New()).Instance(...)` 在 Go 代码中传入反向 WebSocket 账号时，必须在 `.Run()` 前调用 `.Listen(address, apiToken)`，否则实现端没有地址可连。使用 `.Start(ctx)` 时，由宿主将 `bot.Handler(apiToken)` 挂到自己的 HTTP 服务上。
 
@@ -44,9 +68,9 @@ go run ./cmd/alonabot-adapter-onebot11
 
 ## 验证改动
 
-仓库根的 [`.pre-commit-config.yaml`](../.pre-commit-config.yaml) 在提交时对暂存的 Go 文件运行 `gofmt -w` 与 Core 的[注释检查](https://github.com/AlonaBot/AlonaBot/blob/main/scripts/commentcheck/main.go)（`-fix` 自动补正 step 注释的空行，并报告编号与文档注释写法的问题），再运行 `golangci-lint run`。安装 [pre-commit](https://pre-commit.com/) 与 golangci-lint 后在仓库根执行一次 `pre-commit install`；钩子修改了文件时提交会中止，检查改动后重新暂存并提交。CI 运行同样的检查。
+已经准备好 pre-commit 和 golangci-lint 后，运行 `./scripts/setup.sh --hooks` 自愿启用提交前与提交消息检查。已有自定义 `core.hooksPath` 或非本项目钩子时，脚本会提示且不覆盖。提交前检查以 [pre-commit 配置](../../../.pre-commit-config.yaml) 为准；若钩子修改暂存 Go 文件，检查差异后重新暂存。完整本地验证使用 `./scripts/check.sh`。
 
-按影响选择检查。Go、依赖、`internal/onebot11/declarations/*.json`、`client/i18n/*.json` 和 CI 门禁变更触发以下 Go 检查；组件资源和检查工作流变更也触发 `alonabot check .`。
+按影响选择检查。Go、依赖、`internal/onebot11/declarations/*.json`、`client/i18n/*.json` 和 CI 门禁变更触发以下 Go 检查；组件资源和检查工作流变更也触发两步 CLI 检查：先运行 `alonabot check .` 检查组件，再运行 `alonabot test .` 验证离线 Session 注册，无需连接真实 OneBot 平台。CI 复用按 `go.mod` 锁定的 SDK 构建的同一 CLI。
 
 ```fish
 go generate ./...
@@ -59,6 +83,7 @@ for target in linux/amd64 linux/arm64 windows/amd64 darwin/amd64 darwin/arm64
     env GOOS=$parts[1] GOARCH=$parts[2] CGO_ENABLED=0 go build ./...
 end
 alonabot check .
+alonabot test .
 ```
 
 Schema 生成入口为 `internal/schema/main.go`，通过 `go generate ./...` 调用；核对 `adapter_config_schema.json`，保持生成结果一致。
@@ -67,7 +92,7 @@ Schema 生成入口为 `internal/schema/main.go`，通过 `go generate ./...` �
 
 ## 维护平台声明
 
-平台能力、格式策略、组合规则和扩展说明与示例位于 `internal/onebot11/declarations/`。直接编辑对应的多行 JSON；`formats.go` 向泛型 Registry 登记媒体来源与引用策略，SDK 根据实例的标准 Sender 方法推导格式支持，复用标准 Schema 与例子。`declarations.go` 保留扩展类型绑定，事件和动作注册分别位于 `extension_event.go`、`action.go`。预检在 `check.go`，转发装配在 `forward_send.go`；修改说明时核对这些行为所有者。
+平台能力、格式策略、组合规则和扩展说明与示例位于 `internal/onebot11/declarations/`。直接编辑对应的多行 JSON；`formats.go` 向泛型 Registry 登记媒体来源与引用策略，SDK 根据实例的标准 Sender 方法推导格式支持，复用标准 Schema 与例子。`declarations.go` 保留扩展类型绑定，事件注册和字段投影位于 `inbound/extension_fields.go`，投影规则来自 `event/event.go` 的 `json` 和 `onebot` 标签；动作注册仍位于 `action.go`。预检在 `outbound/check.go`，转发装配在 `outbound/forward_send.go`；修改说明时核对这些行为所有者。
 
 每次调用 `Registry()` 都重新解析资源并创建独立注册表；`adapter.Bind` 的 `Freeze()` 为 Session 冻结描述和分发。Adapter 在 `RegisterHTTP(web.Registrar)` 中通过 `routes.HTTP(method, path).Auth(web.AuthPlatformToken).Handle(handler)` 登记反向 WebSocket 路由。固定资源解析失败会 panic，错误含资源路径并用 `%w` 保留原始原因。JSON 中的例子保留结构，`Raw.data` 等协议字符串保持其原始载荷含义。
 
@@ -78,13 +103,13 @@ Schema 生成入口为 `internal/schema/main.go`，通过 `go generate ./...` �
 ## 源码导航
 
 - `onebot11.go`: 公开构造入口
-- `internal/onebot11/`: 组件实现
+- `internal/onebot11/`：实例编排。上报从 `inbound.go`、发送从 `send.go`、连接分流从 `connection.go`、配置解析从 `config.go` 开始。转发节点查询从父包 SDK `ReadNodes` 入口进入 `nodes/`。五个子模块、依赖规则与回执语义见[架构说明](../architecture/README.md)。
 - `plugin.yaml`: 组件身份与打包声明
 - `client/`、`segment/`、`event/`、`perm/`、`onebottest/`、`integration/`：公开 API 与模拟端验证
 
-[Core 源码开发](https://github.com/AlonaBot/AlonaBot/blob/main/docs/zh-CN/development/README.md) · [组件开发文档](https://alonabot.github.io/docs/tutorial/project)
+[Core 源码开发](https://github.com/AlonaBot/AlonaBot/blob/main/docs/agent/development/README.md) · [组件开发文档](https://alonabot.github.io/docs/tutorial/project)
 
-本地验证曾覆盖完整通知/请求的类型化 Handler、Core HTTP 入口的反向鉴权与账号复核、SDK 媒体 URL 与共享路径的租约回收，以及慢取件取消。模拟端检查与真实平台验收分别记录。见[SnowLuma 实测问题](usage.zh-CN.md#已知平台问题)。
+本地验证曾覆盖完整通知/请求的类型化 Handler、Core HTTP 入口的反向鉴权与账号复核、SDK 媒体 URL 与共享路径的租约回收，以及慢取件取消。模拟端检查与真实平台验收分别记录。见[SnowLuma 实测问题](../../guide/usage.zh-CN.md#已知平台问题)。
 
 富消息跨仓联编使用忽略目录下的专用 `tmp/go.work`，只列本仓和对应 Core checkout，并为命令显式设置 `GOWORK`。验证 `go.mod` 固定的远端 SDK 时，设置 `GOWORK=off`。`alonabot test .` 通过离线真实 Session 验证扩展用途、示例与 Schema 注册；`TestRichMessageDelivery` 经公开 Adapter 与 `onebottest` 验证机器人节点、已有消息混排及原始扩展投递。
 

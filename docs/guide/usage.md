@@ -2,9 +2,11 @@
 
 [简体中文](usage.zh-CN.md)
 
-Use Core v0.6.0 or later with protocol major version 2. See [README](../README.md) for installation. `go.mod` pins the SDK and packager.
+Use Core v0.6.0 or later with protocol major version 2. See [README](../../README.md) for installation. `go.mod` pins the SDK and packager.
 
 ## Configure an instance
+
+See the [configuration reference](../reference/configuration.md) for fields, defaults, and when they apply.
 
 Under Core's `adapters.onebot11`, set `package: "alonabot-adapter-onebot11"` and configure accounts in `instances`. Forward mode:
 
@@ -24,7 +26,7 @@ Reverse mode starts immediately and waits for a connection:
 {"mode":"reverse","self_id":"123456789","access_token":"platform credential"}
 ```
 
-The implementation connects to `<Core base_url>/plugins/alonabot-adapter-onebot11/ws/<instance_id>`. Reverse `access_token` must be nonempty. Authenticate with `Authorization: Bearer <access_token>` or the `access_token` query parameter, and include `X-Self-ID: <self_id>` and `X-Client-Role: Universal`. Unknown instances return 404, bad credentials 401, wrong identity or role 403, and duplicate connections 409. Every connection is rechecked with `get_login_info`. Offline sends and actions return `UNAVAILABLE`.
+The implementation connects to `<Core base_url>/plugins/alonabot-adapter-onebot11/ws/<instance_id>`. Reverse `access_token` must be nonempty. Authenticate with `Authorization: Bearer <access_token>` or the `access_token` query parameter, and include `X-Self-ID: <self_id>` and `X-Client-Role: Universal`. Unknown instances return 404, bad credentials 401, wrong identity or role 403, and duplicate connections 409. Every connection is rechecked with `get_login_info`. Offline sends and actions return `UNAVAILABLE`. In both forward and reverse modes, business requests (including queries and sends) are allowed only after the current connection passes verification. The only exception is the verification call to `get_login_info`, which is sent only to the connection being checked.
 
 ## Sessions and message handles
 
@@ -134,7 +136,7 @@ Explicit duration values, including `0` and `-1`, are forwarded unchanged; lifet
 
 ## Mention names and quoted contents
 
-Private titles use the sender nickname. Group names are queried once per process on first encounter; failures produce diagnostics and cache an empty result. Inbound mentions prefer the event sender and verified account nickname; other names are queried from group members or strangers to populate `MentionSegment.Display`. Repeated mentions in one event share a query. Failures log `onebot mention display lookup failed` and still deliver the original message and mention. Plugins can call `GetGroupMemberInfo` or `GetStrangerInfo` for fresh details.
+Private titles use the sender nickname. Group names are queried once per process on first encounter; failures produce diagnostics and cache an empty result. Inbound mentions prefer the event sender and verified account nickname; other names are queried from group members or strangers to populate `MentionSegment.Display`. Repeated mentions in one event share a query. Failures log `onebot mention display lookup failed` and still deliver the original message and mention. Plugins can call `GetGroupMemberInfo` or `GetStrangerInfo` for fresh details. Group name, mention display name, and quoted sender lookups share a one-second budget per inbound event. Results already obtained are kept. Missing group and mention display names stay empty, and a quote whose sender could not be confirmed does not count toward `ToMe`. Events are still delivered in order.
 
 In a message or command handler that provides `GetSegments`, use it in place of `client.ReadReply` to read the content and media of the directly quoted message. If part of the message fails to load, `Snapshot` retains the content that was read. Process the content first, then use the segment index in the error to locate the failure.
 
@@ -190,4 +192,4 @@ In recorded SnowLuma v2.4.2 tests, some nested resources arrived as XML with `m_
 
 Protocol fields follow [OneBot 11 segments](https://github.com/botuniverse/onebot-11/blob/master/message/segment.md) and [public APIs](https://github.com/botuniverse/onebot-11/blob/master/api/public.md). File uploads, poke, and markdown support depend on the implementation's response.
 
-[Development and verification](development.md) · [Packaging and releases](releasing.md)
+[Development and verification](../agent/development/README.md) · [Packaging and releases](../agent/releasing.md)
