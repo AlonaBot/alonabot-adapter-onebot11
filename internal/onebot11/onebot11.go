@@ -17,6 +17,7 @@ import (
 	"github.com/AlonaBot/AlonaBot/sdk/errcode"
 	"github.com/AlonaBot/AlonaBot/sdk/permission"
 	"github.com/AlonaBot/AlonaBot/sdk/web"
+	"github.com/AlonaBot/alonabot-adapter-onebot11/internal/onebot11/inbound"
 	"github.com/AlonaBot/alonabot-adapter-onebot11/internal/onebot11/protocol"
 	"github.com/AlonaBot/alonabot-adapter-onebot11/perm"
 )
@@ -47,7 +48,7 @@ func (a *Adapter) Registry() *adapter.Registry[*instance] {
 		WithCombinations(combinationRules()...).
 		WithCheck((*instance).CheckMessage).
 		Messages(extensionBindings()...).
-		Events(eventDefinitions()...).
+		Events(inbound.EventDefinitions()...).
 		Actions(actionBindings()...).
 		Permissions(
 			permission.Platform(perm.GroupOwner).Implies(permission.PermissionName(perm.GroupAdmin)).LabelKey("permission.group_owner"),
