@@ -10,7 +10,8 @@
 | --- | --- |
 | [公开入口](../../../../onebot11.go) | `New()` 交出泛型 SDK Adapter 并提供嵌入资源；`AdapterID` 和 `Instance` 保留公开名称。不在这里处理 OneBot 协议。 |
 | [运行实例](../../../../internal/onebot11.go) | 管理账号、连接、队列和取消；Adapter 持有反向模式实例表，实例持有当前连接与 echo 序号，单条连接持有待应答请求和账号复核结果。这些是进程内状态。 |
-| [实例编排](../../../../internal/) | `config.go` 解析配置；`lifecycle.go`、`reverse.go` 管理正向拨号、反向握手与连接切换；`connection.go` 运行读循环并将帧分流到请求或上报队列。`inbound.go` 和 `send.go` 把 SDK 入口接到对应领域。平台声明与绑定仍在 `declarations/`、`formats.go`、`action.go` 等处。 |
+| [实例编排](../../../../internal/) | `config.go` 解析配置；`lifecycle.go`、`reverse.go` 管理正向拨号、反向握手与连接切换；`connection.go` 运行读循环并将帧分流到请求或上报队列。`inbound.go` 和 `send.go` 把 SDK 入口接到对应领域。`declarations/`、`formats.go` 管平台声明与消息绑定；`action.go` 把实例提供的调用函数交给统一的动作注册器。 |
+| [actions](../../../../internal/actions/) | 平台扩展动作按名称分目录，每个目录内的同名 Go 文件声明类型和目标策略。[register.go](../../../../internal/actions/register.go) 集中注册；`binding/` 共享类型化绑定和可信会话规则。贴表情要求实例提供固定在同一条已复核连接上的调用函数。 |
 | [protocol](../../../../internal/protocol/) | 共享消息、目标和错误语义，不管理连接或业务流程。 |
 | [inbound](../../../../internal/inbound/) | 归一化上报，持有忽略事件计数；实例负责队列及宿主交付。也负责把群历史响应转换成 SDK 归档记录。 |
 | [outbound](../../../../internal/outbound/) | 整链预检、规划与执行，调用媒体处理并记录逐项发送回执；媒体落盘和授权取件仍在父包。 |
@@ -27,11 +28,11 @@ SDK 提供运行时接口、标准消息/动作契约、注册表和 `adapter.Co
 
 - 独立命令 → 根包；根包 → `internal`。
 - `internal` → `client`、`event`、`segment`、`perm`。这是共享平台契约的现有边：公开客户端和适配器共用这些描述；不允许这些包反向导入运行实例，也不在公开包里编排平台 I/O。
-- 实例编排 → `inbound`、`outbound`、`transport`、`protocol`、`nodes`；子模块可引用自身子树及共享的 `protocol`，不能绕回实例或导入其他内部模块。五个子树中只有 `transport` 可直接使用 WebSocket 库；该限制不适用于负责拨号、握手和读循环的父包。五个子树仍可使用公开契约。父包的 SDK `ReadNodes` 入口按需组装 `nodes.Reader`；`outbound` 通过 `ReadNodes` 回调获取结果，不直接导入 `nodes`。
+- 实例编排 → `actions`、`inbound`、`outbound`、`transport`、`protocol`、`nodes`；子模块可引用自身子树及共享的 `protocol`，不能绕回实例或导入其他内部模块。这些子树中只有 `transport` 可直接使用 WebSocket 库；该限制不适用于负责拨号、握手和读循环的父包。这些子树仍可使用公开契约。父包的 SDK `ReadNodes` 入口按需组装 `nodes.Reader`；`outbound` 通过 `ReadNodes` 回调获取结果，不直接导入 `nodes`。
 - 集成测试 → 根包、模拟端及所需的公开平台包，不直接进入适配器实现。生产代码不导入模拟端。
 - 根包的 `Instance` 类型别名、`AdapterID` 常量与组件委托是公开入口的现有例外。改动方法集、资源绑定或泛型类型时，由适配器维护者复核，不把这个例外扩大成业务逻辑入口。
 
-第三方平台连接与 SDK 契约由对应模块使用；新增依赖遵循[贡献规则](../../../../CONTRIBUTING.zh-CN.md)。`./scripts/check-deps.sh` 自动检查当前 Go 构建配置下生产包的直接导入：四个公开平台包及其子包不得导入本模块 `internal/`，模拟端子树以外的生产包不得导入 `onebottest/`；同时检查五个内部子树的导入方向，以及非传输子树对 `github.com/coder/websocket`（含子包）的直接导入。`*_test.go` 不纳入。它不覆盖所有 Go 构建标签和平台组合，也不自动检查上述其余设计约定。包导入检查并不验证运行时状态归属、公开语义或 SDK 契约，仍需代码评审和公开入口测试。
+第三方平台连接与 SDK 契约由对应模块使用；新增依赖遵循[贡献规则](../../../../CONTRIBUTING.zh-CN.md)。`./scripts/check-deps.sh` 自动检查当前 Go 构建配置下生产包的直接导入：四个公开平台包及其子包不得导入本模块 `internal/`，模拟端子树以外的生产包不得导入 `onebottest/`；同时检查内部子树的导入方向，以及非传输子树对 `github.com/coder/websocket`（含子包）的直接导入。`*_test.go` 不纳入。它不覆盖所有 Go 构建标签和平台组合，也不自动检查上述其余设计约定。包导入检查并不验证运行时状态归属、公开语义或 SDK 契约，仍需代码评审和公开入口测试。
 
 ## 一条群消息怎样到达宿主
 
