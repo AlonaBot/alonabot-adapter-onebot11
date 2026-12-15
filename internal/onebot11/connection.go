@@ -11,6 +11,8 @@ import (
 	"github.com/coder/websocket"
 )
 
+const loginInfoAction = "get_login_info"
+
 // dial 使用配置凭证连接平台；握手错误脱敏，取消仍保留原始错误匹配关系。
 func (c *connectionConfig) dial(ctx context.Context) (*websocket.Conn, error) {
 	// 1. 凭证只交给当前端点，重定向返回响应供握手报告失败。
@@ -52,7 +54,8 @@ func (i *instance) exchange(ctx context.Context, source *receiveConnection, acti
 	// 1. 在写出请求前登记 echo，响应先到也能保留在独立的缓冲 channel。
 	i.mu.Lock()
 	current := i.conn
-	if current == nil || i.receiveCtx.Err() != nil || (source == nil && !current.ready) || (source != nil && source != current) {
+	if current == nil || i.receiveCtx.Err() != nil || (source != nil && source != current) ||
+		(!current.ready && (source == nil || action != loginInfoAction)) {
 		i.mu.Unlock()
 		return &sdk.Error{Code: errcode.Unavailable, Message: "onebot connection is closed"}
 	}

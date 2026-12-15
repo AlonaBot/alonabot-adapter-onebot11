@@ -75,6 +75,20 @@ c.Logger().Info("group queried", "name", result.Value.GroupName)
 
 类型化方法覆盖群管理、好友和群审批、群/成员/好友/陌生人查询、消息和转发查询、群及私聊文件 URL 查询、戳一戳与点赞。查询的 `Result[T]` 同时保留 `Value` 和完整 JSON `Raw`。`Call("get_msg", params)` 只接受声明的 API 名；Core 继续执行声明范围、实例、权限和父调用检查。业务调用沿用 Handler 的取消与期限。异步动作仍保留响应 `data`，包括对象、数组与 `null`；异步发送标记消息 ID 不可用。
 
+### 给消息贴表情
+
+使用当前会话绑定的 `client`，传入目标消息的平台消息 ID。每次添加一个 QQ 表情；同一消息需要多个表情时，按不同编号逐次调用：
+
+```go
+for _, id := range []string{"76", "128077"} {
+    if _, err := bound.AddReaction(client.AddReactionParams{MessageID: messageID, EmojiID: id}); err != nil {
+        return err
+    }
+}
+```
+
+这使用 NapCat 的 [`set_msg_emoji_like` 扩展](https://napcat.apifox.cn/226659104e0)，并非 OneBot 11 标准动作；未验证其他实现。实际可用性与支持的编号取决于实现端和账号。适配器在添加前核对消息是否属于绑定会话。各次调用独立，后续失败不会回滚已添加的表情，也不会自动重试。此接口不删除或查询表情，也不订阅表情事件。
+
 ### 设置或清除成员专属头衔
 
 在群消息 Handler 中，通过绑定当前会话的客户端设置成员头衔：

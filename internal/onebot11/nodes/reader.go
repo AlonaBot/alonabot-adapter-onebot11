@@ -83,7 +83,7 @@ func (r Reader) readNodes(ctx context.Context, to string, forward msg.ForwardSeg
 			callErr := r.Call(ctx, "get_msg", map[string]any{"message_id": item.PlatformMessageID}, &raw)
 			var readErr error
 			if len(raw) > 0 {
-				readErr = r.verifyMessageTarget(raw, item.PlatformMessageID, to)
+				readErr = protocol.VerifyMessageTarget(raw, item.PlatformMessageID, to, r.AccountID)
 				if readErr == nil {
 					item, readErr = r.readNode(ctx, to, raw, ancestors, nodePath)
 				}

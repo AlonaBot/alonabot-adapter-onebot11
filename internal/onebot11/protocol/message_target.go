@@ -1,4 +1,4 @@
-package nodes
+package protocol
 
 import (
 	"encoding/json"
@@ -7,8 +7,8 @@ import (
 	msg "github.com/AlonaBot/AlonaBot/sdk/message"
 )
 
-// verifyMessageTarget 在读取正文和媒体前核对平台返回的原消息归属。
-func (r Reader) verifyMessageTarget(raw json.RawMessage, id, to string) error {
+// VerifyMessageTarget 在读取正文和媒体前核对平台返回的原消息归属。
+func VerifyMessageTarget(raw json.RawMessage, id, to, accountID string) error {
 	// 1. 核对请求 ID，避免将其他消息的正文当作本次查询结果。
 	var location struct {
 		MessageID   json.Number `json:"message_id"`
@@ -26,7 +26,7 @@ func (r Reader) verifyMessageTarget(raw json.RawMessage, id, to string) error {
 		return fmt.Errorf("get_msg message_id %q does not match requested %q", location.MessageID, id)
 	}
 
-	// 2. ReadNodes 已校验 to；递归查询沿用该会话，群消息还需群号匹配。
+	// 2. 调用方已校验 to，群消息还需群号匹配。
 	_, chatType, chatID, _, _ := msg.ParseSID(to)
 	kind := "private"
 	if chatType == msg.ChatGroup {
@@ -44,7 +44,7 @@ func (r Reader) verifyMessageTarget(raw json.RawMessage, id, to string) error {
 
 	// 3. 私聊以发送者识别对端；机器人发出的消息改用收件人，字段缺失也会报错。
 	peer := location.Sender.UserID
-	if string(peer) == r.AccountID {
+	if string(peer) == accountID {
 		peer = location.TargetID
 	}
 	if peer == "" || string(peer) != chatID {

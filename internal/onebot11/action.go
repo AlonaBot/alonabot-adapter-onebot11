@@ -15,6 +15,7 @@ import (
 // actionBindings 将公开参数与作用域绑定到原始平台动作。
 func actionBindings() []adapter.ActionBinding[*instance] {
 	return []adapter.ActionBinding[*instance]{
+		reactionBinding(),
 		bindAction(action.Action[client.GetGroupFileURLParams, map[string]any]("onebot11.get_group_file_url", 1, action.ScopeChat)),
 		bindAction(action.Action[client.GetPrivateFileURLParams, map[string]any]("onebot11.get_private_file_url", 1, action.ScopeChat)),
 		bindAction(action.Action[client.SetGroupBanParams, map[string]any]("onebot11.set_group_ban", 1, action.ScopeChat)),

@@ -203,7 +203,7 @@ func (i *instance) login(ctx context.Context, source *receiveConnection) (adapte
 		UserID   *int64  `json:"user_id"`
 		Nickname *string `json:"nickname"`
 	}
-	if err := i.exchange(ctx, source, "get_login_info", nil, &login); err != nil {
+	if err := i.exchange(ctx, source, loginInfoAction, nil, &login); err != nil {
 		return adapter.Account{}, err
 	}
 	if login.UserID == nil || *login.UserID <= 0 || login.Nickname == nil {

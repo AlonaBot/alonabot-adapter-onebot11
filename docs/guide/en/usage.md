@@ -87,6 +87,20 @@ c.Logger().Info("group queried", "name", result.Value.GroupName)
 
 Typed methods cover group management, friend/group approvals, group/member/friend/stranger queries, messages and forwards, group/private file URLs, pokes, and likes. Query `Result[T]` retains both `Value` and full JSON `Raw`. `Call("get_msg", params)` accepts only declared API names; Core applies declaration scope, instance, permission, and parent-call checks. Calls inherit handler cancellation and deadlines. Asynchronous actions retain response `data`, including objects, arrays, and `null`; asynchronous sends mark the message ID unavailable.
 
+### Add emoji reactions
+
+Use the current conversation's bound `client` and the target's platform message ID. Each call adds one QQ emoji. To add more than one to the same message, call the action per emoji ID:
+
+```go
+for _, id := range []string{"76", "128077"} {
+    if _, err := bound.AddReaction(client.AddReactionParams{MessageID: messageID, EmojiID: id}); err != nil {
+        return err
+    }
+}
+```
+
+This uses NapCat's [`set_msg_emoji_like` extension](https://napcat.apifox.cn/226659104e0), not a standard OneBot 11 action. Other implementations are not verified. Availability and supported IDs vary by implementation and account. The adapter checks that the message belongs to the bound session before adding the reaction. Successful calls are independent; a later failure neither rolls back an earlier emoji nor triggers a retry. This API does not remove or list reactions, or subscribe to reaction events.
+
 ### Set or clear a member's special title
 
 From a group handler, use the bound client to set a member's title:
