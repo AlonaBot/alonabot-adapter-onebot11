@@ -109,7 +109,7 @@ Before migrating declarations, capture the complete Descriptor or a real Session
 
 [Core development](https://github.com/AlonaBot/AlonaBot/blob/main/docs/agent/development/README.md) · [Component developer docs](https://alonabot.github.io/en/docs/tutorial/project)
 
-Local checks have covered typed handlers for complete notices/requests, reverse authentication and account rechecks through Core HTTP, SDK media URL/shared-path lease cleanup, and slow-fetch cancellation. Simulator checks and real-platform acceptance provide separate evidence. See the [recorded SnowLuma issue](../../guide/usage.md#known-platform-issue).
+Local checks have covered typed handlers for complete notices/requests, reverse authentication and account rechecks through Core HTTP, SDK media URL/shared-path lease cleanup, and slow-fetch cancellation. Simulator checks and real-platform acceptance provide separate evidence. See the [recorded SnowLuma issue](../../guide/deployment.md#known-platform-issue).
 
 For cross-repository rich-message development, keep a dedicated `tmp/go.work` in the ignored directory, listing only this repository and its Core checkout, and set `GOWORK` explicitly. Set `GOWORK=off` when validating the remote SDK pinned in `go.mod`. `alonabot test .` uses a real offline Session to validate extension purpose/example/schema registration. `TestRichMessageDelivery` drives the public adapter and `onebottest` to verify bot-authored/message-reference nodes and raw extension delivery.
 

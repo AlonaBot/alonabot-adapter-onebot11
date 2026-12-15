@@ -10,7 +10,7 @@
 | [运行实例](../../../internal/onebot11/onebot11.go) | 管理账号、连接、队列和取消；Adapter 持有反向模式实例表，实例持有当前连接与 echo 序号，单条连接持有待应答请求和账号复核结果。这些是进程内状态。 |
 | [实例编排](../../../internal/onebot11/) | `config.go` 解析配置；`lifecycle.go`、`reverse.go` 管理正向拨号、反向握手与连接切换；`connection.go` 运行读循环并将帧分流到请求或上报队列。`inbound.go` 和 `send.go` 把 SDK 入口接到对应领域。平台声明与绑定仍在 `declarations/`、`formats.go`、`action.go` 等处。 |
 | [protocol](../../../internal/onebot11/protocol/) | 共享消息、目标和错误语义，不管理连接或业务流程。 |
-| [inbound](../../../internal/onebot11/inbound/) | 归一化上报，持有忽略事件计数；实例负责队列及宿主交付。 |
+| [inbound](../../../internal/onebot11/inbound/) | 归一化上报，持有忽略事件计数；实例负责队列及宿主交付。也负责把群历史响应转换成 SDK 归档记录。 |
 | [outbound](../../../internal/onebot11/outbound/) | 整链预检、规划与执行，调用媒体处理并记录逐项发送回执；媒体落盘和授权取件仍在父包。 |
 | [nodes](../../../internal/onebot11/nodes/) | 查询转发资源与消息引用，按当前递归路径防止循环，保留可读节点并返回部分错误。 |
 | [transport](../../../internal/onebot11/transport/) | 单连接写请求、关联 echo、解码应答，并在连接失效时结束在途请求。 |
@@ -42,3 +42,17 @@ SDK 提供运行时接口、标准消息/动作契约、注册表和 `adapter.Co
 ## 出站回执
 
 连接回执按同一连接的 echo 匹配，平台明确拒绝与发出后无法确认分别处理；后者不代表没有发送，不能据此自动重发。出站回执按物理动作记录，并保留原始片段下标。动作已被平台接受时，即使平台没有提供消息 ID，或后续发生清理错误，也保留已接受事实。首次失败后不继续发送，保留此前已确认的结果及后续未尝试项。
+
+## 群历史读取与分页
+
+[实例入口](../../../internal/onebot11/history.go)实现 SDK `adapter.HistoryReader`。能力声明只识别群聊，不探测平台实现是否支持历史动作。[历史转换](../../../internal/onebot11/inbound/history.go)通过实例传入的调用函数，在已复核连接上请求 `get_group_msg_history`，不接触连接或宿主实时事件队列。
+
+- 请求的实例与群号由 `Session` 校验；续页 token 只编码正整数 `message_seq`，不携带账号或群号，也不是鉴权凭证。调用方应在同一实例与会话继续分页。返回项声明了群号、消息类别或账号时，明确不匹配的记录被拒绝；缺少可选标识不能据此判定跨会话。发送方向按当前账号与发送者比较。
+- 分页依据同一会话、时间过滤前的最小有效序号。下一页必须向更早的序号推进；空页或短页本身不证明到头，只有 `is_end=true` 或 `has_more=false` 才确认结束。时间过滤是 `[Since, Until)`，不替代平台游标。
+- 排障时先区分请求或平台动作失败、响应没有 `messages`、以及逐条转换失败。转换或推进失败时可能同时返回可用记录和 `Unavailable`，不要把这类结果当作完整归档。验证入口见 [TestGroupHistoryPagination](../../../integration/history_test.go)。
+
+## 扩展事件投影
+
+[公开载荷](../../../event/event.go)与[投影规则](../../../internal/onebot11/inbound/extension_fields.go)共同约定平台字段如何进入 SDK。注册和投影共用事件定义表；具体载荷的规则在初始化时按结构体字段声明顺序生成，之后只读。通用 notice/request 不使用这套投影。
+
+投影只纳入已导出且具有显式 `json` 名的字段，跳过 `json:"-"`；JSON 选项不会把输入字段变成可选项。`onebot:"account"` 以 `json.Number` 保留账号精度并输出字符串；`UploadedFile` 仅保留公开文件字段，其他字段原样投影。缺字段或转换失败按声明顺序报告首个错误。调整字段名、顺序、类型或标签前，按[版本与兼容性](../standards/README.zh-CN.md#版本与兼容性)核对已有载荷与错误语义，并运行离线 Session 注册和受影响的事件交付测试。

@@ -2,7 +2,7 @@
 
 [English](configuration.md)
 
-以下字段用于配置单个实例。[配置 Schema](../../adapter_config_schema.json) 声明字段类型、显示条件及默认模式，[启动校验](../../internal/onebot11/config.go) 按模式检查必填项。配置示例见[使用指南](../guide/usage.zh-CN.md)。
+以下字段用于配置单个实例。[配置 Schema](../../adapter_config_schema.json) 声明字段类型、显示条件及默认模式，[启动校验](../../internal/onebot11/config.go) 按模式检查必填项。配置示例见[实例配置](../guide/configuration.zh-CN.md)。
 
 | 字段 | JSON 类型 | 适用模式 / 是否必填 | 默认值、空值行为与限制 |
 | --- | --- | --- | --- |

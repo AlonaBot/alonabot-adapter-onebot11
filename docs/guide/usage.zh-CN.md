@@ -1,32 +1,12 @@
-# OneBot 11 使用与配置
+# OneBot 11 日常使用
 
-[English](usage.md)
+[English](usage.md) · [指南索引](README.md)
 
-使用 Core v0.6.0 或更高版本，协议主版本为 2。安装入口见 [README](../../README.zh-CN.md)，SDK 与打包器固定到 `go.mod`。
+账号尚未连通时，请先[跑通第一条消息](quickstart.zh-CN.md)。本页用于查询功能及插件中的操作方式。
 
 ## 配置实例
 
-字段、默认值与适用条件见[配置字段参考](../reference/configuration.zh-CN.md)。
-
-在 Core 的 `adapters.onebot11` 下指定 `package: "alonabot-adapter-onebot11"`，在 `instances` 中配置各实例：
-
-```json
-{
-  "mode": "forward",
-  "ws_url": "ws://127.0.0.1:3001",
-  "access_token": "平台端设置的凭证"
-}
-```
-
-正向连接启动时调用 `get_login_info`。重连后复核账号，账号改变时报告故障；已经写出的业务请求按结果未知返回。实现端应上报数组格式的消息。
-
-反向连接配置如下，实例启动即返回并等待实现端连入：
-
-```json
-{"mode":"reverse","self_id":"123456789","access_token":"平台凭证"}
-```
-
-实现端连接 `<Core base_url>/plugins/alonabot-adapter-onebot11/ws/<instance_id>`，reverse 的 `access_token` 必须非空。实现端可用 `Authorization: Bearer <access_token>` 或 `access_token` 查询参数鉴权，并携带`X-Self-ID: <self_id>` 和 `X-Client-Role: Universal`。未知实例返回 404，凭证错误返回 401，身份或角色错误返回 403，重复连接返回 409。每次连入均通过 `get_login_info` 复核；离线期间发送与动作返回 `UNAVAILABLE`。正向和反向连接均仅在当前连接通过复核后开放业务请求（含查询与发送）；仅用于复核的 `get_login_info` 可在此之前发出，且仅发往待复核的连接。
+正向、反向配置示例见[场景配置](configuration.zh-CN.md)。
 
 ## 会话与消息句柄
 
@@ -36,12 +16,7 @@ Core 升级时迁移状态库中的会话记录。若自己的插件或脚本保
 
 ## 媒体部署
 
-HTTPS URL 直接交给协议端，同实例的入站媒体使用平台文件标识复用。内联来源保留 `base64://`。上传的 `media_ref` 可选两条路径：
-
-- **共享目录**：配置 `"media_dir":{"local":"/Adapter可见目录","remote":"/协议端可见目录"}`。`remote` 省略或留空时沿用 `local`。两个路径映射同一目录；Adapter 写随机文件，协议端通过 `file://` 读取，最后一次使用它的父操作结束后删除，包括失败、取消和结果未知。目录需预先存在，并允许两个进程读写。
-- **隔离卷或远程协议端**：省略 `media_dir`，通过 Core 的临时媒体 URL 取件。配置 `media_url_base` 为协议端可达的 Core 地址；留空沿用 Core 配置。取件失败保留平台错误。
-
-入站 image、video、record 和 file 转成 SDK 媒体片段。`url` 为 HTTP/HTTPS 时支持按需读取，调用取消会终止慢取件；文件只有 `file_id` 时保留片段及名称、大小、busid、file_hash，在读取时按来源群/私聊查询地址。其他缺少可读来源的媒体标记 `Unreadable`。完整原文始终保存在 `PlatformPayload`。
+临时 URL、共享目录及入站读取见[媒体部署](deployment.zh-CN.md#媒体部署)。
 
 ## 消息、事件与动作
 
@@ -52,6 +27,8 @@ HTTPS URL 直接交给协议端，同实例的入站媒体使用平台文件标�
 `segment` 包提供 `Face`、`JSON`、`XML`、`Music`、`Share`、`Location`、`Contact`、`Empty` 和 `Raw` 载荷，以及 `NewFace`、`AtAll`、`NewJSON`、`NewXML`、`NewMusic`、`NewShare`、`NewLocation`、`RPS`、`Dice`、`Shake`、`NewContact` 构造函数。`Raw.Data` 保存完整 data JSON 字符串，SDK 声明按字符串传输以保留全部字段与数字精度。`onebot11.face` 与 `onebot11.at_all` 支持收发；json、xml、music、share、location、rps、dice、shake、contact、markdown 通过对应声明的 extension 保留完整 `data`，也可交给协议端发送。未知段保存在可收发的 `onebot11.segment` 扩展中。入站 forward 保留平台资源标识，通过 `c.GetSegments[message.ForwardSegment]()` 展开；发送使用 SDK `ForwardItem`。`segment.ForwardRef(id)` 为 OneBot 专有资源引用，Adapter 在发送前自行查询，并按目标重建节点。
 
 ### 补拉群聊历史
+
+历史补拉需要同时包含此能力的适配器和 Core/SDK。当前源码的 SDK 锁定为 `v0.6.2-0.20261213170722-ed74002a5a4e`；不要从 Core 的安装最低版本推断某个已发布的 Core 或适配器包含历史补拉。
 
 插件可通过 `history.Pull` 读取群聊历史。NapCat 和 Lagrange.OneBot 提供 `get_group_msg_history` 扩展，具体可用性取决于版本和账号权限。私聊不支持。`history.SupportsPull` 查询实例声明的会话能力；实现端缺少动作时，拉取返回 `errcode.Unsupported`。
 
@@ -178,10 +155,24 @@ sentences := client.SplitSentences(text)
 
 `ButtonsText` 保留标签和 URL，并给回调按钮添加「无法交互」提示。`SplitSentences` 一次性按句末标点或换行切分，连接全部结果可还原原文；发送仍使用既有 `Send` / `Stream`。
 
+## 平台能力
+
+| 能力 | 支持情况 |
+| --- | --- |
+| 会话类型 | 私聊、群聊；频道和话题暂不支持 |
+| [历史补拉](#补拉群聊历史) | 仅群聊，需实现端提供 `get_group_msg_history`；私聊不支持 |
+| 收发消息 | 普通文本、图片、视频、语音、文件、提及、OneBot 表情、全体提及 |
+| 媒体 | HTTPS URL、Core 媒体引用、入站媒体复用、内联 Base64；上传媒体支持临时 URL 或共享目录交付 |
+| 引用回复 | 支持同会话、同实例的一条引用，附在首条普通消息上（含视频、语音）；首个操作为文件或转发、以及转发节点内引用暂不支持 |
+| 合并转发 | 支持自编节点与同会话、同实例的已有消息混排、递归节点、节点内文件及原消息查询 |
+| 撤回与编辑 | 支持撤回及撤回事件；消息编辑暂不支持 |
+| Markdown 与富文本 | 通用出站 Markdown 和富文本暂不支持；入站 Markdown 可解析，`onebot11.markdown` 扩展发送取决于实现端 |
+| 按钮与交互回调 | 暂不支持 |
+| 平台命令菜单 | 暂不支持 |
+| 事件与动作 | 成员进退群、通知和请求；群管理、好友与加群审批、消息和文件地址查询等平台动作 |
+
 ## 已知平台问题
 
-SnowLuma v2.4.2 的实测记录显示，接收端可能将部分嵌套资源返回为 `m_resid=""` 的 XML，导致对应正文与子节点缺失。此时 `GetSegments[message.ForwardSegment]()` 同时返回仍可读的节点和读取错误。该协议端问题影响部分群聊反向发送及混合正文/子转发的完整读取。
+见[SnowLuma 已知问题记录](deployment.zh-CN.md#已知平台问题)。
 
 协议字段依据 [OneBot 11 消息段](https://github.com/botuniverse/onebot-11/blob/master/message/segment.md)和[公开 API](https://github.com/botuniverse/onebot-11/blob/master/api/public.md)，上传文件、poke 和 markdown 的具体支持取决于实现端响应。
-
-[开发与验证](../agent/development/README.zh-CN.md) · [打包与发布](../agent/releasing.zh-CN.md)

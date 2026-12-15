@@ -1,32 +1,12 @@
 # Using OneBot 11
 
-[简体中文](usage.zh-CN.md)
+[Simplified Chinese](usage.zh-CN.md) · [Guide index](README.md)
 
-Use Core v0.6.0 or later with protocol major version 2. See [README](../../README.md) for installation. `go.mod` pins the SDK and packager.
+Start with the [first-message check](quickstart.md) if the account is not connected. Use this guide for supported operations and how to call them from a plugin.
 
 ## Configure an instance
 
-See the [configuration reference](../reference/configuration.md) for fields, defaults, and when they apply.
-
-Under Core's `adapters.onebot11`, set `package: "alonabot-adapter-onebot11"` and configure accounts in `instances`. Forward mode:
-
-```json
-{
-  "mode": "forward",
-  "ws_url": "ws://127.0.0.1:3001",
-  "access_token": "the implementation's credential"
-}
-```
-
-Forward startup calls `get_login_info`. Reconnection rechecks the account and reports a fault if it changed. Business requests already written to the connection return an unknown outcome. Configure the implementation to report array-form messages.
-
-Reverse mode starts immediately and waits for a connection:
-
-```json
-{"mode":"reverse","self_id":"123456789","access_token":"platform credential"}
-```
-
-The implementation connects to `<Core base_url>/plugins/alonabot-adapter-onebot11/ws/<instance_id>`. Reverse `access_token` must be nonempty. Authenticate with `Authorization: Bearer <access_token>` or the `access_token` query parameter, and include `X-Self-ID: <self_id>` and `X-Client-Role: Universal`. Unknown instances return 404, bad credentials 401, wrong identity or role 403, and duplicate connections 409. Every connection is rechecked with `get_login_info`. Offline sends and actions return `UNAVAILABLE`. In both forward and reverse modes, business requests (including queries and sends) are allowed only after the current connection passes verification. The only exception is the verification call to `get_login_info`, which is sent only to the connection being checked.
+See [forward and reverse setup](configuration.md) for the instance examples.
 
 ## Sessions and message handles
 
@@ -36,12 +16,7 @@ Core migrates session records in its state database on upgrade. If a plugin or s
 
 ## Deploy media access
 
-HTTPS URLs pass directly to the implementation. Inbound media from the same instance reuses platform file identifiers; inline sources retain `base64://`. Uploaded `media_ref` supports two deployment paths:
-
-- **Shared directory**: configure `"media_dir":{"local":"/adapter-visible/path","remote":"/implementation-visible/path"}`. Empty or omitted `remote` uses `local`. Both paths map to the same directory. The adapter writes random files, and the implementation reads them through `file://`. Files are removed when their last parent operation ends, including failure, cancellation, and unknown outcomes. Create the directory first and grant both processes read/write access.
-- **Separate volumes or remote implementation**: omit `media_dir` and use Core temporary media URLs. Set `media_url_base` to a Core address reachable by the implementation, or leave it empty to use Core settings. Retrieval failures preserve the platform error.
-
-Inbound image, video, record, and file become SDK media segments. HTTP/HTTPS `url` values support on-demand reads, and cancellation stops slow retrievals. Files with only `file_id` retain their segment, name, size, busid, and file_hash; reads query the URL in the originating group/private chat. Other media without a readable source is marked `Unreadable`. `PlatformPayload` always retains the complete original payload.
+See [media deployment](deployment.md#deploy-media-access) for temporary URLs, shared directories, and inbound reads.
 
 ## Messages, events, and actions
 
@@ -52,6 +27,8 @@ Merged forwards support files and recursive nodes; depth constraints follow the 
 `SendResult.PartResults` includes child-resource uploads and parent sends. Each physical operation retains segment indices, platform message ID, explicit rejection, unknown outcome, and unattempted state. Midway failures preserve successful receipts and return overall `PARTIAL`. File uploads and asynchronous responses can succeed without a message ID. Deletion calls `delete_msg` in input order.
 
 ### Pull group history
+
+History pull needs both a compatible adapter and a Core/SDK build that includes the history API. This source tree pins SDK `v0.6.2-0.20261213170722-ed74002a5a4e`; the Core installation minimum does not imply any given published Core or adapter has history pull.
 
 Plugins can call `history.Pull` for group chats. NapCat and Lagrange.OneBot provide the `get_group_msg_history` extension, subject to version and account permissions. Private chats are unsupported. `history.SupportsPull` checks the instance's declared chat support. A missing action returns `errcode.Unsupported` on pull.
 
@@ -192,10 +169,24 @@ sentences := client.SplitSentences(text)
 
 `ButtonsText` retains labels and URLs, and marks callback buttons as unavailable for interaction. `SplitSentences` splits once at sentence-ending punctuation or newlines; concatenating all results reproduces the original text. Sending still uses `Send` / `Stream`.
 
+## Platform capabilities
+
+| Capability | Support |
+| --- | --- |
+| Conversation types | Private and group chats; channels and threads are not yet supported |
+| [History](#pull-group-history) | Group chats require `get_group_msg_history`; private chats are unsupported |
+| Incoming and outgoing messages | Plain text, images, videos, voice recordings, files, mentions, OneBot faces, and group-wide mentions |
+| Media | HTTPS URLs, Core media references, incoming media reuse, and inline Base64; uploaded media uses temporary URLs or a shared directory |
+| Quoted replies | One reference from the same conversation and instance, attached to the first ordinary message (including video or voice); replies on an initial file or forward operation, and replies inside forward nodes, are not yet supported |
+| Forwarded messages | Mix authored nodes with existing messages from the same conversation and instance; supports recursive nodes, files within nodes, and original-message queries |
+| Recall and editing | Message recall and recall events supported; editing is not yet supported |
+| Markdown and rich text | Generic outgoing Markdown and rich text are not yet supported; incoming Markdown is parsed, and sending the `onebot11.markdown` extension depends on the implementation |
+| Buttons and interaction callbacks | Not yet supported |
+| Platform command menus | Not yet supported |
+| Events and actions | Member joins and departures, notices, and requests; platform actions for group management, friend and group approvals, message queries, and file URL queries |
+
 ## Known platform issue
 
-In recorded SnowLuma v2.4.2 tests, some nested resources arrived as XML with `m_resid=""`, losing their body text and child nodes. In this case, `GetSegments[message.ForwardSegment]()` returns the nodes that remain readable alongside the read error. The implementation issue affects complete reads for some reverse group sends and mixed body/child-forward messages.
+See [the recorded SnowLuma issue](deployment.md#known-platform-issue).
 
 Protocol fields follow [OneBot 11 segments](https://github.com/botuniverse/onebot-11/blob/master/message/segment.md) and [public APIs](https://github.com/botuniverse/onebot-11/blob/master/api/public.md). File uploads, poke, and markdown support depend on the implementation's response.
-
-[Development and verification](../agent/development/README.md) · [Packaging and releases](../agent/releasing.md)
