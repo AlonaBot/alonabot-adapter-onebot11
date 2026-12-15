@@ -29,6 +29,11 @@ func New(conn *websocket.Conn, mu *sync.Mutex, safeError func(error) error, reda
 	return &Session{Conn: conn, mu: mu, safeError: safeError, redact: redact, pending: make(map[string]chan apiResult)}
 }
 
+// SynchronousData 保存同步回执的原始 data；接受异步回执的调用仍使用原结果类型。
+type SynchronousData struct {
+	Raw json.RawMessage
+}
+
 type apiResponse struct {
 	Status  string          `json:"status"`
 	Retcode *int            `json:"retcode"` // nil 表示缺少字段，区别于成功码 0。
@@ -98,6 +103,12 @@ func (s *Session) decodeResult(action string, received apiResult, result any) er
 	}
 	if received.response.Status != "failed" && received.response.Status != "ok" && received.response.Status != "async" {
 		return &protocol.CallError{Cause: errcode.Unavailable.New("invalid onebot response status " + s.redact(received.response.Status)), Attempted: true}
+	}
+	if syncData, ok := result.(*SynchronousData); ok {
+		if received.response.Status == "async" {
+			return &protocol.CallError{Cause: errcode.Unavailable.New("onebot response is not a synchronous confirmation"), Attempted: true}
+		}
+		result = &syncData.Raw
 	}
 	if (received.response.Status != "ok" && received.response.Status != "async") || (*received.response.Retcode != 0 && received.response.Status != "async") {
 		message := fmt.Sprintf("onebot API %s returned status %q retcode %d", action, received.response.Status, *received.response.Retcode) + " " + received.response.Message + " " + received.response.Wording
