@@ -29,7 +29,7 @@ Follow the [quickstart](docs/guide/en/quickstart.md) to enable Universal WebSock
 
 ## Configuration
 
-See the [instance configuration guide](docs/guide/en/configuration.md) for forward and reverse WebSocket settings, or the [configuration reference](docs/reference/configuration.md) for fields and defaults.
+See the [instance configuration guide](docs/guide/en/configuration.md) for forward and reverse WebSocket settings, or the [configuration reference](docs/reference/en/configuration.md) for fields and defaults.
 
 ## Platform capabilities
 
@@ -41,6 +41,6 @@ See the [platform capabilities](docs/guide/en/usage.md) for implementation-depen
 
 ## Documentation
 
-[User guides](docs/guide/README.md) · [Development](docs/agent/development/README.md) · [All documentation](docs/README.md)
+[User guides](docs/guide/README.md) · [Development](docs/agent/en/development/README.md) · [All documentation](docs/README.md)
 
 License: [MIT](LICENSE). The [OneBot logo](https://github.com/botuniverse/onebot/blob/d533f0fca3bd14781d4461776dba8d907d9de253/specs/assets/images/logo.png) is by OneBot Community and is used unchanged under the MIT License; its copyright notice is included in [LICENSE](LICENSE).

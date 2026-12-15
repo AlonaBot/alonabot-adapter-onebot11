@@ -6,7 +6,7 @@ Use **forward** when the adapter can reach the OneBot implementation. Use **reve
 
 ## Configure an instance
 
-See the [configuration reference](../../reference/configuration.md) for fields, defaults, and when they apply.
+See the [configuration reference](../../reference/en/configuration.md) for fields, defaults, and when they apply.
 
 Under Core's `adapters.onebot11`, set `package: "alonabot-adapter-onebot11"` and configure accounts in `instances`.
 

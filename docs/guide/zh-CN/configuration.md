@@ -6,7 +6,7 @@ Adapter 能访问实现端时选**正向**，需要实现端主动连接 Core �
 
 ## 配置实例
 
-字段、默认值与适用条件见[配置字段参考](../../reference/configuration.zh-CN.md)。
+字段、默认值与适用条件见[配置字段参考](../../reference/zh-CN/configuration.md)。
 
 在 Core 的 `adapters.onebot11` 下指定 `package: "alonabot-adapter-onebot11"`，在 `instances` 中配置各实例。
 

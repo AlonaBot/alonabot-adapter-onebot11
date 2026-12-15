@@ -29,7 +29,7 @@ alonabot install alonabot-adapter-onebot11
 
 ## 配置
 
-正向与反向 WebSocket 的设置见[实例配置](docs/guide/zh-CN/configuration.md)，字段及默认值见[配置参考](docs/reference/configuration.zh-CN.md)。
+正向与反向 WebSocket 的设置见[实例配置](docs/guide/zh-CN/configuration.md)，字段及默认值见[配置参考](docs/reference/zh-CN/configuration.md)。
 
 ## 平台能力
 
@@ -41,6 +41,6 @@ alonabot install alonabot-adapter-onebot11
 
 ## 文档
 
-[使用指南](docs/guide/README.md) · [源码开发](docs/agent/development/README.zh-CN.md) · [全部文档](docs/README.md)
+[使用指南](docs/guide/README.md) · [源码开发](docs/agent/zh-CN/development/README.md) · [全部文档](docs/README.md)
 
 许可：[MIT](LICENSE)。[OneBot 标识](https://github.com/botuniverse/onebot/blob/d533f0fca3bd14781d4461776dba8d907d9de253/specs/assets/images/logo.png)由 OneBot Community 提供，以 MIT 许可原样使用；版权声明已保留在 [LICENSE](LICENSE) 中。
