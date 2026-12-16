@@ -10,13 +10,13 @@ for file in scripts/*.sh scripts/hooks/commit-msg; do
 done
 for tool in golangci-lint alonabot; do
   if ! command -v "$tool" >/dev/null 2>&1; then
-    printf '%s is required; see docs/agent/development/README.md for the project toolchain.\n' "$tool" >&2
+    printf '%s is required; see docs/agent/en/development/README.md for the project toolchain.\n' "$tool" >&2
     exit 1
   fi
 done
 git diff --check
 git diff --cached --check
-# 文件清单及 Schema 检查只写入临时目录。
+# 临时目录只保存格式检查的文件清单。
 mkdir -p tmp
 check_dir=$(mktemp -d "$PWD/tmp/check.XXXXXXXX")
 trap 'rm -rf -- "$check_dir"' 0
@@ -34,11 +34,6 @@ if [ -n "$unformatted" ]; then
   exit 1
 fi
 go run github.com/AlonaBot/AlonaBot/scripts/commentcheck@v0.6.0-dev.0.0.20261208002831-7576aec7ce8d .
-
-# 执行与 go generate 相同的生成器，不触碰源码。
-go build -mod=readonly -o "$check_dir/generate-schema" ./internal/schema
-(cd "$check_dir" && ./generate-schema)
-cmp adapter_config_schema.json "$check_dir/adapter_config_schema.json"
 
 ./scripts/check-deps.sh
 go vet -mod=readonly ./...

@@ -6,7 +6,7 @@ import (
 
 	"github.com/AlonaBot/AlonaBot/sdk/adapter"
 	"github.com/AlonaBot/AlonaBot/sdk/component"
-	implementation "github.com/AlonaBot/alonabot-adapter-onebot11/internal/onebot11"
+	implementation "github.com/AlonaBot/alonabot-adapter-onebot11/internal"
 )
 
 // AdapterID 标识平台名称。
@@ -27,5 +27,3 @@ var _ adapter.HTTPRegistrar = (*oneBotComponent)(nil)
 func New() adapter.Adapter[*Instance] {
 	return &oneBotComponent{implementation.New(component.FromFS(projectFiles))}
 }
-
-//go:generate go run ./internal/schema
