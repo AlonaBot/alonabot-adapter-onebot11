@@ -10,7 +10,7 @@ Start at the [maintainer guide](../README.md#find-your-task) for source and veri
 | --- | --- |
 | [Public entry](../../../../onebot11.go) | `New()` exposes the generic SDK Adapter and embeds component resources; `AdapterID` and `Instance` keep their public names. No OneBot protocol handling. |
 | [Instance orchestration](../../../../internal/) | Parses configuration, dials or accepts connections, handles reconnects and routes WebSocket frames. The Adapter owns the reverse instance table, each instance owns account, connection, echo sequence, queues and cancellation, and each connection owns its pending requests and account verification result. |
-| [actions](../../../../internal/actions/) | Each platform action exposes one handler in its own Go package. [register.go](../../../../internal/actions/register.go) owns the SDK declarations and registers them directly; [dispatch](../../../../internal/dispatch/) shares trusted session rules and platform calls. Reaction calls use a single verified connection supplied by the instance. |
+| [actions](../../../../internal/actions/) | [register.go](../../../../internal/actions/register.go) declares SDK actions, binding ordinary actions directly to shared [dispatch](../../../../internal/dispatch/) policies and platform calls. Poke keeps its platform routing in a separate package; reaction uses a single verified connection supplied by the instance. |
 | [protocol](../../../../internal/protocol/) | Shared message, target and error semantics; no connection or workflow state. |
 | [inbound](../../../../internal/inbound/) | Normalizes reports, counts ignored events and maps group history into SDK records. The parent instance owns queues and delivery. |
 | [outbound](../../../../internal/outbound/) | Validates chains, plans and executes sends, records receipts. The parent owns media storage and authorized retrieval. |
@@ -27,7 +27,7 @@ Arrows describe static Go imports, not runtime data flow.
 
 - Command → root package → implementation. The root alias, constant and delegation preserve the public entry; review method sets, resource binding and generic types when changing them.
 - Implementation → public platform contracts, not the reverse. Public packages do not orchestrate platform I/O.
-- Parent orchestration → `actions`, `inbound`, `outbound`, `transport`, `protocol`, `nodes`. Each subtree can import its own subtree, shared `protocol` and public contracts, not the parent or other internal peers. Only `transport` imports WebSocket within those subtrees; the parent still handles dialing, handshakes and reads. The parent supplies node lookup to `outbound` by callback.
+- Parent orchestration → `actions`, `inbound`, `outbound`, `transport`, `protocol`, `nodes`. Each subtree can import its own subtree, shared `protocol` and public contracts, not the parent or other internal peers. `actions` may also import `dispatch`. Only `transport` imports WebSocket within those subtrees; the parent still handles dialing, handshakes and reads. The parent supplies node lookup to `outbound` by callback.
 - Integration tests use public entry points and the simulator. Production packages outside the simulator do not import it.
 
 `./scripts/check-deps.sh` checks direct production imports in the active Go build configuration. It excludes `*_test.go`, does not cover every platform or tag, and cannot enforce state ownership or compatibility. Follow [contributing](../../../../CONTRIBUTING.md) before adding dependencies.

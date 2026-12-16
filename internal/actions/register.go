@@ -9,29 +9,8 @@ import (
 	"github.com/AlonaBot/AlonaBot/sdk/adapter"
 	"github.com/AlonaBot/AlonaBot/sdk/errcode"
 	"github.com/AlonaBot/alonabot-adapter-onebot11/client"
-	"github.com/AlonaBot/alonabot-adapter-onebot11/internal/actions/forwardmessage"
-	"github.com/AlonaBot/alonabot-adapter-onebot11/internal/actions/friendlist"
-	"github.com/AlonaBot/alonabot-adapter-onebot11/internal/actions/friendrequest"
-	"github.com/AlonaBot/alonabot-adapter-onebot11/internal/actions/groupadmin"
-	"github.com/AlonaBot/alonabot-adapter-onebot11/internal/actions/groupfileurl"
-	"github.com/AlonaBot/alonabot-adapter-onebot11/internal/actions/groupinfo"
-	"github.com/AlonaBot/alonabot-adapter-onebot11/internal/actions/groupleave"
-	"github.com/AlonaBot/alonabot-adapter-onebot11/internal/actions/grouplist"
-	"github.com/AlonaBot/alonabot-adapter-onebot11/internal/actions/groupmute"
-	"github.com/AlonaBot/alonabot-adapter-onebot11/internal/actions/groupname"
-	"github.com/AlonaBot/alonabot-adapter-onebot11/internal/actions/grouprequest"
-	"github.com/AlonaBot/alonabot-adapter-onebot11/internal/actions/like"
-	"github.com/AlonaBot/alonabot-adapter-onebot11/internal/actions/membercard"
-	"github.com/AlonaBot/alonabot-adapter-onebot11/internal/actions/memberinfo"
-	"github.com/AlonaBot/alonabot-adapter-onebot11/internal/actions/memberkick"
-	"github.com/AlonaBot/alonabot-adapter-onebot11/internal/actions/memberlist"
-	"github.com/AlonaBot/alonabot-adapter-onebot11/internal/actions/membermute"
-	"github.com/AlonaBot/alonabot-adapter-onebot11/internal/actions/membertitle"
-	"github.com/AlonaBot/alonabot-adapter-onebot11/internal/actions/messageinfo"
 	"github.com/AlonaBot/alonabot-adapter-onebot11/internal/actions/poke"
-	"github.com/AlonaBot/alonabot-adapter-onebot11/internal/actions/privatefileurl"
 	"github.com/AlonaBot/alonabot-adapter-onebot11/internal/actions/reaction"
-	"github.com/AlonaBot/alonabot-adapter-onebot11/internal/actions/strangerinfo"
 	"github.com/AlonaBot/alonabot-adapter-onebot11/internal/dispatch"
 	"github.com/AlonaBot/alonabot-adapter-onebot11/internal/protocol"
 )
@@ -55,43 +34,44 @@ func Register[I adapter.Instance](registry *adapter.Registry[I], runtime Runtime
 		return rawResult[map[string]any](raw), failure
 	}))
 
-	register[map[string]any](registry, runtime, "get_group_file_url", action.ScopeChat, groupfileurl.Handle)
-	register[map[string]any](registry, runtime, "get_private_file_url", action.ScopeChat, privatefileurl.Handle)
-	register[map[string]any](registry, runtime, "set_group_ban", action.ScopeChat, membermute.Handle)
-	register[map[string]any](registry, runtime, "set_group_whole_ban", action.ScopeChat, groupmute.Handle)
-	register[map[string]any](registry, runtime, "set_group_kick", action.ScopeChat, memberkick.Handle)
-	register[map[string]any](registry, runtime, "set_group_card", action.ScopeChat, membercard.Handle)
-	register[map[string]any](registry, runtime, "set_group_special_title", action.ScopeChat, membertitle.Handle)
-	register[map[string]any](registry, runtime, "set_group_admin", action.ScopeChat, groupadmin.Handle)
-	register[map[string]any](registry, runtime, "set_group_name", action.ScopeChat, groupname.Handle)
-	register[map[string]any](registry, runtime, "set_group_leave", action.ScopeChat, groupleave.Handle)
-	register[map[string]any](registry, runtime, "get_group_info", action.ScopeChat, groupinfo.Handle)
-	register[map[string]any](registry, runtime, "get_group_member_info", action.ScopeChat, memberinfo.Handle)
-	register[[]map[string]any](registry, runtime, "get_group_member_list", action.ScopeChat, memberlist.Handle)
-	register[map[string]any](registry, runtime, "get_msg", action.ScopeChat, messageinfo.Handle)
-	register[map[string]any](registry, runtime, "get_forward_msg", action.ScopeChat, forwardmessage.Handle)
-	register[map[string]any](registry, runtime, "poke", action.ScopeChat, poke.Handle)
-	register[map[string]any](registry, runtime, "set_friend_add_request", action.ScopeAccount, friendrequest.Handle)
-	register[map[string]any](registry, runtime, "set_group_add_request", action.ScopeAccount, grouprequest.Handle)
-	register[map[string]any](registry, runtime, "get_stranger_info", action.ScopeAccount, strangerinfo.Handle)
-	register[[]map[string]any](registry, runtime, "get_friend_list", action.ScopeAccount, friendlist.Handle)
-	register[[]map[string]any](registry, runtime, "get_group_list", action.ScopeAccount, grouplist.Handle)
-	register[map[string]any](registry, runtime, "send_like", action.ScopeAccount, like.Handle)
+	register[client.GetGroupFileURLParams, map[string]any](registry, runtime, "get_group_file_url", action.ScopeChat, dispatch.GroupFile)
+	register[client.GetPrivateFileURLParams, map[string]any](registry, runtime, "get_private_file_url", action.ScopeChat, dispatch.PrivateFile)
+	register[client.SetGroupBanParams, map[string]any](registry, runtime, "set_group_ban", action.ScopeChat, dispatch.Group)
+	register[client.SetGroupWholeBanParams, map[string]any](registry, runtime, "set_group_whole_ban", action.ScopeChat, dispatch.Group)
+	register[client.SetGroupKickParams, map[string]any](registry, runtime, "set_group_kick", action.ScopeChat, dispatch.Group)
+	register[client.SetGroupCardParams, map[string]any](registry, runtime, "set_group_card", action.ScopeChat, dispatch.Group)
+	register[client.SetGroupSpecialTitleParams, map[string]any](registry, runtime, "set_group_special_title", action.ScopeChat, dispatch.Group)
+	register[client.SetGroupAdminParams, map[string]any](registry, runtime, "set_group_admin", action.ScopeChat, dispatch.Group)
+	register[client.SetGroupNameParams, map[string]any](registry, runtime, "set_group_name", action.ScopeChat, dispatch.Group)
+	register[client.SetGroupLeaveParams, map[string]any](registry, runtime, "set_group_leave", action.ScopeChat, dispatch.Group)
+	register[client.GetGroupInfoParams, map[string]any](registry, runtime, "get_group_info", action.ScopeChat, dispatch.Group)
+	register[client.GetGroupMemberInfoParams, map[string]any](registry, runtime, "get_group_member_info", action.ScopeChat, dispatch.Group)
+	register[client.GetGroupMemberListParams, []map[string]any](registry, runtime, "get_group_member_list", action.ScopeChat, dispatch.Group)
+	register[client.GetMessageParams, map[string]any](registry, runtime, "get_msg", action.ScopeChat, dispatch.Chat)
+	register[client.GetForwardMessageParams, map[string]any](registry, runtime, "get_forward_msg", action.ScopeChat, dispatch.Chat)
+	register[client.PokeParams, map[string]any](registry, runtime, "poke", action.ScopeChat, poke.Route)
+	register[client.SetFriendAddRequestParams, map[string]any](registry, runtime, "set_friend_add_request", action.ScopeAccount, dispatch.Account)
+	register[client.SetGroupAddRequestParams, map[string]any](registry, runtime, "set_group_add_request", action.ScopeAccount, dispatch.Account)
+	register[client.GetStrangerInfoParams, map[string]any](registry, runtime, "get_stranger_info", action.ScopeAccount, dispatch.Account)
+	register[client.GetFriendListParams, []map[string]any](registry, runtime, "get_friend_list", action.ScopeAccount, dispatch.Account)
+	register[client.GetGroupListParams, []map[string]any](registry, runtime, "get_group_list", action.ScopeAccount, dispatch.Account)
+	register[client.SendLikeParams, map[string]any](registry, runtime, "send_like", action.ScopeAccount, dispatch.Account)
 }
 
-// register 在 SDK 注册声明处把实例调用能力传给单个处理函数。
-func register[R, P any, I adapter.Instance](
+// register 把 SDK 动作绑定到共享调度；目标策略可按可信会话调整平台动作名和参数。
+func register[P, R any, I adapter.Instance](
 	registry *adapter.Registry[I],
 	runtime Runtime[I],
 	name string,
 	scope action.Scope,
-	handle func(context.Context, string, string, P, dispatch.Call) (json.RawMessage, *errcode.Error),
+	policy dispatch.Policy,
 ) {
 	definition := action.Action[P, R](protocol.AdapterID+"."+name, actionVersion, scope)
 	registry.Actions(adapter.HandleAction(definition, func(i I, ctx context.Context, to string, params P) (*adapter.ActionResult[R], *errcode.Error) {
-		raw, failure := handle(ctx, runtime.InstanceID(i), to, params, func(ctx context.Context, endpoint string, args, out any) error {
+		call := func(ctx context.Context, endpoint string, args, out any) error {
 			return runtime.Call(i, ctx, endpoint, args, out)
-		})
+		}
+		raw, failure := dispatch.Execute(ctx, runtime.InstanceID(i), to, name, params, call, policy)
 		return rawResult[R](raw), failure
 	}))
 }

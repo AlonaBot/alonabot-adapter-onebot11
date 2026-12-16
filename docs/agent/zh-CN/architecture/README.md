@@ -11,7 +11,7 @@
 | [公开入口](../../../../onebot11.go) | `New()` 交出泛型 SDK Adapter 并提供嵌入资源；`AdapterID` 和 `Instance` 保留公开名称。不在这里处理 OneBot 协议。 |
 | [运行实例](../../../../internal/onebot11.go) | 管理账号、连接、队列和取消；Adapter 持有反向模式实例表，实例持有当前连接与 echo 序号，单条连接持有待应答请求和账号复核结果。这些是进程内状态。 |
 | [实例编排](../../../../internal/) | `config.go` 解析配置；`lifecycle.go`、`reverse.go` 管理正向拨号、反向握手与连接切换；`connection.go` 运行读循环并将帧分流到请求或上报队列。`inbound.go` 和 `send.go` 把 SDK 入口接到对应领域。`declarations/`、`formats.go` 管平台声明与消息绑定；`action.go` 把实例提供的调用函数交给统一的动作注册器。 |
-| [actions](../../../../internal/actions/) | 每个动作独立成 Go 包，只暴露一个处理函数。[register.go](../../../../internal/actions/register.go) 声明 SDK 动作并直接注册；[dispatch](../../../../internal/dispatch/) 共享可信会话策略和平台调用。贴表情固定在同一条已复核连接上。 |
+| [actions](../../../../internal/actions/) | [register.go](../../../../internal/actions/register.go) 声明 SDK 动作，普通动作直接复用 [dispatch](../../../../internal/dispatch/) 的目标策略与平台调用。戳一戳在独立包中选择平台接口；表情回应使用实例提供的同一条已复核连接。 |
 | [protocol](../../../../internal/protocol/) | 共享消息、目标和错误语义，不管理连接或业务流程。 |
 | [inbound](../../../../internal/inbound/) | 归一化上报，持有忽略事件计数；实例负责队列及宿主交付。也负责把群历史响应转换成 SDK 归档记录。 |
 | [outbound](../../../../internal/outbound/) | 整链预检、规划与执行，调用媒体处理并记录逐项发送回执；媒体落盘和授权取件仍在父包。 |
@@ -28,7 +28,7 @@ SDK 提供运行时接口、标准消息/动作契约、注册表和 `adapter.Co
 
 - 独立命令 → 根包；根包 → `internal`。
 - `internal` → `client`、`event`、`segment`、`perm`。这是共享平台契约的现有边：公开客户端和适配器共用这些描述；不允许这些包反向导入运行实例，也不在公开包里编排平台 I/O。
-- 实例编排 → `actions`、`inbound`、`outbound`、`transport`、`protocol`、`nodes`；子模块可引用自身子树及共享的 `protocol`，不能绕回实例或导入其他内部模块。这些子树中只有 `transport` 可直接使用 WebSocket 库；该限制不适用于负责拨号、握手和读循环的父包。这些子树仍可使用公开契约。父包的 SDK `ReadNodes` 入口按需组装 `nodes.Reader`；`outbound` 通过 `ReadNodes` 回调获取结果，不直接导入 `nodes`。
+- 实例编排 → `actions`、`inbound`、`outbound`、`transport`、`protocol`、`nodes`；子模块可引用自身子树及共享的 `protocol`，不能绕回实例或导入其他内部模块。`actions` 也可引用 `dispatch`。这些子树中只有 `transport` 可直接使用 WebSocket 库；该限制不适用于负责拨号、握手和读循环的父包。这些子树仍可使用公开契约。父包的 SDK `ReadNodes` 入口按需组装 `nodes.Reader`；`outbound` 通过 `ReadNodes` 回调获取结果，不直接导入 `nodes`。
 - 集成测试 → 根包、模拟端及所需的公开平台包，不直接进入适配器实现。生产代码不导入模拟端。
 - 根包的 `Instance` 类型别名、`AdapterID` 常量与组件委托是公开入口的现有例外。改动方法集、资源绑定或泛型类型时，由适配器维护者复核，不把这个例外扩大成业务逻辑入口。
 
