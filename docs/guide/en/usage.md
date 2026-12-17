@@ -58,42 +58,39 @@ Preflight reuses the sending plan and checks formats and composition without med
 For `onebot11.segment`, `Raw.Data` contains one complete `{type,data}` envelope with a nonempty type and object data. The adapter sends that segment type, preserving extra fields and integer precision. Backend support is determined by its response:
 
 ```go
-raw := message.Extension("onebot11", "onebot11.segment", 1, segment.Raw{
+definition, _ := segment.RawDefinition("segment")
+raw := definition.Segment(segment.Raw{
     Data: `{"type":"poke","data":{"type":"1","id":"1"}}`,
 })
 ```
 
 ### Events
 
-The `event` package provides typed events you can pass directly to `p.On`, with typed payloads for `Poke`, `LuckyKing`, `Honor`, `GroupAdmin`, `GroupBan`, `GroupUpload`, `FriendAdd`, `FriendRequest`, `GroupRequest`, `InputStatus`, `Notice`, and `Request`. Names use `onebot11.<snake_case>` and version 1. The last two retain complete unknown notice/request JSON strings in `Raw`.
+The `event` package provides typed events you can pass directly to `p.On`, with typed payloads for `Poke`, `LuckyKing`, `Honor`, `GroupAdmin`, `GroupBan`, `GroupUpload`, `FriendAdd`, `FriendRequest`, `GroupRequest`, `InputStatus`, `Notice`, and `Request`. Names use `onebot11.<snake_case>` and version 1. `Notice` and `Request` retain unknown notifications and requests for a known chat. Use `p.OnAccount` for `AccountNotice` and `AccountRequest`, which retain the original JSON when no chat can be identified.
 
 Unknown reports without group or user IDs retain account identity with an empty `Session`. Group-file notices extract declared file fields, while implementation-specific fields remain in `PlatformPayload`. Standard messages, recalls, and member joins/leaves use standard SDK events.
 
 ### Typed client
 
-Plugins import `github.com/AlonaBot/alonabot-adapter-onebot11/client`. This independent client package depends only on the SDK:
+Plugins import `github.com/AlonaBot/alonabot-adapter-onebot11/client`. Typed actions use the current trusted chat by default:
 
 ```go
-bound, err := client.From(c)
+group, err := client.GetGroupInfo(c, client.GetGroupInfoParams{NoCache: true})
 if err != nil {
     return err
 }
-result, err := bound.GetGroupInfo(client.GetGroupInfoParams{NoCache: true})
-if err != nil {
-    return err
-}
-c.Logger().Info("group queried", "name", result.Value.GroupName)
+c.Logger().Info("group queried", "name", group.GroupName)
 ```
 
-Typed methods cover group management, friend/group approvals, group/member/friend/stranger queries, messages and forwards, group/private file URLs, pokes, and likes. Query `Result[T]` retains both `Value` and full JSON `Raw`. `Call("get_msg", params)` accepts only declared API names; Core applies declaration scope, instance, permission, and parent-call checks. Calls inherit handler cancellation and deadlines. Asynchronous actions retain response `data`, including objects, arrays, and `null`; asynchronous sends mark the message ID unavailable.
+To select another authorized conversation, pass `client.OneBot11.Client(c).To(sid)` instead of `c`. For the original response, call `client.GetGroupInfoDef.CallRaw(c, params)` and check `Value`, `Raw`, and the returned error. Core still verifies the parent call, version, instance, conversation, and permissions. Asynchronous actions can preserve objects, arrays, or `null`; asynchronous sends separately mark that no message ID is available.
 
 ### Add emoji reactions
 
-Use the current conversation's bound `client` and the target's platform message ID. Each call adds one QQ emoji. To add more than one to the same message, call the action per emoji ID:
+Pass the current conversation context and the target platform message ID. Each call adds one QQ emoji. To add more than one to the same message, call the action per emoji ID:
 
 ```go
 for _, id := range []string{"76", "128077"} {
-    if _, err := bound.AddReaction(client.AddReactionParams{MessageID: messageID, EmojiID: id}); err != nil {
+    if _, err := client.AddReaction(c, client.AddReactionParams{MessageID: messageID, EmojiID: id}); err != nil {
         return err
     }
 }
@@ -103,10 +100,10 @@ This uses the [`set_msg_emoji_like` extension](https://napcat.apifox.cn/22665910
 
 ### Set or clear a member's special title
 
-From a group handler, use the bound client to set a member's title:
+Pass the current SDK context in a group handler:
 
 ```go
-_, err = bound.SetGroupSpecialTitle(client.SetGroupSpecialTitleParams{
+_, err = client.SetGroupSpecialTitle(c, client.SetGroupSpecialTitleParams{
     UserID:       "123456789",
     SpecialTitle: "Helper",
 })
@@ -119,7 +116,7 @@ Set `SpecialTitle: ""` to clear the title. The group comes from the current trus
 
 ```go
 duration := int64(3600)
-_, err = bound.SetGroupSpecialTitle(client.SetGroupSpecialTitleParams{
+_, err = client.SetGroupSpecialTitle(c, client.SetGroupSpecialTitleParams{
     UserID:       "123456789",
     SpecialTitle: "Helper",
     Duration:     &duration,
@@ -149,9 +146,7 @@ if err != nil {
 }
 ```
 
-`client.From` accepts SDK contexts implementing `client.Caller` and binds an action client to the trusted instance and session.
-
-Here `message` is `github.com/AlonaBot/AlonaBot/sdk/message`, and `bound` is the result of `client.From(c)`. Standard `GetForwardMessage` responses expose `ForwardNode` values through `Value.Message`. `node.Data.UserID` uses `json.Number` to preserve decimal-string or integer ID precision; `Nickname` retains the nickname, and `Content` retains raw JSON for a segment array or CQ-code string. SnowLuma `messages` responses expose typed messages through `Value.Messages`. Both retain full raw responses and extensions in `Raw`.
+Here `message` is `github.com/AlonaBot/AlonaBot/sdk/message`, and `c` is the current SDK context. Standard `GetForwardMessage` responses expose `ForwardNode` values through `.Message`. `node.Data.UserID` uses `json.Number` to preserve decimal-string or integer ID precision; `Nickname` retains the nickname, and `Content` retains raw JSON for a segment array or CQ-code string. SnowLuma `messages` responses expose typed messages through `.Messages`. Both retain full raw responses and extensions in `Raw`.
 
 ## Nodes, Markdown, and explicit text conversion
 
@@ -161,16 +156,16 @@ forwards, err := c.GetSegments[message.ForwardSegment]()
 
 Queries accept standard `message: []ForwardNode` and SnowLuma `messages: []Message`. CQ strings inside nodes are parsed only at the query boundary. Legacy XML forward cards expand by resource ID; a missing ID preserves the original segment and returns an error with its path. Resource IDs and message IDs remain distinct. Expanded nodes use Chain, while raw queries retain original message-reference IDs. Sender, time, and integer precision stay intact.
 
-Child resources and message references expand recursively. Cycle errors contain the node path, and valid repeated sibling nodes remain. The adapter continues after a failed node, and `GetSegments` returns the nodes it read in `Items` alongside the specific error. Core authorizes media returned by the SDK for the current call. `GetMessage` and `GetForwardMessage` still provide raw query access through `Result[T]{Value, Raw}`.
+Child resources and message references expand recursively. Cycle errors contain the node path, and valid repeated sibling nodes remain. The adapter continues after a failed node, and `GetSegments` returns the nodes it read in `Items` alongside the specific error. Core authorizes media returned by the SDK for the current call. Use `GetMessageDef.CallRaw` or `GetForwardMessageDef.CallRaw` to retain both typed results and raw JSON.
 
 When the adapter reads an original message by ID, it verifies the `get_msg` response's `message_id`, `message_type`, and conversation before expanding text or media. Groups also require a matching `group_id`. Private conversations verify the peer through the actual `sender.user_id`; messages sent by the bot require the implementation to supply `target_id`. Missing ownership fields or a different target return a specific error.
 
 ```go
-groupFile, err := bound.GetGroupFileURL(client.GetGroupFileURLParams{FileID: fileID})
-privateFile, err := bound.GetPrivateFileURL(client.GetPrivateFileURLParams{FileID: fileID, FileHash: fileHash})
+groupFile, err := client.GetGroupFileURL(c, client.GetGroupFileURLParams{FileID: fileID})
+privateFile, err := client.GetPrivateFileURL(c, client.GetPrivateFileURLParams{FileID: fileID, FileHash: fileHash})
 ```
 
-File queries use the current trusted conversation. Group files accept `BusID: &busID`. Both methods preserve the complete response and error.
+File queries use the current trusted conversation. Group files accept `BusID: &busID`. Use the corresponding `Def.CallRaw` to preserve the complete response and error.
 
 Inbound markdown text in `data.markdown` or `data.content` becomes a generic `message.MarkdownSegment`. Template fields remain in `onebot11.markdown` and event `PlatformPayload`. Explicit `md.PlainText()` produces sendable plain text. Replace the old Markdown format field with `message.Markdown(text)`. Use `message.Text(text)` for plain text.
 

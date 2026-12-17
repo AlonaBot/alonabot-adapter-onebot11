@@ -43,10 +43,10 @@ func newRecordingCore(t *testing.T) *recordingCore {
 	return &recordingCore{t: t, delivered: make(chan struct{}, 16), failures: make(chan *errcode.Error, 2)}
 }
 
-// Deliver 记录一次交付并通知测试；第二次返回未接受，验证 Adapter 继续消费后续上报。
-func (c *recordingCore) Deliver(_ context.Context, event *msg.Event, cursor []byte) (bool, error) {
-	if cursor != nil {
-		c.t.Errorf("cursor = %v, want nil", cursor)
+// Emit 记录一次交付并通知测试；第二次返回未接受，验证 Adapter 继续消费后续上报。
+func (c *recordingCore) Emit(_ context.Context, event *msg.Event, options ...adapter.EmitOption) (bool, error) {
+	if len(options) != 0 {
+		c.t.Errorf("unexpected emit options: %v", options)
 	}
 	c.mu.Lock()
 	c.events = append(c.events, event)
@@ -89,7 +89,7 @@ type runningInstance interface {
 // startInstance 启动公开 Adapter 实例，测试结束时等待全部平台循环退出。
 func startInstance(t *testing.T, ctx context.Context, server *onebottest.Server, token string, core *recordingCore) runningInstance {
 	t.Helper()
-	running, err := onebot11.New().Start(ctx, startRequest(t, server, token), core)
+	running, err := onebot11.New().Start(adapter.NewContext(ctx, startRequest(t, server, token), core))
 	if err != nil {
 		t.Fatal(err)
 	}
@@ -231,13 +231,13 @@ func TestCredentialRedaction(t *testing.T) {
 	t.Cleanup(func() { slog.SetDefault(previous); log.SetOutput(writer); log.SetFlags(flags) })
 	server := onebottest.NewServer(t, token)
 	core := newRecordingCore(t)
-	_, err := onebot11.New().Start(ctx, startRequest(t, server, token+"-wrong"), core)
+	_, err := onebot11.New().Start(adapter.NewContext(ctx, startRequest(t, server, token+"-wrong"), core))
 	var public *sdk.Error
 	if !errors.As(err, &public) || public.Code != errcode.PermissionDenied || strings.Contains(err.Error(), token) {
 		t.Fatalf("unsafe authentication error: %v", err)
 	}
 	server.Respond("get_login_info", func(map[string]any) (string, int, any) { return "rejected-" + token, 1401, nil })
-	_, err = onebot11.New().Start(ctx, startRequest(t, server, token), core)
+	_, err = onebot11.New().Start(adapter.NewContext(ctx, startRequest(t, server, token), core))
 	if !errors.As(err, &public) || public.Code != errcode.Unavailable || strings.Contains(err.Error(), token) || !strings.Contains(err.Error(), "rejected-") {
 		t.Fatalf("unsafe login error: %v", err)
 	}

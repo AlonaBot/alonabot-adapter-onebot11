@@ -19,7 +19,7 @@
 
 ## Install
 
-Requires AlonaBot Core v0.6.0 or later and a running OneBot 11 implementation. In WebUI, choose **Plugins → Store → OneBot 11**, or run this on the machine hosting Core:
+Requires AlonaBot Core with component protocol 3.0 and a running OneBot 11 implementation. In WebUI, choose **Plugins → Store → OneBot 11**, or run this on the machine hosting Core:
 
 ```sh
 alonabot install alonabot-adapter-onebot11

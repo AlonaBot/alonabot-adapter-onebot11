@@ -52,36 +52,33 @@ Core 升级时迁移状态库中的会话记录。若自己的插件或脚本保
 `onebot11.segment` 的 `Raw.Data` 接收完整 `{type,data}` 对象，其中 `type` 非空、`data` 为对象；Adapter 按原段类型发送，保留扩展字段和整数精度，平台支持情况由响应确定。例如：
 
 ```go
-raw := message.Extension("onebot11", "onebot11.segment", 1, segment.Raw{
+definition, _ := segment.RawDefinition("segment")
+raw := definition.Segment(segment.Raw{
     Data: `{"type":"poke","data":{"type":"1","id":"1"}}`,
 })
 ```
 
-`event` 包提供可直接传给 `p.On` 的类型化事件：`Poke`、`LuckyKing`、`Honor`、`GroupAdmin`、`GroupBan`、`GroupUpload`、`FriendAdd`、`FriendRequest`、`GroupRequest`、`InputStatus`、`Notice`、`Request`，及其类型化载荷。事件名为 `onebot11.<snake_case>`，版本均为 1；末两项的 `Raw` 字段保留未知通知、请求的完整 JSON 原文字符串。未知上报没有群号或用户号时保留账号身份，`Session` 为空。群文件通知按声明提取文件字段，实现端附加字段仍保留在 `PlatformPayload`。标准消息、撤回和成员进退群使用 SDK 标准事件。
+`event` 包提供可直接传给 `p.On` 的类型化事件：`Poke`、`LuckyKing`、`Honor`、`GroupAdmin`、`GroupBan`、`GroupUpload`、`FriendAdd`、`FriendRequest`、`GroupRequest`、`InputStatus`、`Notice`、`Request`，及其类型化载荷。事件名为 `onebot11.<snake_case>`，版本均为 1；`Notice` 和 `Request` 的 `Raw` 字段保留可定位会话的未知通知或请求。没有群号或用户号时改投递 `AccountNotice` 和 `AccountRequest`，仍保留账号身份和 JSON 原文，使用 `p.OnAccount` 订阅。群文件通知按声明提取文件字段，实现端附加字段仍保留在 `PlatformPayload`。标准消息、撤回和成员进退群使用 SDK 标准事件。
 
-普通插件导入 `github.com/AlonaBot/alonabot-adapter-onebot11/client`，独立 client 包只依赖 SDK：
+插件只需导入 `github.com/AlonaBot/alonabot-adapter-onebot11/client`。带类型动作默认使用当前可信会话：
 
 ```go
-bound, err := client.From(c)
+group, err := client.GetGroupInfo(c, client.GetGroupInfoParams{NoCache: true})
 if err != nil {
     return err
 }
-result, err := bound.GetGroupInfo(client.GetGroupInfoParams{NoCache: true})
-if err != nil {
-    return err
-}
-c.Logger().Info("group queried", "name", result.Value.GroupName)
+c.Logger().Info("group queried", "name", group.GroupName)
 ```
 
-类型化方法覆盖群管理、好友和群审批、群/成员/好友/陌生人查询、消息和转发查询、群及私聊文件 URL 查询、戳一戳与点赞。查询的 `Result[T]` 同时保留 `Value` 和完整 JSON `Raw`。`Call("get_msg", params)` 只接受声明的 API 名；Core 继续执行声明范围、实例、权限和父调用检查。业务调用沿用 Handler 的取消与期限。异步动作仍保留响应 `data`，包括对象、数组与 `null`；异步发送标记消息 ID 不可用。
+另选已获准的会话时，用 `client.OneBot11.Client(c).To(sid)` 代替 `c`。要拿到原始响应，用 `client.GetGroupInfoDef.CallRaw(c, params)`，同时检查 `Value`、`Raw` 和返回错误。Core 仍按当前父调用、动作版本、实例、会话和权限核验。异步动作可返回对象、数组或 `null`；异步发送单独标记消息 ID 不可用。
 
 ### 给消息贴表情
 
-使用当前会话绑定的 `client`，传入目标消息的平台消息 ID。每次添加一个 QQ 表情；同一消息需要多个表情时，按不同编号逐次调用：
+传入当前会话的 SDK Context 和平台消息 ID。每次添加一个 QQ 表情；同一消息需要多个表情时，按不同编号逐次调用：
 
 ```go
 for _, id := range []string{"76", "128077"} {
-    if _, err := bound.AddReaction(client.AddReactionParams{MessageID: messageID, EmojiID: id}); err != nil {
+    if _, err := client.AddReaction(c, client.AddReactionParams{MessageID: messageID, EmojiID: id}); err != nil {
         return err
     }
 }
@@ -91,10 +88,10 @@ for _, id := range []string{"76", "128077"} {
 
 ### 设置或清除成员专属头衔
 
-在群消息 Handler 中，通过绑定当前会话的客户端设置成员头衔：
+在群消息 Handler 中，使用当前会话的 SDK Context 设置成员头衔：
 
 ```go
-_, err = bound.SetGroupSpecialTitle(client.SetGroupSpecialTitleParams{
+_, err = client.SetGroupSpecialTitle(c, client.SetGroupSpecialTitleParams{
     UserID:       "123456789",
     SpecialTitle: "热心群友",
 })
@@ -107,7 +104,7 @@ if err != nil {
 
 ```go
 duration := int64(3600)
-_, err = bound.SetGroupSpecialTitle(client.SetGroupSpecialTitleParams{
+_, err = client.SetGroupSpecialTitle(c, client.SetGroupSpecialTitleParams{
     UserID:       "123456789",
     SpecialTitle: "热心群友",
     Duration:     &duration,
@@ -137,9 +134,7 @@ if err != nil {
 }
 ```
 
-`client.From` 接收实现 `client.Caller` 的 SDK Context，绑定当前可信实例与会话的动作客户端。
-
-这里 `message` 指 `github.com/AlonaBot/AlonaBot/sdk/message`，`bound` 沿用 `client.From(c)` 的结果。`GetForwardMessage` 的标准响应通过 `Value.Message` 取得 `ForwardNode` 序列：`node.Data.UserID` 使用 `json.Number` 保留十进制字符串或整数 ID 的精度，`Nickname` 保存昵称，`Content` 保留消息段数组或 CQ 码字符串的原始 JSON。SnowLuma 的 `messages` 响应继续通过 `Value.Messages` 取得类型化消息；两种响应的完整原文和扩展字段均保留在 `Raw`。
+这里 `message` 指 `github.com/AlonaBot/AlonaBot/sdk/message`，`c` 为当前 SDK Context。`GetForwardMessage` 的标准响应通过 `.Message` 取得 `ForwardNode` 序列：`node.Data.UserID` 使用 `json.Number` 保留十进制字符串或整数 ID 的精度，`Nickname` 保存昵称，`Content` 保留消息段数组或 CQ 码字符串的原始 JSON。SnowLuma 的 `messages` 响应继续通过 `.Messages` 取得类型化消息；两种响应的完整原文和扩展字段均保留在 `Raw`。
 
 ### 节点、Markdown 与显式文本转换
 
@@ -147,16 +142,16 @@ if err != nil {
 forwards, err := c.GetSegments[message.ForwardSegment]()
 ```
 
-查询同时支持标准 `message: []ForwardNode` 和 SnowLuma `messages: []Message`；节点中的 CQ 字符串仅在查询入口解析。查询中的旧式 XML 转发卡片按资源 ID 展开；卡片缺少资源 ID 时保留原段并返回带路径的错误。资源 ID 与消息 ID 分开使用；展开成功的节点使用 Chain，原消息引用 ID 由原始查询保留。发送者、时间和整数精度保持原值。子资源与消息引用递归展开，循环错误包含具体节点路径，合法的重复兄弟节点保留。Adapter 在节点失败后继续读取后续节点，`GetSegments` 在 `Items` 中保留已读节点，同时返回具体错误。SDK 返回的媒体由 Core 按当前调用授权。`GetMessage`、`GetForwardMessage` 继续提供 `Result[T]{Value, Raw}` 原始查询能力。
+查询同时支持标准 `message: []ForwardNode` 和 SnowLuma `messages: []Message`；节点中的 CQ 字符串仅在查询入口解析。查询中的旧式 XML 转发卡片按资源 ID 展开；卡片缺少资源 ID 时保留原段并返回带路径的错误。资源 ID 与消息 ID 分开使用；展开成功的节点使用 Chain，原消息引用 ID 由原始查询保留。发送者、时间和整数精度保持原值。子资源与消息引用递归展开，循环错误包含具体节点路径，合法的重复兄弟节点保留。Adapter 在节点失败后继续读取后续节点，`GetSegments` 在 `Items` 中保留已读节点，同时返回具体错误。SDK 返回的媒体由 Core 按当前调用授权。通过 `GetMessageDef.CallRaw` 或 `GetForwardMessageDef.CallRaw` 同时获取类型化结果和原始 JSON。
 
 Adapter 按消息 ID 读取原消息时，在展开正文和媒体前核对 `get_msg` 返回的 `message_id`、`message_type` 与当前会话。群聊还要求 `group_id` 匹配；私聊按实际 `sender.user_id` 核对对端，机器人发出的私聊消息需要实现端提供 `target_id`。缺少归属字段或目标不符会返回具体错误。
 
 ```go
-groupFile, err := bound.GetGroupFileURL(client.GetGroupFileURLParams{FileID: fileID})
-privateFile, err := bound.GetPrivateFileURL(client.GetPrivateFileURLParams{FileID: fileID, FileHash: fileHash})
+groupFile, err := client.GetGroupFileURL(c, client.GetGroupFileURLParams{FileID: fileID})
+privateFile, err := client.GetPrivateFileURL(c, client.GetPrivateFileURLParams{FileID: fileID, FileHash: fileHash})
 ```
 
-文件查询的目标来自当前可信会话。群文件可通过 `BusID: &busID` 传入业务编号；两个方法均保留完整响应及错误。
+文件查询的目标来自当前可信会话。群文件可通过 `BusID: &busID` 传入业务编号；需要完整响应及错误时使用相应的 `Def.CallRaw`。
 
 入站 markdown 的 `data.markdown` 或 `data.content` 文本映射为通用 `message.MarkdownSegment`，模板字段继续保存在 `onebot11.markdown` 扩展和事件 `PlatformPayload`。显式调用 `md.PlainText()` 可得到可发送的普通文本。旧代码中的 Markdown 格式字段改用 `message.Markdown(text)`；普通文本使用 `message.Text(text)`。
 

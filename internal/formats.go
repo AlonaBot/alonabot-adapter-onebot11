@@ -24,7 +24,7 @@ func registerFormats(registry *adapter.Registry[*instance]) {
 		panic(fmt.Errorf("decode declarations/formats.json: %w", err))
 	}
 
-	// 2. 按标准格式顺序写入显式策略，其余格式由实例 Sender 方法推导支持状态。
+	// 2. 按标准格式顺序写入显式策略，仅声明平台实际支持的格式。
 	for _, format := range msg.StandardFormats() {
 		if policy, ok := policies[format.Name]; ok {
 			registry.Support(msg.FormatKey{Name: format.Name, Version: format.Version}, policy)

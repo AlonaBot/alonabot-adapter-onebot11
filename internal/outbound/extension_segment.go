@@ -25,10 +25,7 @@ func extensionSegment(extension msg.ExtensionSegment) (protocol.Segment, error) 
 		}
 		return protocol.Segment{Type: "at", Data: map[string]any{"qq": "all"}}, nil
 	case "face":
-		if !json.Valid([]byte(extension.PayloadJSON)) {
-			return protocol.Segment{}, errcode.InvalidArgument.New(extensionRule + ": invalid extension JSON")
-		}
-		return protocol.Segment{Type: "face", Data: json.RawMessage(extension.PayloadJSON)}, nil
+		return protocol.EncodeFaceSegment(extension)
 	case "forward_ref":
 		var ref struct {
 			ID string `json:"id"`

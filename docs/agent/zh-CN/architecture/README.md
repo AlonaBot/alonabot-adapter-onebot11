@@ -38,7 +38,7 @@ SDK 提供运行时接口、标准消息/动作契约、注册表和 `adapter.Co
 
 1. 正向 `Start` 先启动读循环，再用登录 API 复核平台账号。带 `echo` 的 WebSocket 帧归还给同一连接的请求；普通事件进入有界队列并携带来源连接。
 2. `deliverEvents` 等这条连接通过账号复核，再由 `inbound.Normalizer` 校验消息、补充群名、提及、引用信息并组装 SDK 事件。未复核成功的连接上报不交付；已复核连接断开后，其排队上报仍可交付。
-3. 逐条等待 `Core.Deliver` 应答后再取下一条。即使宿主返回 `accepted=false` 也继续；OneBot 上报不会重放。
+3. 逐条等待 `Core.Emit` 应答后再取下一条。即使宿主返回 `accepted=false` 也继续；OneBot 上报不会重放。
 
 排障先按 `adapter_instance_id` 找日志。正向首次拨号或登录失败会直接返回，尚未进入重连；反向则先查路由、平台令牌和账号复核。读循环不因宿主消费慢而阻塞 echo：队列满时丢弃新上报并记录 `dropped`；格式损坏有跳过警告，字符串消息不是支持的数组载荷，会报告 `FailedPrecondition` 并结束接收。Core 返回 `FailedPrecondition` 时也停止接收；其他交付错误记录后继续。用 `TestReceiveLifecycle` 检查模拟端收发链路，平台兼容性另测；不在日志记录真实正文或凭证。
 

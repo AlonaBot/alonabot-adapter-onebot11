@@ -33,13 +33,7 @@ type PlatformFile struct {
 }
 
 // RawSegment 判断片段名称能否直接对应同名扩展，无需通用外壳。
-func RawSegment(name string) bool {
-	switch name {
-	case "json", "xml", "music", "share", "location", "rps", "dice", "shake", "contact", "markdown":
-		return true
-	}
-	return false
-}
+func RawSegment(name string) bool { return segmentpkg.RawNativeType(name) }
 
 // decodedSegment 在转换之前保留各字段的原始 JSON，包括数字的十进制表示。
 type decodedSegment struct {
@@ -77,10 +71,8 @@ func appendSegment(chain msg.Chain, segment decodedSegment, session string) (msg
 		return appendScalar(chain, segment, "text", session)
 	case "at":
 		return appendScalar(chain, segment, "qq", session)
-	case "reply", "face":
+	case "reply":
 		return appendScalar(chain, segment, "id", session)
-	case "markdown":
-		return appendMarkdown(chain, segment)
 	case "image", "video", "record", "file":
 		return appendMedia(chain, segment, session)
 	case "forward":
@@ -91,7 +83,7 @@ func appendSegment(chain msg.Chain, segment decodedSegment, session string) (msg
 		chain = append(chain, msg.ForwardSegment{PlatformForwardID: id})
 		return chain, nil
 	default:
-		return appendExtension(chain, segment)
+		return decodeNativeExtension(chain, segment)
 	}
 }
 
@@ -120,13 +112,8 @@ func appendScalar(chain msg.Chain, segment decodedSegment, field, session string
 		chain = append(chain, msg.TextSegment{Text: *value})
 		return chain, nil
 	}
-	if segment.Type == "face" {
-		chain = append(chain, msg.Extension(AdapterID, "onebot11.face", 1, segmentpkg.Face{ID: *value}))
-		return chain, nil
-	}
 	if segment.Type == "at" && *value == "all" {
-		chain = append(chain, msg.Extension(AdapterID, "onebot11.at_all", 1, segmentpkg.Empty{}))
-		return chain, nil
+		return append(chain, segmentpkg.AtAll()), nil
 	}
 	id, err := strconv.ParseInt(*value, 10, 64)
 	if err != nil {
@@ -161,7 +148,8 @@ func appendMarkdown(chain msg.Chain, segment decodedSegment) (msg.Chain, error) 
 	if err != nil {
 		return chain, err
 	}
-	chain = append(chain, msg.Extension(AdapterID, "onebot11.markdown", 1, segmentpkg.Raw{Data: string(raw)}))
+	definition, _ := segmentpkg.RawDefinition("markdown")
+	chain = append(chain, definition.Segment(segmentpkg.Raw{Data: string(raw)}))
 	return chain, nil
 }
 
@@ -171,15 +159,15 @@ func appendExtension(chain msg.Chain, segment decodedSegment) (msg.Chain, error)
 	if err != nil {
 		return chain, err
 	}
-	name := "onebot11." + segment.Type
+	definition, _ := segmentpkg.RawDefinition(segment.Type)
 	if !RawSegment(segment.Type) {
-		name = "onebot11.segment"
+		definition, _ = segmentpkg.RawDefinition("segment")
 		raw, err = json.Marshal(segment)
 		if err != nil {
 			return chain, err
 		}
 	}
-	chain = append(chain, msg.Extension(AdapterID, name, 1, segmentpkg.Raw{Data: string(raw)}))
+	chain = append(chain, definition.Segment(segmentpkg.Raw{Data: string(raw)}))
 	return chain, nil
 }
 
