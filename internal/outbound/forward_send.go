@@ -5,6 +5,7 @@ import (
 	"encoding/json"
 	"errors"
 	"fmt"
+	"slices"
 
 	"github.com/AlonaBot/AlonaBot/sdk/errcode"
 	msg "github.com/AlonaBot/AlonaBot/sdk/message"
@@ -151,7 +152,7 @@ func (sender Sender) materializeMixed(ctx context.Context, to string, segments [
 	return out, nil
 }
 
-// expandSendChain 在计划前展开资源引用，原地更新转发节点内的 Chain；查询失败时停止发送。
+// expandSendChain 在单个计划动作开始时展开资源引用，保留原始消息链；查询失败时停止发送。
 func (sender Sender) expandSendChain(ctx context.Context, to string, chain msg.Chain) (msg.Chain, error) {
 	out := make(msg.Chain, 0, len(chain))
 	for _, segment := range chain {
@@ -176,6 +177,7 @@ func (sender Sender) expandSendChain(ctx context.Context, to string, chain msg.C
 			if forward.PlatformForwardID != "" && len(forward.Items) == 0 {
 				return out, errcode.Unsupported.New("send forward requires items; use onebot11 ForwardRef for resources")
 			}
+			forward.Items = slices.Clone(forward.Items)
 			for index, item := range forward.Items {
 				if len(item.Chain) > 0 {
 					content, err := sender.expandSendChain(ctx, to, item.Chain)

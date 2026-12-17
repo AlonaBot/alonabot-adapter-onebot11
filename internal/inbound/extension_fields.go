@@ -29,6 +29,8 @@ var extensionDefinitions = [...]interface {
 	event.InputStatus,
 	event.Notice,
 	event.Request,
+	event.AccountNotice,
+	event.AccountRequest,
 }
 
 // EventDefinitions 按登记顺序返回扩展事件定义；修改返回的切片不影响投影规则。
@@ -46,12 +48,18 @@ type extensionField struct {
 	convert func(json.RawMessage) (any, error)
 }
 
+// extensionProjection 保留事件定义的名称和版本，以及平台载荷字段的投影规则。
+type extensionProjection struct {
+	definition eventapi.Type
+	fields     []extensionField
+}
+
 // extensionFields 启动时按公开载荷的声明顺序缓存投影规则，之后只读。
 var extensionFields = compileExtensionFields()
 
 // compileExtensionFields 按平台类别缓存具体事件的字段规则；通用事件直接交付原文。
-func compileExtensionFields() map[string][]extensionField {
-	rules := make(map[string][]extensionField)
+func compileExtensionFields() map[string]extensionProjection {
+	rules := make(map[string]extensionProjection)
 	for _, definition := range extensionDefinitions {
 		payload := definition.PayloadType().Elem()
 		if payload == reflect.TypeFor[event.GenericPayload]() {
@@ -59,7 +67,7 @@ func compileExtensionFields() map[string][]extensionField {
 		}
 
 		category := strings.TrimPrefix(definition.Name(), protocol.AdapterID+".")
-		rules[category] = compilePayloadFields(payload)
+		rules[category] = extensionProjection{definition: definition, fields: compilePayloadFields(payload)}
 	}
 	return rules
 }
@@ -110,14 +118,8 @@ func uploadFileNames(payload reflect.Type) []string {
 	return names
 }
 
-// extensionPayload 按类别投影公开字段，返回第一个缺失或转换错误。
-// 未知类别返回 nil 载荷；已知但无字段的 friend_add 返回空对象。
-func extensionPayload(category string, fields map[string]json.RawMessage) (map[string]any, error) {
-	rules, known := extensionFields[category]
-	if !known {
-		return nil, nil
-	}
-
+// extensionPayload 按声明顺序投影公开字段，返回第一个缺失或转换错误。
+func extensionPayload(category string, rules []extensionField, fields map[string]json.RawMessage) (map[string]any, error) {
 	payload := make(map[string]any, len(rules))
 	for _, rule := range rules {
 		value, ok := fields[rule.name]

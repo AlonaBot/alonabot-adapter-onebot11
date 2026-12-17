@@ -71,22 +71,22 @@ type ForwardReference struct {
 	ID string `json:"id"`
 }
 
+// raw 保留原生字段和数值精度，并沿用公开定义的线上标识。
 func raw(name string, value any) msg.Segment {
+	definition, _ := RawDefinition(name)
 	data, err := json.Marshal(value)
 	if err != nil {
-		// 交给 SDK 编码原值并保留失败，发送边界仍会拒绝损坏的载荷。
-		return msg.Extension("onebot11", "onebot11."+name, 1, value)
+		// SDK 保存原序列化错误，让发送者收到真实原因。
+		return msg.Extension(OneBot11.AdapterID(), definition.Key().Name, definition.Key().Version, value)
 	}
-	return msg.Extension("onebot11", "onebot11."+name, 1, Raw{Data: string(data)})
+	return definition.Segment(Raw{Data: string(data)})
 }
 
 // NewFace 构造平台表情。
-func NewFace(id string) msg.Segment {
-	return msg.Extension("onebot11", "onebot11.face", 1, Face{ID: id})
-}
+func NewFace(id string) msg.Segment { return FaceDef.Segment(Face{ID: id}) }
 
 // AtAll 构造全体提及。
-func AtAll() msg.Segment { return msg.Extension("onebot11", "onebot11.at_all", 1, Empty{}) }
+func AtAll() msg.Segment { return AtAllDef.Segment(Empty{}) }
 
 // NewJSON 构造 JSON 卡片。
 func NewJSON(data string) msg.Segment { return raw("json", JSON{Data: data}) }
@@ -117,5 +117,5 @@ func NewContact(value Contact) msg.Segment { return raw("contact", value) }
 
 // ForwardRef 构造平台资源引用，发送时按目标展开并重建。
 func ForwardRef(id string) msg.Segment {
-	return msg.Extension("onebot11", "onebot11.forward_ref", 1, ForwardReference{ID: id})
+	return ForwardRefDef.Segment(ForwardReference{ID: id})
 }

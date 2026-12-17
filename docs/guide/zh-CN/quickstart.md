@@ -2,7 +2,7 @@
 
 [English](../en/quickstart.md) · [指南索引](../README.md)
 
-1. 启动 AlonaBot Core v0.6.0 或更高版本（组件协议主版本为 2）和已登录的 OneBot 11 实现端。在实现端启用 **Universal WebSocket**，将消息上报格式设为**数组**。
+1. 启动 支持组件协议 3.0 的 AlonaBot Core和已登录的 OneBot 11 实现端。在实现端启用 **Universal WebSocket**，将消息上报格式设为**数组**。
 2. 在 Core WebUI 的「插件 → 商店」中安装 **OneBot 11**。也可以在 Core 所在的机器执行：
 
    ```fish

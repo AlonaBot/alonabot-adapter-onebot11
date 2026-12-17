@@ -69,9 +69,9 @@ func (a *Adapter) RegisterHTTP(routes web.Registrar) {
 }
 
 // Start 验证配置、连接和账号，成功后将读取与交付循环交给 Stop 管理。
-func (a *Adapter) Start(ctx context.Context, request adapter.StartRequest, core adapter.Core) (*instance, error) {
+func (a *Adapter) Start(ctx *adapter.Context) (*instance, error) {
 	// 1. 配置原文含凭证，校验错误只返回字段名。
-	config, err := parseConfig(request.ConfigJSON)
+	config, err := parseConfig(ctx.ConfigJSON)
 	if err != nil {
 		return nil, err
 	}
@@ -80,7 +80,7 @@ func (a *Adapter) Start(ctx context.Context, request adapter.StartRequest, core 
 	lifetime, cancel := context.WithCancel(context.WithoutCancel(ctx))
 	receiveCtx, cancelReceive := context.WithCancel(lifetime)
 	i := &instance{
-		config: config, core: core, id: request.InstanceID, owner: a,
+		config: config, core: ctx.Core, id: ctx.InstanceID, owner: a,
 		ctx: lifetime, cancel: cancel, done: make(chan struct{}),
 		receiveCtx: receiveCtx, cancelReceive: cancelReceive,
 		deliveryDone: make(chan struct{}), failures: make(chan *errcode.Error, 1),

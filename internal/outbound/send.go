@@ -164,99 +164,74 @@ func (sender Sender) executePart(ctx context.Context, to string, part sendPart, 
 	return
 }
 
-// Send 先完成整链计划，再逐项发送；首次失败后保留未尝试部分与已确认回执。
-func (sender Sender) Send(ctx context.Context, to string, chain msg.Chain) (*msg.SendResult, *errcode.Error) {
-	// 1. 展开资源引用并完成整链计划，正文发送前即可拒绝本地格式错误。
-	chain, err := sender.expandSendChain(ctx, to, chain)
-	if err != nil {
-		return nil, protocol.MapError(err)
-	}
+// SendPlan 验证和分组整链，在执行每一组时才展开其转发资源与读取媒体。
+func (sender Sender) SendPlan(to string, chain msg.Chain) ([]adapter.SendOperation, *errcode.Error) {
 	parts, err := plan(sender.InstanceID, to, chain)
 	if err != nil {
 		return nil, protocol.MapError(err)
 	}
-
-	// 2. 按动作发送并记录子资源回执；首次错误后的父动作保持未尝试。
-	result := &msg.SendResult{Session: to, Status: msg.SendAccepted}
-	var failure *errcode.Error
+	operations := make([]adapter.SendOperation, len(parts))
 	for index, part := range parts {
-		receipt := msg.PartResult{PartIndex: uint32(index), SegmentIndexes: part.indexes, Status: msg.PartNotAttempted}
-		if failure == nil {
-			failure = sender.sendPart(ctx, to, part, result, &receipt, index < len(parts)-1)
+		operations[index] = adapter.SendOperation{
+			SegmentIndexes: part.indexes,
+			Execute: func(ctx context.Context) (*msg.SendResult, *errcode.Error) {
+				return sender.sendPart(ctx, to, part)
+			},
 		}
-		receipt.PartIndex = uint32(len(result.PartResults))
-		result.PartResults = append(result.PartResults, receipt)
 	}
-	if len(result.PlatformMessageIDs) > 0 {
-		result.PrimaryPlatformMessageID = result.PlatformMessageIDs[0]
-	}
-	return result, failure
+	return operations, nil
 }
 
-// sendPart 执行一个计划动作，将子资源回执插入父回执前；若子资源失败则保留父动作未尝试状态。
-func (sender Sender) sendPart(ctx context.Context, to string, part sendPart, result *msg.SendResult, receipt *msg.PartResult, hasNext bool) *errcode.Error {
+// sendPart 发送一个计划动作，保留父动作前的子资源上传、父动作回执和清理错误。
+func (sender Sender) sendPart(ctx context.Context, to string, part sendPart) (*msg.SendResult, *errcode.Error) {
+	// 1. 只查询本动作引用的资源，验证查询到的未知内容后再执行平台写操作。
+	expanded, err := sender.expandSendChain(ctx, to, part.chain)
+	if err != nil {
+		return adapter.Rejected(), protocol.MapError(err)
+	}
+	if err := validateChain(expanded, false); err != nil {
+		return adapter.Rejected(), protocol.MapError(err)
+	}
+	part.chain = expanded
+	result := &msg.SendResult{}
 	recordCapabilities(result, part)
+
+	// 2. 单独记录上传与父消息，任一清理错误也不覆盖平台已接收事实。
+	receipt := adapter.NewReceipt(to)
+	var acceptedAt time.Time
 	uploadFailed := false
 	onUpload := func(uploadError error, accepted bool) {
-		upload := msg.PartResult{PartIndex: uint32(len(result.PartResults)), SegmentIndexes: part.indexes, Status: msg.PartAccepted, MessageIDsUnavailable: true}
+		upload := msg.PartResult{Status: msg.PartAccepted, MessageIDsUnavailable: true, Error: protocol.MapError(uploadError)}
 		if uploadError != nil {
 			uploadFailed = true
-			upload.Error = protocol.MapError(uploadError)
-			if !accepted {
-				upload.Status = failedPartStatus(uploadError)
-			}
 		}
-		result.PartResults = append(result.PartResults, upload)
+		if accepted {
+			acceptedAt = time.Now()
+		} else {
+			upload.Status = failedPartStatus(uploadError)
+			upload.MessageIDsUnavailable = false
+		}
+		receipt.Add(upload)
 	}
-
 	id, unavailable, accepted, err := sender.executePart(ctx, to, part, onUpload)
-	failure := protocol.MapError(err)
-	if uploadFailed {
-		result.Status = uploadFailureStatus(result.PartResults)
-		return failure
-	}
-
-	receipt.Error = failure
-	if !accepted {
-		receipt.Status = failedPartStatus(err)
-		switch {
-		case len(result.PartResults) > 0:
-			result.Status = msg.SendPartial
-		case receipt.Status == msg.PartUnknown:
-			result.Status = msg.SendUnknown
-		default:
-			result.Status = msg.SendRejected
+	safe := protocol.MapError(err)
+	parent := msg.PartResult{Error: safe}
+	switch {
+	case uploadFailed:
+		parent.Status = msg.PartNotAttempted
+	case !accepted:
+		parent.Status = failedPartStatus(err)
+	default:
+		parent.Status = msg.PartAccepted
+		parent.MessageIDsUnavailable = unavailable
+		if id != "" {
+			parent.PlatformMessageIDs = []string{id}
 		}
-		return failure
+		acceptedAt = time.Now()
 	}
-
-	receipt.Status = msg.PartAccepted
-	receipt.MessageIDsUnavailable = unavailable
-	if id != "" {
-		receipt.PlatformMessageIDs = []string{id}
-		if !slices.Contains(result.PlatformMessageIDs, id) {
-			result.PlatformMessageIDs = append(result.PlatformMessageIDs, id)
-		}
-	}
-	result.ProviderAcceptedAt = time.Now()
-	if failure != nil && hasNext {
-		result.Status = msg.SendPartial
-	}
-	return failure
-}
-
-// uploadFailureStatus 汇总父动作前的回执，任何已接收动作优先于未知状态。
-func uploadFailureStatus(receipts []msg.PartResult) msg.SendStatus {
-	status := msg.SendRejected
-	for _, receipt := range receipts {
-		switch receipt.Status {
-		case msg.PartAccepted:
-			return msg.SendPartial
-		case msg.PartUnknown:
-			status = msg.SendUnknown
-		}
-	}
-	return status
+	receipt.Add(parent)
+	out, _ := receipt.Result(acceptedAt, result.CapabilitiesUsed)
+	return out, safe
 }
 
 // recordCapabilities 按动作和片段顺序记录实际用到的能力，合并重复项。

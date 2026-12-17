@@ -74,38 +74,43 @@ type GenericPayload struct {
 
 var (
 	// Poke 声明戳一戳。
-	Poke = eventapi.Event[Target]("onebot11.poke", 1)
+	Poke = eventapi.Chat[Target]("onebot11.poke", 1)
 
 	// LuckyKing 声明运气王。
-	LuckyKing = eventapi.Event[Target]("onebot11.lucky_king", 1)
+	LuckyKing = eventapi.Chat[Target]("onebot11.lucky_king", 1)
 
 	// Honor 声明荣誉变化。
-	Honor = eventapi.Event[HonorPayload]("onebot11.honor", 1)
+	Honor = eventapi.Chat[HonorPayload]("onebot11.honor", 1)
 
 	// GroupAdmin 声明管理员变化。
-	GroupAdmin = eventapi.Event[AdminPayload]("onebot11.group_admin", 1)
+	GroupAdmin = eventapi.Chat[AdminPayload]("onebot11.group_admin", 1)
 
 	// GroupBan 声明禁言变化。
-	GroupBan = eventapi.Event[BanPayload]("onebot11.group_ban", 1)
+	GroupBan = eventapi.Chat[BanPayload]("onebot11.group_ban", 1)
 
 	// GroupUpload 声明群文件上传。
-	GroupUpload = eventapi.Event[UploadPayload]("onebot11.group_upload", 1)
+	GroupUpload = eventapi.Chat[UploadPayload]("onebot11.group_upload", 1)
 
 	// FriendAdd 声明新增好友。
-	FriendAdd = eventapi.Event[Empty]("onebot11.friend_add", 1)
+	FriendAdd = eventapi.Chat[Empty]("onebot11.friend_add", 1)
 
 	// FriendRequest 声明好友申请。
-	FriendRequest = eventapi.Event[FriendRequestPayload]("onebot11.friend_request", 1)
+	FriendRequest = eventapi.Chat[FriendRequestPayload]("onebot11.friend_request", 1)
 
 	// GroupRequest 声明入群申请。
-	GroupRequest = eventapi.Event[GroupRequestPayload]("onebot11.group_request", 1)
+	GroupRequest = eventapi.Chat[GroupRequestPayload]("onebot11.group_request", 1)
 
 	// InputStatus 声明输入状态。
-	InputStatus = eventapi.Event[InputStatusPayload]("onebot11.input_status", 1)
+	InputStatus = eventapi.Chat[InputStatusPayload]("onebot11.input_status", 1)
 
 	// Notice 声明未知通知。
-	Notice = eventapi.Event[GenericPayload]("onebot11.notice", 1)
+	Notice = eventapi.Chat[GenericPayload]("onebot11.notice", 1)
 
 	// Request 声明未知请求。
-	Request = eventapi.Event[GenericPayload]("onebot11.request", 1)
+	Request = eventapi.Chat[GenericPayload]("onebot11.request", 1)
+	// AccountNotice 声明没有可定位会话的通用通知。
+	AccountNotice = eventapi.Account[GenericPayload]("onebot11.account_notice", 1)
+
+	// AccountRequest 声明没有可定位会话的通用请求。
+	AccountRequest = eventapi.Account[GenericPayload]("onebot11.account_request", 1)
 )

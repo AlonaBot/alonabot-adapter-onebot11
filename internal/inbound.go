@@ -55,7 +55,7 @@ func (i *instance) deliverEvents() {
 			continue
 		}
 		// 等待本条应答后才取下一条；accepted=false 同样继续，OneBot 上报没有重放。
-		if _, err := i.core.Deliver(i.receiveCtx, event, nil); err != nil {
+		if _, err := i.core.Emit(i.receiveCtx, event); err != nil {
 			if i.receiveCtx.Err() != nil {
 				return
 			}

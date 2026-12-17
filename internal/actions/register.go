@@ -12,11 +12,7 @@ import (
 	"github.com/AlonaBot/alonabot-adapter-onebot11/internal/actions/poke"
 	"github.com/AlonaBot/alonabot-adapter-onebot11/internal/actions/reaction"
 	"github.com/AlonaBot/alonabot-adapter-onebot11/internal/dispatch"
-	"github.com/AlonaBot/alonabot-adapter-onebot11/internal/protocol"
 )
-
-// actionVersion 标识此处登记的 SDK 动作版本。
-const actionVersion = 1
 
 // Runtime 提供注册器从实例取得身份和平台调用能力的入口。
 type Runtime[I adapter.Instance] struct {
@@ -26,91 +22,72 @@ type Runtime[I adapter.Instance] struct {
 	Sync       func(I) (dispatch.SynchronousCall, *errcode.Error) // 表情动作多次调用使用同一连接。
 }
 
-// Register 按声明顺序将类型化动作写入 registry，连接由 runtime 提供。
-func Register[I adapter.Instance](registry *adapter.Registry[I], runtime Runtime[I]) {
-	registerReaction(registry, runtime)
+// Register 只绑定共享定义与平台目标策略，参数和返回类型均从定义推导。
+func Register[I adapter.Instance](r *adapter.Registry[I], runtime Runtime[I]) {
+	r.Actions(
+		chat(runtime, dispatch.GroupFile, client.GetGroupFileURLDef),
+		chat(runtime, dispatch.PrivateFile, client.GetPrivateFileURLDef),
+		chat(runtime, dispatch.Group, client.SetGroupBanDef),
+		chat(runtime, dispatch.Group, client.SetGroupWholeBanDef),
+		chat(runtime, dispatch.Group, client.SetGroupKickDef),
+		chat(runtime, dispatch.Group, client.SetGroupCardDef),
+		chat(runtime, dispatch.Group, client.SetGroupSpecialTitleDef),
+		chat(runtime, dispatch.Group, client.SetGroupAdminDef),
+		chat(runtime, dispatch.Group, client.SetGroupNameDef),
+		chat(runtime, dispatch.Group, client.SetGroupLeaveDef),
+		chat(runtime, dispatch.Group, client.GetGroupInfoDef),
+		chat(runtime, dispatch.Group, client.GetGroupMemberInfoDef),
+		chat(runtime, dispatch.Group, client.GetGroupMemberListDef),
+		chat(runtime, dispatch.Chat, client.GetMessageDef),
+		chat(runtime, dispatch.Chat, client.GetForwardMessageDef),
+		chat(runtime, poke.Route, client.PokeDef),
+		account(runtime, client.SetFriendAddRequestDef),
+		account(runtime, client.SetGroupAddRequestDef),
+		account(runtime, client.GetStrangerInfoDef),
+		account(runtime, client.GetFriendListDef),
+		account(runtime, client.GetGroupListDef),
+		account(runtime, client.SendLikeDef),
+		client.AddReactionDef.HandleResult(runtime.addReaction),
+	)
+}
 
-	targetFor := func(scope action.Scope, policy dispatch.Policy) actionTarget[I] {
-		return actionTarget[I]{registry: registry, runtime: runtime, scope: scope, policy: policy}
+// chat 由会话动作的可信目标提供 SID，不从插件参数推断群号。
+func chat[I adapter.Instance, P, R any](runtime Runtime[I], policy dispatch.Policy, def action.ChatDefinition[P, R]) adapter.ActionBinding[I] {
+	return def.HandleResult(func(i I, ctx context.Context, target adapter.ChatTarget, p P) (*action.Result[R], error) {
+		return execute[R](runtime, i, ctx, target.SID, def.LocalName(), p, policy)
+	})
+}
+
+// account 保留账号操作不依赖会话的签名。
+func account[I adapter.Instance, P, R any](runtime Runtime[I], def action.AccountDefinition[P, R]) adapter.ActionBinding[I] {
+	return def.HandleResult(func(i I, ctx context.Context, p P) (*action.Result[R], error) {
+		return execute[R](runtime, i, ctx, "", def.LocalName(), p, dispatch.Account)
+	})
+}
+
+// execute 沿用目标策略和连接选择，保留调用出错时随附的结果。
+func execute[R any, I adapter.Instance](runtime Runtime[I], i I, ctx context.Context, to, name string, params any, policy dispatch.Policy) (*action.Result[R], error) {
+	call := func(ctx context.Context, endpoint string, args, out any) error {
+		return runtime.Call(i, ctx, endpoint, args, out)
 	}
-	groupFile := targetFor(action.ScopeChat, dispatch.GroupFile)
-	privateFile := targetFor(action.ScopeChat, dispatch.PrivateFile)
-	group := targetFor(action.ScopeChat, dispatch.Group)
-	chat := targetFor(action.ScopeChat, dispatch.Chat)
-	pokeTarget := targetFor(action.ScopeChat, poke.Route)
-	account := targetFor(action.ScopeAccount, dispatch.Account)
-
-	bindObject[client.GetGroupFileURLParams](groupFile, "get_group_file_url")
-	bindObject[client.GetPrivateFileURLParams](privateFile, "get_private_file_url")
-
-	bindObject[client.SetGroupBanParams](group, "set_group_ban")
-	bindObject[client.SetGroupWholeBanParams](group, "set_group_whole_ban")
-	bindObject[client.SetGroupKickParams](group, "set_group_kick")
-	bindObject[client.SetGroupCardParams](group, "set_group_card")
-	bindObject[client.SetGroupSpecialTitleParams](group, "set_group_special_title")
-	bindObject[client.SetGroupAdminParams](group, "set_group_admin")
-	bindObject[client.SetGroupNameParams](group, "set_group_name")
-	bindObject[client.SetGroupLeaveParams](group, "set_group_leave")
-	bindObject[client.GetGroupInfoParams](group, "get_group_info")
-	bindObject[client.GetGroupMemberInfoParams](group, "get_group_member_info")
-	bindArray[client.GetGroupMemberListParams](group, "get_group_member_list")
-
-	bindObject[client.GetMessageParams](chat, "get_msg")
-	bindObject[client.GetForwardMessageParams](chat, "get_forward_msg")
-	bindObject[client.PokeParams](pokeTarget, "poke")
-
-	bindObject[client.SetFriendAddRequestParams](account, "set_friend_add_request")
-	bindObject[client.SetGroupAddRequestParams](account, "set_group_add_request")
-	bindObject[client.GetStrangerInfoParams](account, "get_stranger_info")
-	bindArray[client.GetFriendListParams](account, "get_friend_list")
-	bindArray[client.GetGroupListParams](account, "get_group_list")
-	bindObject[client.SendLikeParams](account, "send_like")
+	raw, failure := dispatch.Execute(ctx, runtime.InstanceID(i), to, name, params, call, policy)
+	return response[R](raw, failure)
 }
 
-// actionTarget 绑定注册表、实例调用能力和一组动作共用的目标规则。
-type actionTarget[I adapter.Instance] struct {
-	registry *adapter.Registry[I]
-	runtime  Runtime[I]
-	scope    action.Scope
-	policy   dispatch.Policy
+// addReaction 在同一连接核验消息归属与执行表情操作。
+func (r Runtime[I]) addReaction(i I, ctx context.Context, target adapter.ChatTarget, p client.AddReactionParams) (*action.Result[*client.Receipt], error) {
+	raw, failure := reaction.Handle(ctx, r.InstanceID(i), r.AccountID(i), target.SID, p, func() (dispatch.SynchronousCall, *errcode.Error) { return r.Sync(i) })
+	return response[*client.Receipt](raw, failure)
 }
 
-// bindObject 注册返回 JSON 对象的动作。
-func bindObject[P any, I adapter.Instance](target actionTarget[I], name string) {
-	bind[P, map[string]any](target, name)
-}
-
-// bindArray 注册返回 JSON 对象数组的动作。
-func bindArray[P any, I adapter.Instance](target actionTarget[I], name string) {
-	bind[P, []map[string]any](target, name)
-}
-
-// bind 把 SDK 动作绑定到共享调度；目标策略可按可信会话调整平台动作名和参数。
-func bind[P, R any, I adapter.Instance](target actionTarget[I], name string) {
-	runtime := target.runtime
-	definition := action.Action[P, R](protocol.AdapterID+"."+name, actionVersion, target.scope)
-	target.registry.Actions(adapter.HandleAction(definition, func(i I, ctx context.Context, to string, params P) (*adapter.ActionResult[R], *errcode.Error) {
-		call := func(ctx context.Context, endpoint string, args, out any) error {
-			return runtime.Call(i, ctx, endpoint, args, out)
-		}
-		raw, failure := dispatch.Execute(ctx, runtime.InstanceID(i), to, name, params, call, target.policy)
-		return rawResult[R](raw), failure
-	}))
-}
-
-// registerReaction 单独注册表情动作，保留它使用的固定连接调用。
-func registerReaction[I adapter.Instance](registry *adapter.Registry[I], runtime Runtime[I]) {
-	reactionDefinition := action.Action[client.AddReactionParams, map[string]any](protocol.AdapterID+"."+client.AddReactionAction, actionVersion, action.ScopeChat)
-	registry.Actions(adapter.HandleAction(reactionDefinition, func(i I, ctx context.Context, to string, params client.AddReactionParams) (*adapter.ActionResult[map[string]any], *errcode.Error) {
-		raw, failure := reaction.Handle(ctx, runtime.InstanceID(i), runtime.AccountID(i), to, params, func() (dispatch.SynchronousCall, *errcode.Error) { return runtime.Sync(i) })
-		return rawResult[map[string]any](raw), failure
-	}))
-}
-
-// rawResult 不为没有平台回执的动作生成空的 SDK 结果。
-func rawResult[R any](raw json.RawMessage) *adapter.ActionResult[R] {
-	if len(raw) == 0 {
-		return nil
+// response 区分没有响应体、有效的 JSON null 和带原始数据的失败。
+func response[R any](raw json.RawMessage, failure *errcode.Error) (*action.Result[R], error) {
+	var result *action.Result[R]
+	if len(raw) > 0 {
+		result = &action.Result[R]{Raw: raw}
 	}
-	return &adapter.ActionResult[R]{Raw: raw}
+	if failure != nil {
+		return result, failure
+	}
+	return result, nil
 }

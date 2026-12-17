@@ -2,7 +2,7 @@
 
 [Simplified Chinese](../zh-CN/quickstart.md) · [Guide index](../README.md)
 
-1. Start AlonaBot Core v0.6.0 or later (component protocol major version 2) and a logged-in OneBot 11 implementation. Enable the implementation's **Universal WebSocket** and select **array format** for message reports.
+1. Start AlonaBot Core with component protocol 3.0 and a logged-in OneBot 11 implementation. Enable the implementation's **Universal WebSocket** and select **array format** for message reports.
 2. In Core WebUI, open **Plugins → Store** and install **OneBot 11**. From the machine hosting Core, the equivalent CLI route is:
 
    ```fish
