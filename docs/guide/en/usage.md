@@ -79,7 +79,7 @@ group, err := client.GetGroupInfo(c, client.GetGroupInfoParams{NoCache: true})
 if err != nil {
     return err
 }
-c.Logger().Info("group queried", "name", group.GroupName)
+slog.Info("group queried", "name", group.GroupName)
 ```
 
 To select another authorized conversation, pass `client.OneBot11.Client(c).To(sid)` instead of `c`. For the original response, call `client.GetGroupInfoDef.CallRaw(c, params)` and check `Value`, `Raw`, and the returned error. Core still verifies the parent call, version, instance, conversation, and permissions. Asynchronous actions can preserve objects, arrays, or `null`; asynchronous sends separately mark that no message ID is available.
@@ -138,7 +138,7 @@ In a message or command handler that provides `GetSegments`, use it in place of 
 quotes, err := c.GetSegments[message.ReferenceSegment]()
 for _, quote := range quotes {
     if quote.Snapshot != nil {
-        c.Logger().Info("quoted message queried", "content", quote.Snapshot.Chain.Text())
+        slog.Info("quoted message queried", "segment_count", len(quote.Snapshot.Chain))
     }
 }
 if err != nil {
