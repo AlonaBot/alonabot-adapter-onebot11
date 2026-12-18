@@ -44,7 +44,6 @@ func New(metadata component.Metadata) *Adapter {
 // Registry 登记标准格式、扩展发送、平台动作与只读组合预检。
 func (a *Adapter) Registry() *adapter.Registry[*instance] {
 	registry := adapter.NewRegistry[*instance](AdapterID, a.metadata).
-		WithCapabilities(platformCapabilities()...).
 		WithCombinations(combinationRules()...).
 		WithCheck((*instance).CheckMessage).
 		Messages(extensionBindings()...).

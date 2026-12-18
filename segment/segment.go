@@ -7,6 +7,7 @@ package segment
 import (
 	"encoding/json"
 
+	native "github.com/AlonaBot/AlonaBot/contracts/message"
 	msg "github.com/AlonaBot/AlonaBot/sdk/message"
 )
 
@@ -77,7 +78,7 @@ func raw(name string, value any) msg.Segment {
 	data, err := json.Marshal(value)
 	if err != nil {
 		// SDK 保存原序列化错误，让发送者收到真实原因。
-		return msg.Extension(OneBot11.AdapterID(), definition.Key().Name, definition.Key().Version, value)
+		return native.Extension(OneBot11.AdapterID(), definition.Key().Name, definition.Key().Version, value)
 	}
 	return definition.Segment(Raw{Data: string(data)})
 }
