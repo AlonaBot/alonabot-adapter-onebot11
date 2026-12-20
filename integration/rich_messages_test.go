@@ -27,12 +27,16 @@ func TestRichMessageDelivery(t *testing.T) {
 	}
 	running := startInstance(t, ctx, server, "", newRecordingCore(t))
 	target := msg.SID("integration", msg.ChatGroup, "9", "")
+	raw, ok := segment.RawDefinition("segment")
+	if !ok {
+		t.Fatal("missing raw segment definition")
+	}
 	chain := msg.Chain{
 		msg.ForwardSegment{Items: []msg.ForwardItem{
 			{Chain: msg.Chain{msg.Text("Summary")}},
 			{PlatformMessageID: "77"},
 		}},
-		msg.Extension("onebot11", "onebot11.segment", 1, segment.Raw{Data: `{"type":"poke","data":{"type":"1","id":9007199254740993}}`}),
+		raw.Segment(segment.Raw{Data: `{"type":"poke","data":{"type":"1","id":9007199254740993}}`}),
 	}
 
 	// 2. 预检只计算本地计划，平台调用仍只有启动时的账号查询。

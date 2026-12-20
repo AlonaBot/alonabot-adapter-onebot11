@@ -67,7 +67,7 @@ group, err := client.GetGroupInfo(c, client.GetGroupInfoParams{NoCache: true})
 if err != nil {
     return err
 }
-c.Logger().Info("group queried", "name", group.GroupName)
+slog.Info("group queried", "name", group.GroupName)
 ```
 
 另选已获准的会话时，用 `client.OneBot11.Client(c).To(sid)` 代替 `c`。要拿到原始响应，用 `client.GetGroupInfoDef.CallRaw(c, params)`，同时检查 `Value`、`Raw` 和返回错误。Core 仍按当前父调用、动作版本、实例、会话和权限核验。异步动作可返回对象、数组或 `null`；异步发送单独标记消息 ID 不可用。
@@ -126,7 +126,7 @@ if err != nil {
 quotes, err := c.GetSegments[message.ReferenceSegment]()
 for _, quote := range quotes {
     if quote.Snapshot != nil {
-        c.Logger().Info("quoted message queried", "content", quote.Snapshot.Chain.Text())
+        slog.Info("quoted message queried", "segment_count", len(quote.Snapshot.Chain))
     }
 }
 if err != nil {
