@@ -9,35 +9,29 @@
 | 入口与模块 | 职责与状态 |
 | --- | --- |
 | [公开入口](../../../../onebot11.go) | `New()` 交出泛型 SDK Adapter 并提供嵌入资源；`AdapterID` 和 `Instance` 保留公开名称。不在这里处理 OneBot 协议。 |
-| [运行实例](../../../../internal/onebot11.go) | 管理账号、连接、队列和取消；Adapter 持有反向模式实例表，实例持有当前连接与 echo 序号，单条连接持有待应答请求和账号复核结果。这些是进程内状态。 |
-| [实例编排](../../../../internal/) | `config.go` 解析配置；`lifecycle.go`、`reverse.go` 管理正向拨号、反向握手与连接切换；`connection.go` 运行读循环并将帧分流到请求或上报队列。`inbound.go` 和 `send.go` 把 SDK 入口接到对应领域。`declarations/`、`formats.go` 管平台声明与消息绑定；`action.go` 把实例提供的调用函数交给统一的动作注册器。 |
-| [actions](../../../../internal/actions/) | [register.go](../../../../internal/actions/register.go) 声明 SDK 动作，普通动作直接复用 [dispatch](../../../../internal/dispatch/) 的目标策略与平台调用。戳一戳在独立包中选择平台接口；表情回应使用实例提供的同一条已复核连接。 |
+| [运行实例](../../../../internal/instance/onebot11.go) | 管理账号、连接、队列和取消；Adapter 持有反向模式实例表，实例持有当前连接与 echo 序号，单条连接持有待应答请求和账号复核结果。这些是进程内状态。 |
+| [实例编排](../../../../internal/instance/) | `config.go` 解析配置；`lifecycle.go`、`reverse.go` 管理正向拨号、反向握手与连接切换；`connection.go` 运行读循环并将帧分流到请求或上报队列。`inbound.go` 和 `send.go` 把 SDK 入口接到对应领域。`action.go` 把实例提供的调用函数交给统一的动作注册器。 |
+| [outbound/action](../../../../internal/outbound/action/) | 注册动作，按可信会话核对目标并调用平台。戳一戳按会话路由，表情回应始终使用同一条已复核连接。 |
 | [protocol](../../../../internal/protocol/) | 共享消息、目标和错误语义，不管理连接或业务流程。 |
-| [inbound](../../../../internal/inbound/) | 归一化上报，持有忽略事件计数；实例负责队列及宿主交付。也负责把群历史响应转换成 SDK 归档记录。 |
-| [outbound](../../../../internal/outbound/) | 整链预检、规划与执行，调用媒体处理并记录逐项发送回执；媒体落盘和授权取件仍在父包。 |
-| [nodes](../../../../internal/nodes/) | 查询转发资源与消息引用，按当前递归路径防止循环，保留可读节点并返回部分错误。 |
-| [transport](../../../../internal/transport/) | 单连接写请求、关联 echo、解码应答，并在连接失效时结束在途请求。 |
-| [client](../../../../client/)、[event](../../../../event/)、[segment](../../../../segment/)、[perm](../../../../perm/) | 供调用方使用的 OneBot 动作、事件、消息段与权限 API；不管理连接或适配器生命周期。 |
+| [inbound](../../../../internal/inbound/) | 归一化上报，实例负责忽略计数、队列及宿主交付。也负责把群历史响应转换成 SDK 归档记录。 |
+| [outbound](../../../../internal/outbound/) | 整链预检、规划与执行，调用媒体处理并记录逐项发送回执；负责格式策略、媒体落盘与授权取件。 |
+| [forward](../../../../internal/inbound/forward/) | 查询转发资源与消息引用，按当前递归路径防止循环，保留可读节点并返回部分错误。 |
+| [client](../../../../internal/client/) | 负责握手、鉴权、脱敏、媒体下载和单连接写请求、关联 echo、解码应答，并在连接失效时结束在途请求。 |
+| [action](../../../../action/)、[event](../../../../event/)、[segment](../../../../segment/)、[perm](../../../../perm/) | 供调用方使用的 OneBot 动作、事件、消息段与权限 API；不管理连接或适配器生命周期。 |
 | [独立命令](../../../../cmd/alonabot-adapter-onebot11/)、[模拟端](../../../../onebottest/)、[集成测试](../../../../integration/) | 命令通过公开入口和 SDK 独立运行；模拟端提供 OneBot 测试对端；集成测试通过公开入口验证消息流。[配置 Schema](../../../../adapter_config_schema.json) 直接维护并随公开入口嵌入。 |
 
 SDK 提供运行时接口、标准消息/动作契约、注册表和 `adapter.Core`。适配器经该接口向宿主上报，不直接调用 Core 内部实现。反向 WebSocket 通过 SDK HTTP Registrar 注册平台令牌保护的路由；实现侧仍需校验平台连接身份。前向与反向都是同一个适配器的连接模式，不是独立部署单元。
 
 ## 依赖规则
 
-这里的箭头表示 Go 静态导入，不表示运行时数据流。仓内允许的方向：
+独立命令通过根包进入 `internal/instance`。实例向 `inbound/forward` 提供已复核连接的调用函数，向 `outbound` 提供 `ReadNodes` 回调，出站包无需导入入站包。公开声明独立于内部实现。各层允许的导入见[目录结构](../development/README.md#目录结构)。
 
-- 独立命令 → 根包；根包 → `internal`。
-- `internal` → `client`、`event`、`segment`、`perm`。这是共享平台契约的现有边：公开客户端和适配器共用这些描述；不允许这些包反向导入运行实例，也不在公开包里编排平台 I/O。
-- 实例编排 → `actions`、`inbound`、`outbound`、`transport`、`protocol`、`nodes`；子模块可引用自身子树及共享的 `protocol`，不能绕回实例或导入其他内部模块。`actions` 也可引用 `dispatch`。这些子树中只有 `transport` 可直接使用 WebSocket 库；该限制不适用于负责拨号、握手和读循环的父包。这些子树仍可使用公开契约。父包的 SDK `ReadNodes` 入口按需组装 `nodes.Reader`；`outbound` 通过 `ReadNodes` 回调获取结果，不直接导入 `nodes`。
-- 集成测试 → 根包、模拟端及所需的公开平台包，不直接进入适配器实现。生产代码不导入模拟端。
-- 根包的 `Instance` 类型别名、`AdapterID` 常量与组件委托是公开入口的现有例外。改动方法集、资源绑定或泛型类型时，由适配器维护者复核，不把这个例外扩大成业务逻辑入口。
-
-第三方平台连接与 SDK 契约由对应模块使用；新增依赖遵循[贡献规则](../../../../CONTRIBUTING.zh-CN.md)。`./scripts/check-deps.sh` 自动检查当前 Go 构建配置下生产包的直接导入：四个公开平台包及其子包不得导入本模块 `internal/`，模拟端子树以外的生产包不得导入 `onebottest/`；同时检查内部子树的导入方向，以及非传输子树对 `github.com/coder/websocket`（含子包）的直接导入。`*_test.go` 不纳入。它不覆盖所有 Go 构建标签和平台组合，也不自动检查上述其余设计约定。包导入检查并不验证运行时状态归属、公开语义或 SDK 契约，仍需代码评审和公开入口测试。
+`./scripts/check-deps.sh` 检查当前构建配置下生产包的直接导入。状态归属、公开方法集和 SDK 契约由代码审查和公开入口测试核对。
 
 ## 一条群消息怎样到达宿主
 
 1. 正向 `Start` 先启动读循环，再用登录 API 复核平台账号。带 `echo` 的 WebSocket 帧归还给同一连接的请求；普通事件进入有界队列并携带来源连接。
-2. `deliverEvents` 等这条连接通过账号复核，再由 `inbound.Normalizer` 校验消息、补充群名、提及、引用信息并组装 SDK 事件。未复核成功的连接上报不交付；已复核连接断开后，其排队上报仍可交付。
+2. `deliverEvents` 等这条连接通过账号复核，再由实例校验账号，调用 `inbound.Post` 转换消息，按顺序补充群名、提及和引用信息。未复核成功的连接上报不交付；已复核连接断开后，其排队上报仍可交付。
 3. 逐条等待 `Core.Emit` 应答后再取下一条。即使宿主返回 `accepted=false` 也继续；OneBot 上报不会重放。
 
 排障先按 `adapter_instance_id` 找日志。正向首次拨号或登录失败会直接返回，尚未进入重连；反向则先查路由、平台令牌和账号复核。读循环不因宿主消费慢而阻塞 echo：队列满时丢弃新上报并记录 `dropped`；格式损坏有跳过警告，字符串消息不是支持的数组载荷，会报告 `FailedPrecondition` 并结束接收。Core 返回 `FailedPrecondition` 时也停止接收；其他交付错误记录后继续。用 `TestReceiveLifecycle` 检查模拟端收发链路，平台兼容性另测；不在日志记录真实正文或凭证。
@@ -48,7 +42,7 @@ SDK 提供运行时接口、标准消息/动作契约、注册表和 `adapter.Co
 
 ## 群历史读取与分页
 
-[实例入口](../../../../internal/history.go)实现 SDK `adapter.HistoryReader`。能力声明只识别群聊，不探测平台实现是否支持历史动作。[历史转换](../../../../internal/inbound/history.go)通过实例传入的调用函数，在已复核连接上请求 `get_group_msg_history`，不接触连接或宿主实时事件队列。
+[实例入口](../../../../internal/instance/history.go)实现 SDK `adapter.HistoryReader`。能力声明只识别群聊，不探测平台实现是否支持历史动作。实例在已复核连接上请求 `get_group_msg_history` 并处理分页，[历史转换](../../../../internal/inbound/history.go)逐条生成归档记录。
 
 - 请求的实例与群号由 `Session` 校验；续页 token 只编码正整数 `message_seq`，不携带账号或群号，也不是鉴权凭证。调用方应在同一实例与会话继续分页。返回项声明了群号、消息类别或账号时，明确不匹配的记录被拒绝；缺少可选标识不能据此判定跨会话。发送方向按当前账号与发送者比较。
 - 分页依据同一会话、时间过滤前的最小有效序号。下一页必须向更早的序号推进；空页或短页本身不证明到头，只有 `is_end=true` 或 `has_more=false` 才确认结束。时间过滤是 `[Since, Until)`，不替代平台游标。

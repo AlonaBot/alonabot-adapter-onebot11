@@ -70,7 +70,7 @@ When supplying a reverse WebSocket account in Go with `adapter.NewBot(onebot11.N
 
 With pre-commit and golangci-lint available, run `./scripts/setup.sh --hooks` to opt in to pre-commit and commit-message checks. An existing custom `core.hooksPath` or unrelated hook is reported and not overwritten. See the [pre-commit configuration](../../../../.pre-commit-config.yaml) for the staged checks. If a hook modifies staged Go files, review and restage the changes. Run `./scripts/check.sh` for the full local checks.
 
-Select checks by the affected behavior. CI runs the following Go checks for Go, dependency, `internal/declarations/*.json`, `client/i18n/*.json`, and CI gate changes; component resources and checking workflows also trigger both CLI gates. Run `alonabot check .` to check the component, then `alonabot test .` to verify offline Session registration without a live OneBot platform. CI reuses the same CLI built from the SDK locked in `go.mod`.
+Select checks by the affected behavior. CI runs the following Go checks for Go, dependency, `internal/outbound/declarations/*.json`, `action/i18n/*.json`, and CI gate changes; component resources and checking workflows also trigger both CLI gates. Run `alonabot check .` to check the component, then `alonabot test .` to verify offline Session registration without a live OneBot platform. CI reuses the same CLI built from the SDK locked in `go.mod`.
 
 ```fish
 gofmt -l (git ls-files '*.go')
@@ -91,22 +91,26 @@ For documentation and GitHub metadata, check the changed links, YAML and scripts
 
 ## Maintain platform declarations
 
-The SDK derives platform capabilities from instance methods, format policies, and outbound extensions. Edit format policies in `internal/declarations/formats.json`, combination rules in `internal/declarations/combinations.json`, and extension descriptions and examples in `segment/definition.go`.
+The SDK derives platform capabilities from instance methods, format policies, and outbound extensions. Edit format policies in `internal/outbound/declarations/formats.json`, combination rules in `internal/outbound/declarations/combinations.json`, and extension descriptions and examples in `segment/definition.go`.
 
-`formats.go` registers media sources and quote policies with the generic Registry. The SDK derives format support from the instance's standard Sender methods and reuses standard schemas/examples. `declarations.go` keeps extension type bindings. Event registration and field projection live in `inbound/extension_fields.go`, which derives its rules from the `json` and `onebot` tags in `event/event.go`. SDK action names, parameter and result types, scopes, and ordinary target policies are declared in `internal/actions/register.go`. Poke routing lives in `internal/actions/poke/poke.go`; the handler for `onebot11.add_reaction` lives in `internal/actions/reaction/reaction.go`. Preflight lives in `outbound/check.go`, and forward assembly in `outbound/forward_send.go`; check those behavior owners when changing descriptions.
+`internal/outbound/formats.go` registers media sources and quote policies with the generic Registry. The SDK derives format support from the instance's standard Sender methods and reuses standard schemas/examples. `internal/outbound/declarations.go` keeps extension type bindings. Event registration and field projection live in `internal/inbound/extension_fields.go`, which derives its rules from the `json` and `onebot` tags in `event/event.go`. `action/action.go` declares action names, parameter and result types, and scopes. `internal/outbound/action/register.go` binds target policies and execution. Poke routing lives in `internal/outbound/action/poke.go`; the handler for `onebot11.add_reaction` lives in `internal/outbound/action/reaction.go`. Preflight lives in `internal/outbound/check.go`, and forward assembly in `internal/outbound/forward_send.go`; check those behavior owners when changing descriptions.
 
 Each `Registry()` call parses resources again and creates an independent registry. `Freeze()` on an `adapter.Bind` binding freezes the description and dispatch for a Session. In `RegisterHTTP(web.Registrar)`, the Adapter registers the reverse WebSocket route with `routes.HTTP(method, path).Auth(web.AuthPlatformToken).Handle(handler)`. A fixed-resource parse failure panics with the resource path and wraps the original error with `%w`. Keep examples structured in JSON while preserving the payload meaning of protocol strings such as `Raw.data`.
 
 Before migrating declarations, capture the complete Descriptor or a real Session's REGISTER locally. SDK extensions, events, and actions contain private fields that plain `json.Marshal` would omit. Use a local reflection check or real REGISTER to compare names, versions, status, schemas, descriptions, examples, sources, limits, and order; compare HTTP route metadata only. Mutating one returned declaration must leave a later result equal to the fixed baseline. Keep new verification in ignored `*_local_test.go` files or `tmp/test/`, then run the gates above and `alonabot test .` for real offline Session registration. A declaration JSON change alone triggers Go and component checks in CI; ordinary documentation keeps its existing checks.
 
-`ButtonsText` copy lives in `client/i18n/en-US.json` (English source) and `client/i18n/zh-CN.json` (Chinese translation). Core's `contracts/i18n.Parse` validates keys and placeholders, then `Format` formats the text. This pure helper retains its default Chinese output independently of a component Session; preserve punctuation, URL parentheses, and row/column whitespace when editing resources. A resource change alone also triggers Go and component checks.
+`ButtonsText` copy lives in `action/i18n/en-US.json` (English source) and `action/i18n/zh-CN.json` (Chinese translation). Core's `contracts/i18n.Parse` validates keys and placeholders, then `Format` formats the text. This pure helper retains its default Chinese output independently of a component Session; preserve punctuation, URL parentheses, and row/column whitespace when editing resources. A resource change alone also triggers Go and component checks.
 
-## Source map
+## Directory layout
 
-- `onebot11.go`: public construction entry
-- `internal/`: adapter orchestration; start at `inbound.go` for incoming reports, `send.go` for sending, `connection.go` for connection dispatch, and `config.go` for configuration parsing. For forwarded nodes, start at the parent package’s SDK `ReadNodes` entry and follow it into `nodes/`. See [architecture and receipt semantics](../../zh-CN/architecture/README.md) for the five internal modules and their dependency rules.
-- `plugin.yaml`: component identity and packaging
-- `client/`, `segment/`, `event/`, `perm/`, `onebottest/`, `integration/`: public APIs and simulator-based verification
+- `onebot11.go` exposes `New()` and embeds resources. `cmd/alonabot-adapter-onebot11/` starts the standalone process. `plugin.yaml` declares component identity and packaging.
+- `action/`, `event/`, `perm/` and `segment/` expose declarations independent of internal packages. `integration/` exercises the public entry with `onebottest/`. Production code never imports the simulator.
+- `internal/instance/` registers the adapter and owns configuration, connection lifecycle, queues, permissions and history cursors. It may import all four other layers.
+- `internal/inbound/` converts reports and history records. `forward/` reads forwarded nodes through an instance callback. Its only internal dependency is `protocol`.
+- `internal/outbound/` owns format declarations, preflight, send plans, media preparation and receipts. Its `action/` package registers actions, checks targets and executes calls. Outbound may import `client` and `protocol`.
+- `internal/client/` handles handshakes, authentication, redaction, requests, replies and downloads. Its only internal dependency is `protocol`. `internal/protocol/` defines wire structures and codecs independently of other internal packages.
+
+Subpackages follow their layer’s rules. `inbound` and `protocol` avoid direct HTTP and WebSocket imports. Run `./scripts/check-deps.sh` to check direct production imports. See [architecture](../architecture/README.md) for state ownership and receipts.
 
 [Core development](https://github.com/AlonaBot/AlonaBot/blob/main/docs/agent/development/README.md) · [Component developer docs](https://alonabot.github.io/en/docs/tutorial/project)
 

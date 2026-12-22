@@ -60,17 +60,17 @@ raw := definition.Segment(segment.Raw{
 
 `event` 包提供可直接传给 `p.On` 的类型化事件：`Poke`、`LuckyKing`、`Honor`、`GroupAdmin`、`GroupBan`、`GroupUpload`、`FriendAdd`、`FriendRequest`、`GroupRequest`、`InputStatus`、`Notice`、`Request`，及其类型化载荷。事件名为 `onebot11.<snake_case>`，版本均为 1；`Notice` 和 `Request` 的 `Raw` 字段保留可定位会话的未知通知或请求。没有群号或用户号时改投递 `AccountNotice` 和 `AccountRequest`，仍保留账号身份和 JSON 原文，使用 `p.OnAccount` 订阅。群文件通知按声明提取文件字段，实现端附加字段仍保留在 `PlatformPayload`。标准消息、撤回和成员进退群使用 SDK 标准事件。
 
-插件只需导入 `github.com/AlonaBot/alonabot-adapter-onebot11/client`。带类型动作默认使用当前可信会话：
+插件只需导入 `github.com/AlonaBot/alonabot-adapter-onebot11/action`。带类型动作默认使用当前可信会话：
 
 ```go
-group, err := client.GetGroupInfo(c, client.GetGroupInfoParams{NoCache: true})
+group, err := action.GetGroupInfo(c, action.GetGroupInfoParams{NoCache: true})
 if err != nil {
     return err
 }
 slog.Info("group queried", "name", group.GroupName)
 ```
 
-另选已获准的会话时，用 `client.OneBot11.Client(c).To(sid)` 代替 `c`。要拿到原始响应，用 `client.GetGroupInfoDef.CallRaw(c, params)`，同时检查 `Value`、`Raw` 和返回错误。Core 仍按当前父调用、动作版本、实例、会话和权限核验。异步动作可返回对象、数组或 `null`；异步发送单独标记消息 ID 不可用。
+另选已获准的会话时，用 `action.OneBot11.Client(c).To(sid)` 代替 `c`。要拿到原始响应，用 `action.GetGroupInfoDef.CallRaw(c, params)`，同时检查 `Value`、`Raw` 和返回错误。Core 仍按当前父调用、动作版本、实例、会话和权限核验。异步动作可返回对象、数组或 `null`；异步发送单独标记消息 ID 不可用。
 
 ### 给消息贴表情
 
@@ -78,7 +78,7 @@ slog.Info("group queried", "name", group.GroupName)
 
 ```go
 for _, id := range []string{"76", "128077"} {
-    if _, err := client.AddReaction(c, client.AddReactionParams{MessageID: messageID, EmojiID: id}); err != nil {
+    if _, err := action.AddReaction(c, action.AddReactionParams{MessageID: messageID, EmojiID: id}); err != nil {
         return err
     }
 }
@@ -91,7 +91,7 @@ for _, id := range []string{"76", "128077"} {
 在群消息 Handler 中，使用当前会话的 SDK Context 设置成员头衔：
 
 ```go
-_, err = client.SetGroupSpecialTitle(c, client.SetGroupSpecialTitleParams{
+_, err = action.SetGroupSpecialTitle(c, action.SetGroupSpecialTitleParams{
     UserID:       "123456789",
     SpecialTitle: "热心群友",
 })
@@ -104,7 +104,7 @@ if err != nil {
 
 ```go
 duration := int64(3600)
-_, err = client.SetGroupSpecialTitle(c, client.SetGroupSpecialTitleParams{
+_, err = action.SetGroupSpecialTitle(c, action.SetGroupSpecialTitleParams{
     UserID:       "123456789",
     SpecialTitle: "热心群友",
     Duration:     &duration,
@@ -120,7 +120,7 @@ if err != nil {
 
 会话标题取私聊发送者昵称，群名在进程内首次遇到时查询一次，失败记诊断并缓存空结果。入站提及会优先使用事件发送者与已验证的账号昵称，其余通过群成员或陌生人查询补充 `MentionSegment.Display`；同一事件中的重复提及共用查询结果。查询失败记录 `onebot mention display lookup failed`，原消息和提及仍交付。插件也可调用 `GetGroupMemberInfo` 或 `GetStrangerInfo` 按需取得最新资料。每条入站事件的群名、提及昵称和引用发送者查询共用 1 秒预算。保留已取得的结果；未取到的群名和提及显示名留空，未确认发送者的引用不作为 `ToMe` 的依据。事件仍按序交付。
 
-在支持 `GetSegments` 的消息或命令回调中，用它替代 `client.ReadReply` 读取直接引用的正文和媒体。部分内容读取失败时，`Snapshot` 仍保留已读内容。先处理可用内容，再用错误中的片段下标定位失败项。
+在支持 `GetSegments` 的消息或命令回调中，用 `GetSegments` 读取直接引用的正文和媒体。部分内容读取失败时，`Snapshot` 仍保留已读内容。先处理可用内容，再用错误中的片段下标定位失败项。
 
 ```go
 quotes, err := c.GetSegments[message.ReferenceSegment]()
@@ -147,8 +147,8 @@ forwards, err := c.GetSegments[message.ForwardSegment]()
 Adapter 按消息 ID 读取原消息时，在展开正文和媒体前核对 `get_msg` 返回的 `message_id`、`message_type` 与当前会话。群聊还要求 `group_id` 匹配；私聊按实际 `sender.user_id` 核对对端，机器人发出的私聊消息需要实现端提供 `target_id`。缺少归属字段或目标不符会返回具体错误。
 
 ```go
-groupFile, err := client.GetGroupFileURL(c, client.GetGroupFileURLParams{FileID: fileID})
-privateFile, err := client.GetPrivateFileURL(c, client.GetPrivateFileURLParams{FileID: fileID, FileHash: fileHash})
+groupFile, err := action.GetGroupFileURL(c, action.GetGroupFileURLParams{FileID: fileID})
+privateFile, err := action.GetPrivateFileURL(c, action.GetPrivateFileURLParams{FileID: fileID, FileHash: fileHash})
 ```
 
 文件查询的目标来自当前可信会话。群文件可通过 `BusID: &busID` 传入业务编号；需要完整响应及错误时使用相应的 `Def.CallRaw`。
@@ -158,8 +158,8 @@ privateFile, err := client.GetPrivateFileURL(c, client.GetPrivateFileURLParams{F
 ```go
 md := message.Markdown("**标题**\n正文")
 plain := md.PlainText()
-buttonText := client.ButtonsText(buttons)
-sentences := client.SplitSentences(text)
+buttonText := action.ButtonsText(buttons)
+sentences := action.SplitSentences(text)
 ```
 
 `ButtonsText` 保留标签和 URL，并给回调按钮添加「无法交互」提示。`SplitSentences` 一次性按句末标点或换行切分，连接全部结果可还原原文；发送仍使用既有 `Send` / `Stream`。

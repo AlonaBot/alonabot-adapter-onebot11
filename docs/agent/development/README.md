@@ -26,6 +26,6 @@ This page moved to [`../en/development/README.md`](../en/development/README.md).
 
 [Maintain platform declarations](../en/development/README.md#maintain-platform-declarations)
 
-## Source map
+## Directory layout
 
-[Source map](../en/development/README.md#source-map)
+[Directory layout](../en/development/README.md#directory-layout)
