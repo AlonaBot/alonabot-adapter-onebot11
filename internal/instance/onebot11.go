@@ -15,6 +15,7 @@ import (
 	"github.com/AlonaBot/AlonaBot/sdk/adapter"
 	"github.com/AlonaBot/AlonaBot/sdk/component"
 	"github.com/AlonaBot/AlonaBot/sdk/errcode"
+	msg "github.com/AlonaBot/AlonaBot/sdk/message"
 	"github.com/AlonaBot/AlonaBot/sdk/permission"
 	"github.com/AlonaBot/AlonaBot/sdk/web"
 	"github.com/AlonaBot/alonabot-adapter-onebot11/internal/inbound"
@@ -44,11 +45,22 @@ func New(metadata component.Metadata) *Adapter {
 
 // Registry 登记标准格式、扩展发送、平台动作与只读组合预检。
 func (a *Adapter) Registry() *adapter.Registry[*instance] {
+	media := adapter.FormatPolicy{Sources: []msg.MediaSourceName{
+		msg.SourceHTTPSURL, msg.SourceMediaRef, msg.SourceIncoming, msg.SourceInlineBase64,
+	}}
 	registry := adapter.NewRegistry[*instance](AdapterID, a.metadata).
 		WithCombinations(outbound.CombinationRules()...).
 		WithCheck((*instance).CheckMessage).
 		Messages(outbound.ExtensionBindings()...).
-		Events(inbound.EventDefinitions()...)
+		Events(inbound.EventDefinitions()...).
+		Support(msg.StandardText.Key(), adapter.FormatPolicy{}).
+		Support(msg.StandardMention.Key(), adapter.FormatPolicy{}).
+		Support(msg.StandardQuote.Key(), adapter.FormatPolicy{}).
+		Support(msg.StandardForward.Key(), adapter.FormatPolicy{}).
+		Support(msg.StandardImage.Key(), media).
+		Support(msg.StandardVideo.Key(), media).
+		Support(msg.StandardVoice.Key(), media).
+		Support(msg.StandardFile.Key(), media)
 
 	registerActions(registry)
 	registry.Permissions(
@@ -57,7 +69,6 @@ func (a *Adapter) Registry() *adapter.Registry[*instance] {
 		permission.Platform(perm.PrivateFriend).LabelKey("permission.private_friend"),
 	)
 
-	outbound.RegisterFormats(registry)
 	return registry
 }
 
