@@ -47,6 +47,6 @@
 - 「Core 状态库不写 SQL」只约束 Core。本仓需要存储时经 SDK 的受管 SQLite 或 `sdk/kv`。
 - 可调参数、协议与 SDK 接口由 Core 定义，本仓只使用，不另起别名或常量副本。
 - 公开入口是 `onebot11.go`，实现位于 `internal/`，保留公共导入路径。`action/`、`segment/`、`event/`、`perm/` 是公开 API；`onebottest/` 是模拟 OneBot 端。
-- SDK 根据实例方法、格式策略和出站扩展推导平台能力。格式策略和组合规则维护在 `internal/outbound/declarations/*.json`，使用多行 JSON，经 `go:embed` 与 `encoding/json` 读取。标准 Schema 与例子复用 SDK `StandardFormats`；载荷类型绑定、注册顺序、动态数值和行为校验留在 Go。每次 `Registry()` 调用创建独立注册表，`adapter.Bind` 绑定的 `Freeze()` 冻结 Session 的描述与分发。固定资源损坏时携带资源路径及原始错误显式失败。示例保存为 JSON 对象，协议要求的字符串载荷（如 `Raw.data`）保留字符串。
+- SDK 根据实例方法、格式策略和出站扩展推导平台能力。格式策略在 `internal/instance/onebot11.go` 的 `Registry()` 登记，组合规则的说明与例子写在 `internal/outbound/combinations.go`；标准 Schema 与例子复用 SDK。每次 `Registry()` 调用创建独立注册表，`adapter.Bind` 绑定的 `Freeze()` 冻结 Session 的描述与分发。协议要求的字符串载荷（如 `Raw.data`）在例子中保留字符串。
 - 直接维护 `adapter_config_schema.json`，用锁定 SDK 的 `alonabot check .` 校验，不需要生成。
 - 检查命令以[开发指南](development.md)为准。

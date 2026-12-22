@@ -58,7 +58,7 @@ go run ./cmd/alonabot-adapter-onebot11
 
 按[贡献指南](../../../CONTRIBUTING.zh-CN.md#提交钩子)选择提交钩子。若钩子修改了暂存的 Go 文件，检查差异后重新暂存。
 
-按影响选择检查。Go、依赖、`internal/outbound/declarations/*.json`、`action/i18n/*.json` 和 CI 门禁变更触发以下 Go 检查；组件资源和检查工作流变更也触发两步 CLI 检查：先运行 `alonabot check .` 检查组件，再运行 `alonabot test .` 验证离线 Session 注册，无需连接真实 OneBot 平台。CI 复用按 `go.mod` 锁定的 SDK 构建的同一 CLI。
+按影响选择检查。Go、依赖、`action/i18n/*.json` 和 CI 门禁变更触发以下 Go 检查；组件资源和检查工作流变更也触发两步 CLI 检查：先运行 `alonabot check .` 检查组件，再运行 `alonabot test .` 验证离线 Session 注册，无需连接真实 OneBot 平台。CI 复用按 `go.mod` 锁定的 SDK 构建的同一 CLI。
 
 ```fish
 gofmt -l (git ls-files '*.go')
@@ -81,13 +81,13 @@ alonabot test .
 
 ## 维护平台声明
 
-SDK 根据实例方法、格式策略和出站扩展推导平台能力。格式策略和组合规则分别维护在 `internal/outbound/declarations/formats.json` 和 `internal/outbound/declarations/combinations.json`，扩展说明与示例位于 `segment/definition.go`。
+SDK 根据实例方法、格式策略和出站扩展推导平台能力。格式策略在 `internal/instance/onebot11.go` 的 `Registry()` 登记，组合规则维护在 `internal/outbound/combinations.go`，扩展说明与示例位于 `segment/definition.go`。
 
-`internal/outbound/formats.go` 向泛型 Registry 登记媒体来源与引用策略，SDK 根据实例的标准 Sender 方法推导格式支持，复用标准 Schema 与例子。`internal/outbound/declarations.go` 保留扩展类型绑定，事件注册和字段投影位于 `internal/inbound/extension_fields.go`，投影规则来自 `event/event.go` 的 `json` 和 `onebot` 标签。`action/action.go` 声明动作名、参数、结果类型与作用域，`internal/outbound/action/register.go` 绑定目标策略和执行逻辑。戳一戳的路由在 `internal/outbound/action/poke.go`；`onebot11.add_reaction` 的处理函数在 `internal/outbound/action/reaction.go`。预检在 `internal/outbound/check.go`，转发装配在 `internal/outbound/forward_send.go`；修改说明时核对这些行为所有者。
+`Registry()` 登记支持的标准格式与媒体来源，SDK 根据实例的标准 Sender 方法推导格式支持，复用标准 Schema 与例子。`internal/outbound/declarations.go` 保留扩展类型绑定，事件注册和字段投影位于 `internal/inbound/extension_fields.go`，投影规则来自 `event/event.go` 的 `json` 和 `onebot` 标签。`action/action.go` 声明动作名、参数、结果类型与作用域，`internal/outbound/action/register.go` 绑定目标策略和执行逻辑。戳一戳的路由在 `internal/outbound/action/poke.go`；`onebot11.add_reaction` 的处理函数在 `internal/outbound/action/reaction.go`。预检在 `internal/outbound/check.go`，转发装配在 `internal/outbound/forward_send.go`；修改说明时核对这些行为所有者。
 
 每次调用 `Registry()` 都重新解析资源并创建独立注册表；`adapter.Bind` 的 `Freeze()` 为 Session 冻结描述和分发。Adapter 在 `RegisterHTTP(web.Registrar)` 中通过 `routes.HTTP(method, path).Auth(web.AuthPlatformToken).Handle(handler)` 登记反向 WebSocket 路由。固定资源解析失败会 panic，错误含资源路径并用 `%w` 保留原始原因。JSON 中的例子保留结构，`Raw.data` 等协议字符串保持其原始载荷含义。
 
-迁移声明前先在本地固定完整 Descriptor 或真实 Session 的 REGISTER；SDK 扩展、事件、动作包含私有字段，直接 `json.Marshal` 会丢失信息。使用本地反射验证或真实 REGISTER 比对名称、版本、状态、Schema、说明、例子、来源、限额与顺序；HTTP 只比对路由元数据。修改一次返回的可变声明后，再次获取仍应与固定基线一致。新增验证留在已忽略的 `*_local_test.go` 或 `tmp/test/`，然后运行上述门禁和 `alonabot test .` 检验离线真实 Session 注册。CI 中仅改声明 JSON 也触发 Go 与组件检查，普通文档仍沿用文档检查路径。
+迁移声明前先在本地固定完整 Descriptor 或真实 Session 的 REGISTER；SDK 扩展、事件、动作包含私有字段，直接 `json.Marshal` 会丢失信息。使用本地反射验证或真实 REGISTER 比对名称、版本、状态、Schema、说明、例子、来源、限额与顺序；HTTP 只比对路由元数据。修改一次返回的可变声明后，再次获取仍应与固定基线一致。新增验证留在已忽略的 `*_local_test.go` 或 `tmp/test/`，然后运行上述门禁和 `alonabot test .` 检验离线真实 Session 注册。
 
 `ButtonsText` 的文案由 `action/i18n/en-US.json`（英文源）与 `action/i18n/zh-CN.json`（中文翻译）维护，经 Core 的 `contracts/i18n.Parse` 校验键和占位符，再由 `Format` 格式化。该纯 helper 沿用默认中文输出，独立于组件 Session；修改资源时保留原有标点、URL 括号及行列空白。资源单独变更也触发 Go 与组件检查。
 
