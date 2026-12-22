@@ -96,7 +96,7 @@ for _, id := range []string{"76", "128077"} {
 }
 ```
 
-This uses the [`set_msg_emoji_like` extension](https://napcat.apifox.cn/226659104e0), not a standard OneBot 11 action. NapCat confirms success with `result: true`. SnowLuma supports group messages only and returns `data: null` on success; the adapter checks `get_version_info` on the same connection before accepting that response. SnowLuma compatibility was tested against a simulator, not a live QQ account. Availability and supported IDs may vary by implementation and account. The adapter checks that the message belongs to the bound session before adding the reaction. Successful calls are independent; a later failure neither rolls back an earlier emoji nor triggers a retry. This API does not remove or list reactions, or subscribe to reaction events.
+This uses the [`set_msg_emoji_like` extension](https://napneko.pages.dev/develop/api/doc#set-msg-emoji-like-设置表情回复), not a standard OneBot 11 action. NapCat confirms success with `result: true`. SnowLuma supports group messages only and returns `data: null` on success; the adapter checks `get_version_info` on the same connection before accepting that response. SnowLuma compatibility was tested against a simulator, not a live QQ account. Availability and supported IDs may vary by implementation and account. The adapter checks that the message belongs to the bound session before adding the reaction. Successful calls are independent; a later failure neither rolls back an earlier emoji nor triggers a retry. This API does not remove or list reactions, or subscribe to reaction events.
 
 ### Set or clear a member's special title
 

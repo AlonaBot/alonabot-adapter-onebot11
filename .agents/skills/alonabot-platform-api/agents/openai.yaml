@@ -1,0 +1,5 @@
+# 本文件提供技能选择界面的名称、简述及入口提示。
+interface:
+  display_name: "OneBot 11 平台接口"
+  short_description: "按接口定位 OneBot 11 规范、本仓源码与各实现端的扩展差异。"
+  default_prompt: "使用 $alonabot-platform-api 完成本次任务。"
