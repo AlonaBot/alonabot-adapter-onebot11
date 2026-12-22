@@ -30,12 +30,14 @@
     "condition": {
       "mode": "reverse"
     },
+    "required": true,
     "type": "string"
   },
   "ws_url": {
     "condition": {
       "mode": "forward"
     },
+    "required": true,
     "type": "string"
   }
 }
