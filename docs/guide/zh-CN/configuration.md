@@ -1,6 +1,6 @@
 # 配置 OneBot 11 账号
 
-[English](../en/configuration.md) · [指南索引](../README.md)
+[English](../en/configuration.md) · [文档索引](../../README.md)
 
 Adapter 能访问实现端时选**正向**，需要实现端主动连接 Core 时选**反向**。配置仅作用于当前账号实例，不影响其他 OneBot 账号。启动前填好配置；修改连接地址、凭证或账号身份后，重启该实例，并用一条新消息确认生效。
 

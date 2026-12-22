@@ -1,6 +1,6 @@
 # Using OneBot 11
 
-[Simplified Chinese](../zh-CN/usage.md) · [Guide index](../README.md)
+[Simplified Chinese](../zh-CN/usage.md) · [Documentation index](../../README.md)
 
 Start with the [first-message check](quickstart.md) if the account is not connected. Use this guide for supported operations and how to call them from a plugin.
 

@@ -1,6 +1,6 @@
 # First message with OneBot 11
 
-[Simplified Chinese](../zh-CN/quickstart.md) · [Guide index](../README.md)
+[Simplified Chinese](../zh-CN/quickstart.md) · [Documentation index](../../README.md)
 
 1. Start AlonaBot Core with component protocol 3.0 and a logged-in OneBot 11 implementation. Enable the implementation's **Universal WebSocket** and select **array format** for message reports.
 2. In Core WebUI, open **Plugins → Store** and install **OneBot 11**. From the machine hosting Core, the equivalent CLI route is:
@@ -19,7 +19,7 @@
 4. From another account, send a text like `hello-onebot` to the bot in a private chat or a shared test group. Confirm a new event for `qq1` reaches Core (for example, in a handler that already listens for messages). If a reply handler is configured, also verify that its reply appears in the original chat. The adapter itself does not echo messages. If no event arrives, [check the first failing boundary](deployment.md#troubleshoot-connection-and-delivery).
 5. To stop the test, stop the account or the Core process that started it. In reverse mode, stop the implementation's dial as well if it keeps retrying while Core is stopped.
 
-Without a live account, you can run this simulator test from the source checkout. See [Development](../../agent/en/development/README.md) for the toolchain. It does not verify store installation, Core account setup, or a live platform.
+Without a live account, you can run this simulator test from the source checkout. See [Development](../../agent/en/development.md) for the toolchain. It does not verify store installation, Core account setup, or a live platform.
 
 ```sh
 go test -race ./integration -run '^TestReceiveLifecycle$' -count=1

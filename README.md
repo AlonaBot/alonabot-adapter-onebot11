@@ -41,6 +41,6 @@ See the [platform capabilities](docs/guide/en/usage.md) for implementation-depen
 
 ## Documentation
 
-[User guides](docs/guide/README.md) · [Development](docs/agent/en/development/README.md) · [All documentation](docs/README.md)
+[User guides](docs/guide/en/usage.md) · [Development](docs/agent/en/development.md) · [All documentation](docs/README.md)
 
 License: [MIT](LICENSE). The [OneBot logo](https://github.com/botuniverse/onebot/blob/d533f0fca3bd14781d4461776dba8d907d9de253/specs/assets/images/logo.png) is by OneBot Community and is used unchanged under the MIT License; its copyright notice is included in [LICENSE](LICENSE).

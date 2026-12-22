@@ -1,8 +1,8 @@
 # AlonaBot coding standards
 
-[简体中文](../../zh-CN/standards/README.md)
+[简体中文](../zh-CN/standards.md)
 
-Follow the parts of the [Core engineering standards](https://github.com/AlonaBot/AlonaBot/blob/main/docs/agent/standards/README.md) that apply to the adapter, not Core implementation rules. See [contributing](../../../../CONTRIBUTING.md) for workflow and [development](../development/README.md) for commands.
+Follow the parts of the [Core engineering standards](https://github.com/AlonaBot/AlonaBot/blob/main/docs/agent/standards/README.md) that apply to the adapter, not Core implementation rules. See [contributing](../../../CONTRIBUTING.md) for workflow and [development](development.md) for commands.
 
 ## Style baseline
 
@@ -22,8 +22,6 @@ Follow [code structure and boundary validation](https://github.com/AlonaBot/Alon
 ## Default logger and explicit dependencies
 
 Follow [logging and output](https://github.com/AlonaBot/AlonaBot/blob/main/docs/agent/standards/logging-output.md). Use the SDK-configured default `log/slog` without adding logger parameters, fields or context values. Use standalone English log messages that explain the operation, outcome, and reason for a failure or state change. Keep structured fields for filtering, and exclude message bodies, credentials and other protected data.
-
-<a id="pre-release-compatibility"></a>
 
 ## Versioning and compatibility
 
@@ -51,4 +49,4 @@ Follow the [package documentation and comments rules](https://github.com/AlonaBo
 - The public entry is `onebot11.go` and the implementation lives in `internal/`; keep public import paths. `action/`, `segment/`, `event/` and `perm/` are the public API; `onebottest/` is the mock OneBot endpoint.
 - The SDK derives platform capabilities from instance methods, format policies, and outbound extensions. Maintain format policies and combination rules in multiline `internal/outbound/declarations/*.json`, loaded with `go:embed` and `encoding/json`. Reuse SDK `StandardFormats` for standard schemas and examples; keep payload type bindings, registration order, dynamic values, and behavioral validation in Go. Each `Registry()` call creates an independent registry; `Freeze()` on an `adapter.Bind` binding freezes the Session's description and dispatch. Corrupt fixed resources fail explicitly with the resource path and original error. Store examples as JSON objects while preserving protocol-required string payloads such as `Raw.data`.
 - Edit `adapter_config_schema.json` directly and validate it with the pinned SDK’s `alonabot check .`.
-- Commands are defined in [development](../development/README.md).
+- Commands are defined in [development](development.md).

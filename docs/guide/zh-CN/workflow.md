@@ -1,6 +1,6 @@
 # 一条 OneBot 11 消息怎样收发
 
-[English](../en/workflow.md) · [指南索引](../README.md)
+[English](../en/workflow.md) · [文档索引](../../README.md)
 
 下面跟踪一条测试群文本，再通过现有 SDK Handler 回复：
 

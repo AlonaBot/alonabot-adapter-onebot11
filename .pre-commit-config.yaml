@@ -1,4 +1,4 @@
-# 通过 scripts/setup.sh --hooks 自愿启用两种提交检查。
+# 推荐运行 pre-commit install --hook-type pre-commit --hook-type commit-msg 启用两种提交检查。
 # 钩子修改文件后提交会中止；检查改动、重新暂存后再提交。
 repos:
   - repo: local

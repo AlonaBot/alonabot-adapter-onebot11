@@ -1,6 +1,6 @@
 # OneBot 11 日常使用
 
-[English](../en/usage.md) · [指南索引](../README.md)
+[English](../en/usage.md) · [文档索引](../../README.md)
 
 账号尚未连通时，请先[跑通第一条消息](quickstart.md)。本页用于查询功能及插件中的操作方式。
 

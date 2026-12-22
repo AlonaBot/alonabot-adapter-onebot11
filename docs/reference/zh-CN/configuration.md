@@ -1,6 +1,6 @@
 # OneBot 11 实例配置
 
-[English](../en/configuration.md) · [参考索引](../README.md)
+[English](../en/configuration.md) · [文档索引](../../README.md)
 
 以下字段用于配置单个实例。[配置 Schema](../../../adapter_config_schema.json) 声明字段类型、显示条件及默认模式，[启动校验](../../../internal/instance/config.go) 按模式检查必填项。配置示例见[实例配置](../../guide/zh-CN/configuration.md)。
 

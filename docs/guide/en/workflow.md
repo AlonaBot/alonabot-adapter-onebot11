@@ -1,6 +1,6 @@
 # How a OneBot 11 message gets through
 
-[Simplified Chinese](../zh-CN/workflow.md) · [Guide index](../README.md)
+[Simplified Chinese](../zh-CN/workflow.md) · [Documentation index](../../README.md)
 
 Follow a text sent to a test group, then reply from an existing SDK handler:
 

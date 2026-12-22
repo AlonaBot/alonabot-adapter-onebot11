@@ -1,6 +1,6 @@
 # Deploy and troubleshoot OneBot 11
 
-[Simplified Chinese](../zh-CN/deployment.md) · [Guide index](../README.md)
+[Simplified Chinese](../zh-CN/deployment.md) · [Documentation index](../../README.md)
 
 ## Deploy media access
 

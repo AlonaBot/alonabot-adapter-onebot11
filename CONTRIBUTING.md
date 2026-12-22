@@ -2,7 +2,7 @@
 
 [简体中文](CONTRIBUTING.zh-CN.md)
 
-Follow this repository's [coding standards](docs/agent/en/standards/README.md) (synced from Core) and the Core [contribution process](https://github.com/AlonaBot/AlonaBot/blob/main/CONTRIBUTING.md). Submit changes to this component here; larger changes need maintainer agreement on an Issue, and new dependencies need explicit approval.
+Follow this repository's [coding standards](docs/agent/en/standards.md) (synced from Core) and the Core [contribution process](https://github.com/AlonaBot/AlonaBot/blob/main/CONTRIBUTING.md). Submit changes to this component here; larger changes need maintainer agreement on an Issue, and new dependencies need explicit approval.
 
 Use Simplified Chinese for code comments, internal maintenance notes, and commit messages; keep logs, errors, identifiers, and CLI output in English. Provide public usage and developer guides in English and Simplified Chinese.
 
@@ -18,17 +18,22 @@ Commit messages, PR titles, and final squash messages follow the [Core contribut
 4. [PR metadata](.github/workflows/pr-metadata.yml) validates the title, body, and every commit added relative to the base. It reads the trusted base and treats PR content and head Git objects only as data. Maintainers verify that confirmations match the changes.
 5. Validate the final squash message with `go run github.com/AlonaBot/AlonaBot/scripts/commitcheck <message-file>`. Merging to `main` requires current-head checks, an up-to-date branch, and resolved discussions. Squash is the only merge method, and protection also applies to administrators.
 
-Commit hooks are optional; see [Development](docs/agent/en/development/README.md#verify-a-change) to enable them. Dependabot continues daily SDK updates; its commits and PRs follow the same rules.
+## Commit hooks
 
-[Documentation index](docs/README.md) · [Architecture and import boundaries](docs/agent/en/architecture/README.md)
+Choose one installation method if you want local checks. pre-commit uses Git's default hooks directory. Check that `git config --get core.hooksPath` prints nothing before installing it. If this repository uses `scripts/hooks`, run `git config --local --unset core.hooksPath` before switching to pre-commit.
+
+- We recommend `pre-commit install --hook-type pre-commit --hook-type commit-msg` to enable [both staged checks and commit message validation](.pre-commit-config.yaml). For staged checks alone, run `pre-commit install`.
+- For commit message validation alone, run `git config --local core.hooksPath scripts/hooks` to use the [repository hook](scripts/hooks/commit-msg).
+
+[Documentation index](docs/README.md) · [Architecture and import boundaries](docs/agent/en/architecture.md)
 
 ## Component differences
 
-The SDK version is pinned in `go.mod`; Dependabot checks daily and opens `build(deps): 升级 AlonaBot SDK` PRs to upgrade it.
+The SDK version is pinned in `go.mod`; Dependabot checks daily and opens `build(deps): 升级 AlonaBot SDK` PRs to upgrade it. Its commits and PRs follow the same rules.
 
 The public entry is `onebot11.go`; implementation lives in `internal/`. Preserve public import paths and edit the configuration schema directly; validation does not generate or rewrite it.
 
-See [development](docs/agent/en/development/README.md) for the exact toolchain, frontend, and component commands. CI always checks the commit range for whitespace, then selects Go, frontend, and component checks from changed paths.
+See [development](docs/agent/en/development.md) for the exact toolchain and component commands. CI always checks the commit range for whitespace, then selects Go and component checks from changed paths.
 
 Coordinate cross-component behavior changes with the Core maintainers for the component lock and integration checks. [Packaging and releases](docs/agent/en/releasing.md) describes the maintainer workflow.
 
