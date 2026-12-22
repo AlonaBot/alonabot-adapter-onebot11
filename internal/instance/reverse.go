@@ -72,11 +72,13 @@ func (i *instance) maintainReverse() {
 		valid := err == nil && account.ID == i.account.ID
 		if valid {
 			i.publishLogin(source, account)
+			i.reportConnection(nil)
 		} else {
 			if err == nil {
 				err = fmt.Errorf("onebot account mismatch: expected %s, received %s", i.account.ID, account.ID)
 			}
 			slog.Warn("onebot reverse login rejected", "adapter_instance_id", i.id, "error", err)
+			i.reportConnection(err)
 			if err := source.wire.Conn.CloseNow(); err != nil {
 				slog.Debug("rejected onebot websocket close failed", "adapter_instance_id", i.id, "error", i.config.SafeError(err))
 			}
@@ -84,5 +86,8 @@ func (i *instance) maintainReverse() {
 		source.valid = valid
 		close(source.checked)
 		<-source.readDone
+		if valid {
+			i.reportConnection(errAwaitingConnection)
+		}
 	}
 }

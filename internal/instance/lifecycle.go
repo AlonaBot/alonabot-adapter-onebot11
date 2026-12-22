@@ -4,6 +4,7 @@ import (
 	"context"
 	"errors"
 	"log/slog"
+	"strings"
 	"time"
 
 	"github.com/AlonaBot/AlonaBot/sdk"
@@ -16,6 +17,11 @@ import (
 const (
 	initialReconnectBackoff = time.Second
 	maxReconnectBackoff     = 60 * time.Second
+)
+
+var (
+	errDisconnected       = errors.New("onebot websocket disconnected")
+	errAwaitingConnection = errors.New("waiting for the onebot implementation to connect")
 )
 
 // receiveConnection 绑定读取结束与账号复核门禁，防止重连登录前的上报提前交付。
@@ -55,6 +61,7 @@ func (i *instance) maintainConnection(source *receiveConnection) {
 		}
 	}()
 	<-source.readDone // 初始连接由 Start 建立，先等其读取与在途调用收尾。
+	i.reportConnection(errDisconnected)
 	backoff := initialReconnectBackoff
 	for waitReconnect(i.receiveCtx, backoff) {
 		// 1. 只有这个循环创建新连接；Stop 取消同一个 ctx，覆盖退避和握手。
@@ -72,6 +79,7 @@ func (i *instance) maintainConnection(source *receiveConnection) {
 				return
 			}
 			slog.Warn("onebot websocket reconnect failed", "adapter_instance_id", i.id, "error", i.config.SafeError(err))
+			i.reportConnection(err)
 			backoff = nextReconnectBackoff(backoff)
 			continue
 		}
@@ -97,6 +105,7 @@ func (i *instance) maintainConnection(source *receiveConnection) {
 			}
 			if err != nil {
 				slog.Warn("onebot reconnect login failed", "adapter_instance_id", i.id, "error", i.config.SafeError(err))
+				i.reportConnection(err)
 				backoff = nextReconnectBackoff(backoff)
 				continue
 			}
@@ -109,8 +118,10 @@ func (i *instance) maintainConnection(source *receiveConnection) {
 		source.valid = true
 		close(source.checked)
 		slog.Debug("reconnected onebot websocket", "adapter_instance_id", i.id, "url", i.config.SafeURL)
+		i.reportConnection(nil)
 		backoff = initialReconnectBackoff
 		<-source.readDone
+		i.reportConnection(errDisconnected)
 	}
 }
 
@@ -138,6 +149,25 @@ func (i *instance) fail(code errcode.Code, message string) {
 func (i *instance) reportFailure(code errcode.Code, message string) {
 	if err := i.core.ReportFailure(i.ctx, &errcode.Error{Code: code, Message: message}); err != nil {
 		slog.Error("onebot failure report to Core failed", "adapter_instance_id", i.id, "error", i.config.SafeError(err))
+	}
+}
+
+// reportConnection 向 Core 报告平台连接中断的原因，nil 表示已恢复；停止接收后不再报告。
+func (i *instance) reportConnection(cause error) {
+	if i.receiveCtx.Err() != nil {
+		return
+	}
+	var safe *errcode.Error
+	if cause != nil {
+		message := i.config.SafeError(cause).Error()
+		var public *errcode.Error
+		if errors.As(cause, &public) {
+			message = strings.TrimPrefix(message, public.Code.String()+": ") // 界面只展示原因，错误码单独传递。
+		}
+		safe = errcode.Unavailable.New(message)
+	}
+	if err := i.core.ReportConnection(i.receiveCtx, safe); err != nil && i.receiveCtx.Err() == nil {
+		slog.Warn("onebot connection state report to Core failed", "adapter_instance_id", i.id, "error", i.config.SafeError(err))
 	}
 }
 

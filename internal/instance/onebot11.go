@@ -109,6 +109,7 @@ func (a *Adapter) Start(ctx *adapter.Context) (*instance, error) {
 		a.instances[i.id] = i
 		a.mu.Unlock()
 		i.remove = func() { a.mu.Lock(); delete(a.instances, i.id); a.mu.Unlock() }
+		i.reportConnection(errAwaitingConnection)
 		go i.deliverEvents()
 		go i.maintainReverse()
 		return i, nil
