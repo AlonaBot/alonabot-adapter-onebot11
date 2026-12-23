@@ -9,6 +9,7 @@ import (
 	"io"
 	"net/http"
 	"net/url"
+	"strconv"
 	"strings"
 
 	"github.com/AlonaBot/AlonaBot/sdk/errcode"
@@ -46,12 +47,7 @@ func ReadPlatformFile(ctx context.Context, fileID string, offset uint64, length 
 	if response.StatusCode != http.StatusOK && response.StatusCode != http.StatusPartialContent {
 		return nil, offset, false, fmt.Errorf("platform media HTTP %d", response.StatusCode)
 	}
-	if response.StatusCode == http.StatusPartialContent {
-		start := fmt.Sprintf("bytes %d-", offset)
-		if len(response.Header.Get("Content-Range")) < len(start) || response.Header.Get("Content-Range")[:len(start)] != start {
-			return nil, offset, false, errors.New("invalid platform media content range")
-		}
-	} else if offset > 0 {
+	if response.StatusCode == http.StatusOK && offset > 0 {
 		if _, err = io.CopyN(io.Discard, response.Body, int64(offset)); err != nil {
 			if errors.Is(err, io.EOF) {
 				return nil, offset, true, nil
@@ -65,11 +61,26 @@ func ReadPlatformFile(ctx context.Context, fileID string, offset uint64, length 
 	if err != nil {
 		return nil, offset, false, err
 	}
-	eof := len(data) <= int(length)
-	if !eof {
-		data = data[:length]
+	chunk := data[:min(len(data), int(length))]
+	next := offset + uint64(len(chunk))
+	if response.StatusCode == http.StatusOK {
+		return chunk, next, len(data) <= int(length), nil
 	}
-	return data, offset + uint64(len(data)), eof, nil
+
+	// 4. 206 只保证当前区间结束。总长未知时，调用方继续按 next 读取，直到收到 416。
+	header := response.Header.Get("Content-Range")
+	span, size, ok := strings.Cut(header, "/")
+	if !ok || !strings.HasPrefix(span, fmt.Sprintf("bytes %d-", offset)) {
+		return nil, offset, false, fmt.Errorf("invalid platform media content range: %q", header)
+	}
+	if size == "*" {
+		return chunk, next, false, nil
+	}
+	total, err := strconv.ParseUint(size, 10, 64)
+	if err != nil {
+		return nil, offset, false, fmt.Errorf("invalid platform media content range %q: %w", header, err)
+	}
+	return chunk, next, next >= total, nil
 }
 
 // PlatformFileURL 将文件描述符解析为可下载地址；普通来源原样返回。
