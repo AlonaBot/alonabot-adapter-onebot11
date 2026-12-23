@@ -18,6 +18,7 @@ import (
 	msg "github.com/AlonaBot/AlonaBot/sdk/message"
 	"github.com/AlonaBot/AlonaBot/sdk/permission"
 	"github.com/AlonaBot/AlonaBot/sdk/web"
+	"github.com/AlonaBot/alonabot-adapter-onebot11/internal/client"
 	"github.com/AlonaBot/alonabot-adapter-onebot11/internal/inbound"
 	"github.com/AlonaBot/alonabot-adapter-onebot11/internal/outbound"
 	"github.com/AlonaBot/alonabot-adapter-onebot11/internal/protocol"
@@ -127,6 +128,7 @@ func (a *Adapter) Start(ctx *adapter.Context) (*instance, error) {
 		cancel()
 		_ = conn.CloseNow()
 		<-source.readDone // Start 失败不启动交付与重连，先收回唯一的读取循环。
+		_ = i.media.Close()
 		if ctx.Err() != nil {
 			return nil, ctx.Err()
 		}
@@ -172,6 +174,7 @@ type instance struct {
 	displayName string                  // mu 保护反向连接登录后取得的昵称。
 	mu          sync.Mutex
 	conn        *receiveConnection
+	media       client.InlineMedia // 上报中的 Base64 媒体，实例停止时删除。
 	nextEcho    uint64
 }
 
@@ -194,7 +197,7 @@ func (i *instance) Stop(context.Context) error {
 	i.cancel()
 	i.stopReceive()
 	<-i.done
-	return nil
+	return i.media.Close()
 }
 
 // stopReceive 取消平台收发并关闭当前连接，生命周期循环继续等待交付和故障报告结束。

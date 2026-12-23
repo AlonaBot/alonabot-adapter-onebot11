@@ -8,6 +8,7 @@ import (
 	"fmt"
 	urlpkg "net/url"
 	"strconv"
+	"strings"
 
 	msg "github.com/AlonaBot/AlonaBot/sdk/message"
 	segmentpkg "github.com/AlonaBot/alonabot-adapter-onebot11/segment"
@@ -24,6 +25,9 @@ type Segment struct {
 
 // FileTokenPrefix 标记需要回查平台的文件描述符。
 const FileTokenPrefix = "onebot-file:"
+
+// InlineTokenPrefix 标记内容已存入实例临时目录的媒体。
+const InlineTokenPrefix = "onebot-inline:"
 
 // PlatformFile 将来源会话与实现端文件元数据留在 Core 登记的私有描述符中。
 type PlatformFile struct {
@@ -197,8 +201,9 @@ func appendMedia(chain msg.Chain, segment decodedSegment, session string) (msg.C
 		if parsed.Host != "" && (parsed.Scheme == "http" || parsed.Scheme == "https") {
 			readability = msg.Readable
 		}
-	}
-	if segment.Type == "file" && url == "" {
+	} else if strings.HasPrefix(file, InlineTokenPrefix) {
+		readability = msg.Readable
+	} else if segment.Type == "file" {
 		var descriptor PlatformFile
 		descriptor.Session = session
 		descriptor.Data = segment.Data

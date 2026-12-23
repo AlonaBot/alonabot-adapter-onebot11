@@ -13,7 +13,7 @@ import (
 func (i *instance) sender() outbound.Sender {
 	return outbound.Sender{
 		InstanceID: i.id, Call: i.call, Account: i.Account, ReadNodes: i.ReadNodes,
-		Core: i.core, MediaDir: i.config.MediaDir, MediaURLBase: i.config.MediaURLBase,
+		Core: i.core, MediaDir: i.config.MediaDir, MediaURLBase: i.config.MediaURLBase, InlineMedia: &i.media,
 	}
 }
 

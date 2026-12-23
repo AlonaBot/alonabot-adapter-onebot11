@@ -76,7 +76,7 @@ func (i *instance) historyPage(q history.PullRequest, group json.Number, before 
 	var failures []error
 	var oldest int64
 	for index, raw := range result.Messages {
-		seq, record, err := inbound.HistoryRecord(q, group, i.account.ID, index, raw)
+		seq, record, err := inbound.HistoryRecord(q, group, i.account.ID, index, i.storeInlineMedia(raw))
 		if seq > 0 && (oldest == 0 || seq < oldest) {
 			oldest = seq
 		}

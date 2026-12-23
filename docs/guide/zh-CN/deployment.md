@@ -9,7 +9,7 @@ HTTPS URL 直接交给协议端，同实例的入站媒体使用平台文件标�
 - **共享目录**：配置 `"media_dir":{"local":"/Adapter可见目录","remote":"/协议端可见目录"}`。`remote` 省略或留空时沿用 `local`。两个路径映射同一目录；Adapter 写随机文件，协议端通过 `file://` 读取，最后一次使用它的父操作结束后删除，包括失败、取消和结果未知。目录需预先存在。Adapter 进程需要能创建和删除临时文件；OneBot 实现端只需能读取这些文件。
 - **隔离卷或远程协议端**：省略 `media_dir`，通过 Core 的临时媒体 URL 取件。配置 `media_url_base` 为协议端可达的 Core 地址；留空沿用 Core 配置。取件失败保留平台错误。
 
-入站 image、video、record 和 file 转成 SDK 媒体片段。`url` 为 HTTP/HTTPS 时支持按需读取，调用取消会终止慢取件；文件只有 `file_id` 时保留片段及名称、大小、busid、file_hash，在读取时按来源群/私聊查询地址。其他缺少可读来源的媒体标记 `Unreadable`。完整原文始终保存在 `PlatformPayload`。
+入站 image、video、record 和 file 转成 SDK 媒体片段。`url` 为 HTTP/HTTPS，或 `file` 为 `base64://` 内容时支持按需读取，调用取消会终止慢取件；文件只有 `file_id` 时保留片段及名称、大小、busid、file_hash，在读取时按来源群/私聊查询地址。`base64://` 内容存入实例临时目录，停止实例时删除，`PlatformPayload` 中对应的 `file` 换成短标识。其他缺少可读来源的媒体标记 `Unreadable`。其余原文完整保存在 `PlatformPayload`。
 
 ## 排查连接与交付
 
