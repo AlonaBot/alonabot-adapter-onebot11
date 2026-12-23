@@ -1,6 +1,6 @@
 # OneBot 11 部署与排障
 
-[English](../en/deployment.md) · [指南索引](../README.md)
+[English](../en/deployment.md) · [文档索引](../../README.md)
 
 ## 媒体部署
 

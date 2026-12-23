@@ -1,6 +1,6 @@
 # Configure a OneBot 11 account
 
-[Simplified Chinese](../zh-CN/configuration.md) · [Guide index](../README.md)
+[Simplified Chinese](../zh-CN/configuration.md) · [Documentation index](../../README.md)
 
 Use **forward** when the adapter can reach the OneBot implementation. Use **reverse** when the implementation should dial Core. The configuration applies to one account instance, not all OneBot accounts. Set values before starting it; if changing endpoints, tokens, or identity settings, restart that instance and verify receipt of a fresh message.
 

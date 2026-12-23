@@ -1,6 +1,6 @@
 # OneBot 11 日常使用
 
-[English](../en/usage.md) · [指南索引](../README.md)
+[English](../en/usage.md) · [文档索引](../../README.md)
 
 账号尚未连通时，请先[跑通第一条消息](quickstart.md)。本页用于查询功能及插件中的操作方式。
 
@@ -84,7 +84,7 @@ for _, id := range []string{"76", "128077"} {
 }
 ```
 
-这使用 [`set_msg_emoji_like` 扩展](https://napcat.apifox.cn/226659104e0)，并非 OneBot 11 标准动作。NapCat 成功回执包含 `result: true`；SnowLuma 仅支持群消息，成功时返回 `data: null`，适配器在同一连接上核对 `get_version_info` 后才接受该回执。SnowLuma 兼容性已用模拟端验证，未连接真实 QQ 账号；其他实现、账号与表情编号的支持情况可能不同。适配器在添加前核对消息是否属于绑定会话。各次调用独立，后续失败不会回滚已添加的表情，也不会自动重试。此接口不删除或查询表情，也不订阅表情事件。
+这使用 [`set_msg_emoji_like` 扩展](https://napneko.pages.dev/develop/api/doc#set-msg-emoji-like-设置表情回复)，并非 OneBot 11 标准动作。NapCat 成功回执包含 `result: true`；SnowLuma 仅支持群消息，成功时返回 `data: null`，适配器在同一连接上核对 `get_version_info` 后才接受该回执。SnowLuma 兼容性已用模拟端验证，未连接真实 QQ 账号；其他实现、账号与表情编号的支持情况可能不同。适配器在添加前核对消息是否属于绑定会话。各次调用独立，后续失败不会回滚已添加的表情，也不会自动重试。此接口不删除或查询表情，也不订阅表情事件。
 
 ### 设置或清除成员专属头衔
 

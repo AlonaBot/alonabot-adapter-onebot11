@@ -5,14 +5,14 @@ description: 为 OneBot 11 Adapter 的变更选择检查、决定哪些测试提
 
 # 验证 OneBot 11 Adapter 的变更
 
-本技能负责选择检查方式、决定测试是否提交，以及如何如实报告结果。提交规则以[编码规范「测试提交规则」](../../../docs/agent/zh-CN/standards/README.md#测试提交规则)及其[本仓差异](../../../docs/agent/zh-CN/standards/README.md#本仓差异)为准，命令见[开发指南](../../../docs/agent/zh-CN/development/README.md#验证改动)。
+本技能负责选择检查方式、决定测试是否提交，以及如何如实报告结果。提交规则以[编码规范「测试提交规则」](../../../docs/agent/zh-CN/standards.md#测试提交规则)及其[本仓差异](../../../docs/agent/zh-CN/standards.md#本仓差异)为准，命令见[开发指南](../../../docs/agent/zh-CN/development.md#验证改动)。
 
 ## 从实际风险选择检查
 
 先读 diff、负责的代码和已有测试，想清楚哪个输入、结果或失败路径还没被证明。修 Bug 时尽量先复现出行为上的失败；工具缺失或编译失败不算复现。
 
 - 文档和普通注释只检查内容、链接和格式，不为凑数运行产品测试。
-- Go、依赖或 CI 改动按开发指南运行 `./scripts/check.sh` 执行完整本地检查；仅跑 Go 竞态测试时用 `./scripts/test.sh`，仅检查生产包直接导入边界时用 `./scripts/check-deps.sh`。完整检查也会执行五平台 pure-Go 构建。
+- Go、依赖或 CI 改动按开发指南运行 gofmt、`./scripts/check-deps.sh`、`go vet ./...`、`golangci-lint run`、`go test -race ./...` 与五平台 pure-Go 构建。
 - 组件资源或 `plugin.yaml` 改动运行 `alonabot check .` 和 `alonabot test .`，分别验证组件和离线 SDK Session 注册；完整本地检查包含这两步。
 - 测试通过后，没有新的改动、失败或未解决的问题，就不再重跑或扩大范围。
 

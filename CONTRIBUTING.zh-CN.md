@@ -2,7 +2,7 @@
 
 [English](CONTRIBUTING.md)
 
-遵循本仓[编码规范](docs/agent/zh-CN/standards/README.md)（同步自 Core）与 Core [贡献流程](https://github.com/AlonaBot/AlonaBot/blob/main/CONTRIBUTING.zh-CN.md)。本组件变更提交到本仓；较大改动先在 Issue 确认方向，新增依赖先取得维护者明确批准。
+遵循本仓[编码规范](docs/agent/zh-CN/standards.md)（同步自 Core）与 Core [贡献流程](https://github.com/AlonaBot/AlonaBot/blob/main/CONTRIBUTING.zh-CN.md)。本组件变更提交到本仓；较大改动先在 Issue 确认方向，新增依赖先取得维护者明确批准。
 
 代码注释、内部维护说明与 commit message 使用简体中文；日志、错误、标识符和 CLI 输出使用英文。公开使用与开发指南提供中英版本。
 
@@ -18,17 +18,22 @@
 4. [PR metadata](.github/workflows/pr-metadata.yml) 校验标题、正文及相对 base 的全部新增提交；工作流读取受信 base，PR 内容与 head Git 对象仅作为数据校验。维护者核对确认项与实际改动。
 5. 合并前用 `go run github.com/AlonaBot/AlonaBot/scripts/commitcheck <消息文件>` 校验最终 squash 消息。`main` 要求当前 head 的必需检查通过、同步主分支并解决讨论；仅开放 squash merge，规则同样约束管理员。
 
-提交钩子可选，启用方式见[开发指南](docs/agent/zh-CN/development/README.md#验证改动)。Dependabot 保持每日 SDK 升级，生成的提交与 PR 同样遵循上述规范。
+## 提交钩子
 
-[文档索引](docs/README.md) · [架构与依赖边界](docs/agent/zh-CN/architecture/README.md)
+可按需选择一种安装方式。pre-commit 使用 Git 默认钩子目录，安装前请先确认 `git config --get core.hooksPath` 没有输出。若本仓已设置 `scripts/hooks`，先运行 `git config --local --unset core.hooksPath` 再切换到 pre-commit。
+
+- 推荐运行 `pre-commit install --hook-type pre-commit --hook-type commit-msg`，同时启用[提交前检查与提交消息校验](.pre-commit-config.yaml)。只需提交前检查时运行 `pre-commit install`。
+- 只需提交消息校验时，运行 `git config --local core.hooksPath scripts/hooks`，直接使用[仓库钩子](scripts/hooks/commit-msg)。
+
+[文档索引](docs/README.md) · [架构与依赖边界](docs/agent/zh-CN/architecture.md)
 
 ## 本仓差异
 
-SDK 版本固定在 `go.mod`，由 Dependabot 每天检查并开 `build(deps): 升级 AlonaBot SDK` PR 升级。
+SDK 版本固定在 `go.mod`，由 Dependabot 每天检查并开 `build(deps): 升级 AlonaBot SDK` PR 升级。生成的提交与 PR 同样遵循上述规范。
 
 公开入口为 `onebot11.go`，实现位于 `internal/`。保留公共导入路径，直接维护配置 Schema；校验时不生成或改写该文件。
 
-具体工具链、前端和组件命令见[开发指南](docs/agent/zh-CN/development/README.md)。CI 始终检查实际提交范围空白，再按路径选择 Go、前端与组件检查。
+具体工具链和组件命令见[开发指南](docs/agent/zh-CN/development.md)。CI 始终检查实际提交范围空白，再按路径选择 Go 与组件检查。
 
 涉及跨组件行为时，与 Core 维护者协调组件锁文件与整合验证。[打包与发布](docs/agent/zh-CN/releasing.md)说明维护者流程。
 
