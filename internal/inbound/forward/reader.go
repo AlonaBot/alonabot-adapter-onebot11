@@ -231,7 +231,7 @@ func (r Reader) queryChain(ctx context.Context, raw json.RawMessage, to string, 
 			forward, recognized, parseErr := queryXMLForward(rawSegment)
 			if recognized {
 				if parseErr != nil {
-					part, decodeErr := protocol.MessageChain(append(append([]byte{'['}, rawSegment...), ']'), to)
+					part, decodeErr := protocol.DecodeForwardSegment(rawSegment, to)
 					chain = append(chain, part...)
 					err = errors.Join(err, fmt.Errorf("%s[%d]: %w", path, index, errors.Join(parseErr, decodeErr)))
 					continue
@@ -256,7 +256,7 @@ func (r Reader) queryChain(ctx context.Context, raw json.RawMessage, to string, 
 				err = errors.Join(err, readErr)
 			}
 		} else {
-			part, readErr := protocol.MessageChain(append(append([]byte{'['}, rawSegment...), ']'), to)
+			part, readErr := protocol.DecodeForwardSegment(rawSegment, to)
 			if readErr == nil {
 				part, readErr = r.expandQueryChain(ctx, to, part, ancestors, fmt.Sprintf("%s[%d]", path, index))
 			}
