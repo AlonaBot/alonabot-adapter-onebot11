@@ -26,6 +26,6 @@
 
 [维护平台声明](../zh-CN/development/README.md#维护平台声明)
 
-## 源码导航
+## 目录结构
 
-[源码导航](../zh-CN/development/README.md#源码导航)
+[目录结构](../zh-CN/development/README.md#目录结构)

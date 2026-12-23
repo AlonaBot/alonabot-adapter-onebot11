@@ -72,17 +72,17 @@ Unknown reports without group or user IDs retain account identity with an empty 
 
 ### Typed client
 
-Plugins import `github.com/AlonaBot/alonabot-adapter-onebot11/client`. Typed actions use the current trusted chat by default:
+Plugins import `github.com/AlonaBot/alonabot-adapter-onebot11/action`. Typed actions use the current trusted chat by default:
 
 ```go
-group, err := client.GetGroupInfo(c, client.GetGroupInfoParams{NoCache: true})
+group, err := action.GetGroupInfo(c, action.GetGroupInfoParams{NoCache: true})
 if err != nil {
     return err
 }
 slog.Info("group queried", "name", group.GroupName)
 ```
 
-To select another authorized conversation, pass `client.OneBot11.Client(c).To(sid)` instead of `c`. For the original response, call `client.GetGroupInfoDef.CallRaw(c, params)` and check `Value`, `Raw`, and the returned error. Core still verifies the parent call, version, instance, conversation, and permissions. Asynchronous actions can preserve objects, arrays, or `null`; asynchronous sends separately mark that no message ID is available.
+To select another authorized conversation, pass `action.OneBot11.Client(c).To(sid)` instead of `c`. For the original response, call `action.GetGroupInfoDef.CallRaw(c, params)` and check `Value`, `Raw`, and the returned error. Core still verifies the parent call, version, instance, conversation, and permissions. Asynchronous actions can preserve objects, arrays, or `null`; asynchronous sends separately mark that no message ID is available.
 
 ### Add emoji reactions
 
@@ -90,7 +90,7 @@ Pass the current conversation context and the target platform message ID. Each c
 
 ```go
 for _, id := range []string{"76", "128077"} {
-    if _, err := client.AddReaction(c, client.AddReactionParams{MessageID: messageID, EmojiID: id}); err != nil {
+    if _, err := action.AddReaction(c, action.AddReactionParams{MessageID: messageID, EmojiID: id}); err != nil {
         return err
     }
 }
@@ -103,7 +103,7 @@ This uses the [`set_msg_emoji_like` extension](https://napcat.apifox.cn/22665910
 Pass the current SDK context in a group handler:
 
 ```go
-_, err = client.SetGroupSpecialTitle(c, client.SetGroupSpecialTitleParams{
+_, err = action.SetGroupSpecialTitle(c, action.SetGroupSpecialTitleParams{
     UserID:       "123456789",
     SpecialTitle: "Helper",
 })
@@ -116,7 +116,7 @@ Set `SpecialTitle: ""` to clear the title. The group comes from the current trus
 
 ```go
 duration := int64(3600)
-_, err = client.SetGroupSpecialTitle(c, client.SetGroupSpecialTitleParams{
+_, err = action.SetGroupSpecialTitle(c, action.SetGroupSpecialTitleParams{
     UserID:       "123456789",
     SpecialTitle: "Helper",
     Duration:     &duration,
@@ -132,7 +132,7 @@ Explicit duration values, including `0` and `-1`, are forwarded unchanged; lifet
 
 Private titles use the sender nickname. Group names are queried once per process on first encounter; failures produce diagnostics and cache an empty result. Inbound mentions prefer the event sender and verified account nickname; other names are queried from group members or strangers to populate `MentionSegment.Display`. Repeated mentions in one event share a query. Failures log `onebot mention display lookup failed` and still deliver the original message and mention. Plugins can call `GetGroupMemberInfo` or `GetStrangerInfo` for fresh details. Group name, mention display name, and quoted sender lookups share a one-second budget per inbound event. Results already obtained are kept. Missing group and mention display names stay empty, and a quote whose sender could not be confirmed does not count toward `ToMe`. Events are still delivered in order.
 
-In a message or command handler that provides `GetSegments`, use it in place of `client.ReadReply` to read the content and media of the directly quoted message. If part of the message fails to load, `Snapshot` retains the content that was read. Process the content first, then use the segment index in the error to locate the failure.
+In a message or command handler that provides `GetSegments`, use `GetSegments` to read the content and media of the directly quoted message. If part of the message fails to load, `Snapshot` retains the content that was read. Process the content first, then use the segment index in the error to locate the failure.
 
 ```go
 quotes, err := c.GetSegments[message.ReferenceSegment]()
@@ -161,8 +161,8 @@ Child resources and message references expand recursively. Cycle errors contain 
 When the adapter reads an original message by ID, it verifies the `get_msg` response's `message_id`, `message_type`, and conversation before expanding text or media. Groups also require a matching `group_id`. Private conversations verify the peer through the actual `sender.user_id`; messages sent by the bot require the implementation to supply `target_id`. Missing ownership fields or a different target return a specific error.
 
 ```go
-groupFile, err := client.GetGroupFileURL(c, client.GetGroupFileURLParams{FileID: fileID})
-privateFile, err := client.GetPrivateFileURL(c, client.GetPrivateFileURLParams{FileID: fileID, FileHash: fileHash})
+groupFile, err := action.GetGroupFileURL(c, action.GetGroupFileURLParams{FileID: fileID})
+privateFile, err := action.GetPrivateFileURL(c, action.GetPrivateFileURLParams{FileID: fileID, FileHash: fileHash})
 ```
 
 File queries use the current trusted conversation. Group files accept `BusID: &busID`. Use the corresponding `Def.CallRaw` to preserve the complete response and error.
@@ -172,8 +172,8 @@ Inbound markdown text in `data.markdown` or `data.content` becomes a generic `me
 ```go
 md := message.Markdown("**标题**\n正文")
 plain := md.PlainText()
-buttonText := client.ButtonsText(buttons)
-sentences := client.SplitSentences(text)
+buttonText := action.ButtonsText(buttons)
+sentences := action.SplitSentences(text)
 ```
 
 `ButtonsText` retains labels and URLs, and marks callback buttons as unavailable for interaction. `SplitSentences` splits once at sentence-ending punctuation or newlines; concatenating all results reproduces the original text. Sending still uses `Send` / `Stream`.

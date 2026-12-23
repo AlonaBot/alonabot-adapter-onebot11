@@ -9,7 +9,7 @@ import (
 
 // extensionEvent 原地写入扩展事件的类型、载荷和可用操作者。
 // 未知通知或请求使用对应的通用类型并保留完整原文；解析或投影失败时不修改 event。
-func extensionEvent(post onebotPost, incoming *message.Event) (*message.Event, error) {
+func extensionEvent(post Post, incoming *message.Event) (*message.Event, error) {
 	// 1. 先解码原文，再按通知或请求规则识别类别。
 	raw := incoming.PlatformPayload
 	var fields map[string]json.RawMessage
@@ -60,7 +60,7 @@ func genericEvent(postType string, base message.Event, raw event.GenericPayload)
 }
 
 // eventActorID 优先返回非零操作者，其次返回涉及的用户。
-func eventActorID(post onebotPost) *int64 {
+func eventActorID(post Post) *int64 {
 	if post.OperatorID != nil && *post.OperatorID != 0 {
 		return post.OperatorID
 	}
@@ -69,7 +69,7 @@ func eventActorID(post onebotPost) *int64 {
 
 // extensionCategory 从上报及其原始字段识别扩展类别。
 // request_type 无法解码时返回空类别，以便交付完整请求原文。
-func extensionCategory(post onebotPost, fields map[string]json.RawMessage) string {
+func extensionCategory(post Post, fields map[string]json.RawMessage) string {
 	if post.PostType == "request" {
 		var requestType string
 		if err := json.Unmarshal(fields["request_type"], &requestType); err != nil {

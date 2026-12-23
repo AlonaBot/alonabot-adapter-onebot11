@@ -17,16 +17,19 @@ import (
 // Sender 执行单个适配器实例的出站操作，不持有连接或可变实例状态。
 type Sender struct {
 	InstanceID string
-	Call       func(context.Context, string, any, any) error                                         // 发起平台动作，保留请求可能已写出的错误。
-	Account    func() adapter.Account                                                                // 读取创建转发节点时使用的账号与当前昵称。
-	MediaFile  func(context.Context, msg.MediaSource) (string, func() error, error)                  // 解析媒体并返回清理函数。
-	ReadNodes  func(context.Context, string, msg.ForwardSegment) ([]msg.ForwardItem, *errcode.Error) // 展开已存在的转发资源。
+	Call       func(context.Context, string, any, any) error // 发起平台动作，保留请求可能已写出的错误。
+	Account    func() adapter.Account                        // 读取创建转发节点时使用的账号与当前昵称。
+
+	Core         adapter.Core    // 签发媒体地址或分块读取媒体。
+	MediaDir     *MediaDirectory // 配置后经共享目录交付。
+	MediaURLBase string
+	ReadNodes    func(context.Context, string, msg.ForwardSegment) ([]msg.ForwardItem, *errcode.Error) // 展开已存在的转发资源。
 }
 
 // segments 转换片段并返回本次取得的全部清理函数，失败时也由调用者统一回收媒体。
 func (sender Sender) segments(ctx context.Context, chain msg.Chain) (out []protocol.Segment, cleanups []func() error, err error) {
 	media := func(source msg.MediaSource) (string, error) {
-		file, cleanup, err := sender.MediaFile(ctx, source)
+		file, cleanup, err := sender.mediaFile(ctx, source)
 		cleanups = append(cleanups, cleanup)
 		return file, err
 	}
@@ -108,7 +111,7 @@ func (sender Sender) executePart(ctx context.Context, to string, part sendPart, 
 	case "upload_file":
 		file := part.chain[0].(msg.FileSegment)
 		var cleanup func() error
-		params["file"], cleanup, err = sender.MediaFile(ctx, file.Source)
+		params["file"], cleanup, err = sender.mediaFile(ctx, file.Source)
 		cleanups = append(cleanups, cleanup)
 		if err != nil {
 			return

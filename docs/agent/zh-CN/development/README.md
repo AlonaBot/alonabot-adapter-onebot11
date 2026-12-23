@@ -70,7 +70,7 @@ go run ./cmd/alonabot-adapter-onebot11
 
 已经准备好 pre-commit 和 golangci-lint 后，运行 `./scripts/setup.sh --hooks` 自愿启用提交前与提交消息检查。已有自定义 `core.hooksPath` 或非本项目钩子时，脚本会提示且不覆盖。提交前检查以 [pre-commit 配置](../../../../.pre-commit-config.yaml) 为准；若钩子修改暂存 Go 文件，检查差异后重新暂存。完整本地验证使用 `./scripts/check.sh`。
 
-按影响选择检查。Go、依赖、`internal/declarations/*.json`、`client/i18n/*.json` 和 CI 门禁变更触发以下 Go 检查；组件资源和检查工作流变更也触发两步 CLI 检查：先运行 `alonabot check .` 检查组件，再运行 `alonabot test .` 验证离线 Session 注册，无需连接真实 OneBot 平台。CI 复用按 `go.mod` 锁定的 SDK 构建的同一 CLI。
+按影响选择检查。Go、依赖、`internal/outbound/declarations/*.json`、`action/i18n/*.json` 和 CI 门禁变更触发以下 Go 检查；组件资源和检查工作流变更也触发两步 CLI 检查：先运行 `alonabot check .` 检查组件，再运行 `alonabot test .` 验证离线 Session 注册，无需连接真实 OneBot 平台。CI 复用按 `go.mod` 锁定的 SDK 构建的同一 CLI。
 
 ```fish
 gofmt -l (git ls-files '*.go')
@@ -91,22 +91,26 @@ alonabot test .
 
 ## 维护平台声明
 
-SDK 根据实例方法、格式策略和出站扩展推导平台能力。格式策略和组合规则分别维护在 `internal/declarations/formats.json` 和 `internal/declarations/combinations.json`，扩展说明与示例位于 `segment/definition.go`。
+SDK 根据实例方法、格式策略和出站扩展推导平台能力。格式策略和组合规则分别维护在 `internal/outbound/declarations/formats.json` 和 `internal/outbound/declarations/combinations.json`，扩展说明与示例位于 `segment/definition.go`。
 
-`formats.go` 向泛型 Registry 登记媒体来源与引用策略，SDK 根据实例的标准 Sender 方法推导格式支持，复用标准 Schema 与例子。`declarations.go` 保留扩展类型绑定，事件注册和字段投影位于 `inbound/extension_fields.go`，投影规则来自 `event/event.go` 的 `json` 和 `onebot` 标签。SDK 动作名、参数与结果类型、作用域和普通目标策略在 `internal/actions/register.go` 集中声明和注册。戳一戳的路由在 `internal/actions/poke/poke.go`；`onebot11.add_reaction` 的处理函数在 `internal/actions/reaction/reaction.go`。预检在 `outbound/check.go`，转发装配在 `outbound/forward_send.go`；修改说明时核对这些行为所有者。
+`internal/outbound/formats.go` 向泛型 Registry 登记媒体来源与引用策略，SDK 根据实例的标准 Sender 方法推导格式支持，复用标准 Schema 与例子。`internal/outbound/declarations.go` 保留扩展类型绑定，事件注册和字段投影位于 `internal/inbound/extension_fields.go`，投影规则来自 `event/event.go` 的 `json` 和 `onebot` 标签。`action/action.go` 声明动作名、参数、结果类型与作用域，`internal/outbound/action/register.go` 绑定目标策略和执行逻辑。戳一戳的路由在 `internal/outbound/action/poke.go`；`onebot11.add_reaction` 的处理函数在 `internal/outbound/action/reaction.go`。预检在 `internal/outbound/check.go`，转发装配在 `internal/outbound/forward_send.go`；修改说明时核对这些行为所有者。
 
 每次调用 `Registry()` 都重新解析资源并创建独立注册表；`adapter.Bind` 的 `Freeze()` 为 Session 冻结描述和分发。Adapter 在 `RegisterHTTP(web.Registrar)` 中通过 `routes.HTTP(method, path).Auth(web.AuthPlatformToken).Handle(handler)` 登记反向 WebSocket 路由。固定资源解析失败会 panic，错误含资源路径并用 `%w` 保留原始原因。JSON 中的例子保留结构，`Raw.data` 等协议字符串保持其原始载荷含义。
 
 迁移声明前先在本地固定完整 Descriptor 或真实 Session 的 REGISTER；SDK 扩展、事件、动作包含私有字段，直接 `json.Marshal` 会丢失信息。使用本地反射验证或真实 REGISTER 比对名称、版本、状态、Schema、说明、例子、来源、限额与顺序；HTTP 只比对路由元数据。修改一次返回的可变声明后，再次获取仍应与固定基线一致。新增验证留在已忽略的 `*_local_test.go` 或 `tmp/test/`，然后运行上述门禁和 `alonabot test .` 检验离线真实 Session 注册。CI 中仅改声明 JSON 也触发 Go 与组件检查，普通文档仍沿用文档检查路径。
 
-`ButtonsText` 的文案由 `client/i18n/en-US.json`（英文源）与 `client/i18n/zh-CN.json`（中文翻译）维护，经 Core 的 `contracts/i18n.Parse` 校验键和占位符，再由 `Format` 格式化。该纯 helper 沿用默认中文输出，独立于组件 Session；修改资源时保留原有标点、URL 括号及行列空白。资源单独变更也触发 Go 与组件检查。
+`ButtonsText` 的文案由 `action/i18n/en-US.json`（英文源）与 `action/i18n/zh-CN.json`（中文翻译）维护，经 Core 的 `contracts/i18n.Parse` 校验键和占位符，再由 `Format` 格式化。该纯 helper 沿用默认中文输出，独立于组件 Session；修改资源时保留原有标点、URL 括号及行列空白。资源单独变更也触发 Go 与组件检查。
 
-## 源码导航
+## 目录结构
 
-- `onebot11.go`: 公开构造入口
-- `internal/`：实例编排。上报从 `inbound.go`、发送从 `send.go`、连接分流从 `connection.go`、配置解析从 `config.go` 开始。转发节点查询从父包 SDK `ReadNodes` 入口进入 `nodes/`。五个子模块、依赖规则与回执语义见[架构说明](../architecture/README.md)。
-- `plugin.yaml`: 组件身份与打包声明
-- `client/`、`segment/`、`event/`、`perm/`、`onebottest/`、`integration/`：公开 API 与模拟端验证
+- `onebot11.go` 提供 `New()` 并嵌入组件资源，`cmd/alonabot-adapter-onebot11/` 启动独立进程，`plugin.yaml` 声明组件身份与打包内容。
+- `action/`、`event/`、`perm/`、`segment/` 提供公开声明，独立于内部实现。`integration/` 通过公开入口和 `onebottest/` 模拟端验证行为，生产代码不导入模拟端。
+- `internal/instance/` 注册适配器，管理配置、连接生命周期、收发队列、权限与历史游标，可调用其余四层。
+- `internal/inbound/` 转换上报与历史记录，`forward/` 通过实例传入的调用函数读取转发节点。内部依赖仅限 `protocol`。
+- `internal/outbound/` 维护格式声明、预检、发送计划、媒体准备和回执，`action/` 登记动作、核对目标并执行。可依赖 `client` 与 `protocol`。
+- `internal/client/` 负责握手鉴权、脱敏、请求应答与下载，内部仅依赖 `protocol`。`internal/protocol/` 定义平台结构与编解码，独立于其余内部包。
+
+子包沿用所属层的依赖规则。`inbound` 与 `protocol` 不直接使用 HTTP 或 WebSocket。运行 `./scripts/check-deps.sh` 检查生产代码的直接导入，状态归属与回执语义见[架构说明](../architecture/README.md)。
 
 [Core 源码开发](https://github.com/AlonaBot/AlonaBot/blob/main/docs/agent/development/README.md) · [组件开发文档](https://alonabot.github.io/docs/tutorial/project)
 
