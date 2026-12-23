@@ -81,7 +81,7 @@ alonabot test .
 
 ## 维护平台声明
 
-SDK 根据实例方法、格式策略和出站扩展推导平台能力。格式策略在 `internal/instance/onebot11.go` 的 `Registry()` 登记，组合规则维护在 `internal/outbound/combinations.go`，扩展说明与示例位于 `segment/definition.go`。
+SDK 根据实例方法、格式策略和出站扩展推导平台能力。格式策略在 `internal/instance/onebot11.go` 的 `Registry()` 登记，组合规则维护在 `internal/outbound/combinations.go`，扩展说明与示例位于 `message/definition.go`。
 
 `Registry()` 登记支持的标准格式与媒体来源，SDK 根据实例的标准 Sender 方法推导格式支持，复用标准 Schema 与例子。`internal/outbound/declarations.go` 保留扩展类型绑定，事件注册和字段投影位于 `internal/inbound/extension_fields.go`，投影规则来自 `event/event.go` 的 `json` 和 `onebot` 标签。`action/action.go` 声明动作名、参数、结果类型与作用域，`internal/outbound/action/register.go` 绑定目标策略和执行逻辑。戳一戳的路由在 `internal/outbound/action/poke.go`；`onebot11.add_reaction` 的处理函数在 `internal/outbound/action/reaction.go`。预检在 `internal/outbound/check.go`，转发装配在 `internal/outbound/forward_send.go`；修改说明时核对这些行为所有者。
 
@@ -94,7 +94,7 @@ SDK 根据实例方法、格式策略和出站扩展推导平台能力。格式�
 ## 目录结构
 
 - `onebot11.go` 提供 `New()` 并嵌入组件资源，`cmd/alonabot-adapter-onebot11/` 启动独立进程，`plugin.yaml` 声明组件身份与打包内容。
-- `action/`、`event/`、`perm/`、`segment/` 提供公开声明，独立于内部实现。`integration/` 通过公开入口和 `onebottest/` 模拟端验证行为，生产代码不导入模拟端。
+- `action/`、`event/`、`perm/`、`message/` 提供公开声明，独立于内部实现。`integration/` 通过公开入口和 `onebottest/` 模拟端验证行为，生产代码不导入模拟端。
 - `internal/instance/` 注册适配器，管理配置、连接生命周期、收发队列、权限与历史游标，可调用其余四层。
 - `internal/inbound/` 转换上报与历史记录，`forward/` 通过实例传入的调用函数读取转发节点。内部依赖仅限 `protocol`。
 - `internal/outbound/` 维护格式声明、预检、发送计划、媒体准备和回执，`action/` 登记动作、核对目标并执行。可依赖 `client` 与 `protocol`。

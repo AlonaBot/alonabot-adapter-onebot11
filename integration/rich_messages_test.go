@@ -3,14 +3,15 @@ package onebot11_test
 import (
 	"context"
 	"encoding/json"
+	"errors"
 	"reflect"
 	"testing"
 	"time"
 
 	"github.com/AlonaBot/AlonaBot/sdk/errcode"
 	msg "github.com/AlonaBot/AlonaBot/sdk/message"
+	"github.com/AlonaBot/alonabot-adapter-onebot11/message"
 	"github.com/AlonaBot/alonabot-adapter-onebot11/onebottest"
-	"github.com/AlonaBot/alonabot-adapter-onebot11/segment"
 )
 
 // TestRichMessageDelivery 经公开 Adapter 入口验证混排节点及原始扩展的实际平台请求。
@@ -27,16 +28,15 @@ func TestRichMessageDelivery(t *testing.T) {
 	}
 	running := startInstance(t, ctx, server, "", newRecordingCore(t))
 	target := msg.SID("integration", msg.ChatGroup, "9", "")
-	raw, ok := segment.RawDefinition("segment")
-	if !ok {
-		t.Fatal("missing raw segment definition")
-	}
 	chain := msg.Chain{
 		msg.ForwardSegment{Items: []msg.ForwardItem{
 			{Chain: msg.Chain{msg.Text("Summary")}},
 			{PlatformMessageID: "77"},
 		}},
-		raw.Segment(segment.Raw{Data: `{"type":"poke","data":{"type":"1","id":9007199254740993}}`}),
+		message.Raw("poke", `{"type":"1","id":9007199254740993}`),
+		message.Music("qq", "123"),
+		message.CustomMusic("url", "audio", "title", "", ""),
+		message.Location(0, 0, "", ""),
 	}
 
 	// 2. 预检只计算本地计划，平台调用仍只有启动时的账号查询。
@@ -53,7 +53,7 @@ func TestRichMessageDelivery(t *testing.T) {
 		t.Fatalf("send = %+v, %v", result, failure)
 	}
 	for n, part := range result.PartResults {
-		if part.Status != msg.PartAccepted || !reflect.DeepEqual(part.SegmentIndexes, []uint32{uint32(n)}) || !reflect.DeepEqual(part.PlatformMessageIDs, []string{"101"}) {
+		if part.Status != msg.PartAccepted || !reflect.DeepEqual(part.SegmentIndexes, [][]uint32{{0}, {1, 2, 3, 4}}[n]) || !reflect.DeepEqual(part.PlatformMessageIDs, []string{"101"}) {
 			t.Fatalf("part %d = %+v", n, part)
 		}
 	}
@@ -62,9 +62,19 @@ func TestRichMessageDelivery(t *testing.T) {
 		map[string]any{"type": "node", "data": map[string]any{"user_id": "42", "nickname": "Alona", "content": []any{map[string]any{"type": "text", "data": map[string]any{"text": "Summary"}}}}},
 		map[string]any{"type": "node", "data": map[string]any{"id": "77"}},
 	}
-	wantSegment := []any{map[string]any{"type": "poke", "data": map[string]any{"type": "1", "id": json.Number("9007199254740993")}}}
+	wantSegment := []any{map[string]any{"type": "poke", "data": map[string]any{"type": "1", "id": json.Number("9007199254740993")}},
+		map[string]any{"type": "music", "data": map[string]any{"type": "qq", "id": "123"}},
+		map[string]any{"type": "music", "data": map[string]any{"type": "custom", "url": "url", "audio": "audio", "title": "title"}},
+		map[string]any{"type": "location", "data": map[string]any{"lat": json.Number("0"), "lon": json.Number("0")}},
+	}
 	if len(calls) != 2 || calls[0].Action != "send_group_forward_msg" || calls[1].Action != "send_msg" || !reflect.DeepEqual(calls[0].Params["messages"], wantNodes) || !reflect.DeepEqual(calls[1].Params["message"], wantSegment) {
 		t.Fatalf("platform calls = %#v", calls)
+	}
+
+	// 4. 原始数据损坏时，SDK 编码消息链应保留 JSON 语法错误。
+	var syntaxError *json.SyntaxError
+	if _, err := json.Marshal(msg.Chain{message.Raw("poke", `{`)}); !errors.As(err, &syntaxError) {
+		t.Fatalf("expected JSON syntax error, got %v", err)
 	}
 }
 

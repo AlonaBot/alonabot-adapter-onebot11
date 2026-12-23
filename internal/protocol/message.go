@@ -12,7 +12,7 @@ import (
 	"strings"
 
 	msg "github.com/AlonaBot/AlonaBot/sdk/message"
-	segmentpkg "github.com/AlonaBot/alonabot-adapter-onebot11/segment"
+	"github.com/AlonaBot/alonabot-adapter-onebot11/message"
 )
 
 // AdapterID 标识 OneBot 11 平台。
@@ -38,7 +38,7 @@ type PlatformFile struct {
 }
 
 // RawSegment 判断片段名称能否直接对应同名扩展，无需通用外壳。
-func RawSegment(name string) bool { return segmentpkg.RawNativeType(name) }
+func RawSegment(name string) bool { return message.RawNativeType(name) }
 
 // decodedSegment 在转换之前保留各字段的原始 JSON，包括数字的十进制表示。
 type decodedSegment struct {
@@ -72,8 +72,8 @@ func MessageChain(raw json.RawMessage, session string) (msg.Chain, error) {
 		}
 
 		slog.Warn("OneBot 11 preserved a segment as a raw extension because conversion failed", "type", segment.Type, "error", segmentErrorReason(err))
-		definition, _ := segmentpkg.RawDefinition("segment")
-		chain = append(chain, definition.Segment(segmentpkg.Raw{Data: string(rawSegment)}))
+		definition, _ := message.RawDefinition("segment")
+		chain = append(chain, definition.Segment(message.RawPayload{Data: string(rawSegment)}))
 	}
 	return chain, nil
 }
@@ -152,7 +152,7 @@ func appendScalar(chain msg.Chain, segment decodedSegment, field, session string
 		return chain, nil
 	}
 	if segment.Type == "at" && *value == "all" {
-		return append(chain, segmentpkg.AtAll()), nil
+		return append(chain, message.AtAll()), nil
 	}
 	id, err := strconv.ParseInt(*value, 10, 64)
 	if err != nil {
@@ -187,8 +187,8 @@ func appendMarkdown(chain msg.Chain, segment decodedSegment) (msg.Chain, error) 
 	if err != nil {
 		return chain, err
 	}
-	definition, _ := segmentpkg.RawDefinition("markdown")
-	chain = append(chain, definition.Segment(segmentpkg.Raw{Data: string(raw)}))
+	definition, _ := message.RawDefinition("markdown")
+	chain = append(chain, definition.Segment(message.RawPayload{Data: string(raw)}))
 	return chain, nil
 }
 
@@ -198,15 +198,15 @@ func appendExtension(chain msg.Chain, segment decodedSegment) (msg.Chain, error)
 	if err != nil {
 		return chain, err
 	}
-	definition, _ := segmentpkg.RawDefinition(segment.Type)
+	definition, _ := message.RawDefinition(segment.Type)
 	if !RawSegment(segment.Type) {
-		definition, _ = segmentpkg.RawDefinition("segment")
+		definition, _ = message.RawDefinition("segment")
 		raw, err = json.Marshal(segment)
 		if err != nil {
 			return chain, err
 		}
 	}
-	chain = append(chain, definition.Segment(segmentpkg.Raw{Data: string(raw)}))
+	chain = append(chain, definition.Segment(message.RawPayload{Data: string(raw)}))
 	return chain, nil
 }
 

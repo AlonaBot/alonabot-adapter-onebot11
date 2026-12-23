@@ -16,7 +16,7 @@ Start at the [maintainer guide](README.md#find-your-task) for source and verific
 | [outbound](../../../internal/outbound/) | Validates chains, plans and executes sends, records receipts. It also handles format policies, media staging and authorized retrieval. |
 | [forward](../../../internal/inbound/forward/) | Reads forwarded nodes and references, detects cycles on the current recursion path, and preserves readable results on partial failure. |
 | [client](../../../internal/client/) | Handles handshakes, authentication, redaction and downloads. Writes requests, matches echo replies and terminates pending requests when the connection fails. |
-| [action](../../../action/), [event](../../../event/), [segment](../../../segment/), [perm](../../../perm/) | Public actions, events, segments and permissions. No connection or lifecycle ownership. |
+| [action](../../../action/), [event](../../../event/), [message](../../../message/), [perm](../../../perm/) | Public actions, events, segments and permissions. No connection or lifecycle ownership. |
 | [Command](../../../cmd/alonabot-adapter-onebot11/), [simulator](../../../onebottest/), [integration tests](../../../integration/) | Run through the public SDK entry, emulate the platform and verify public behavior. The [configuration schema](../../../adapter_config_schema.json) is maintained directly and embedded by the public entry. |
 
 The SDK supplies runtime interfaces, standard messages, actions and registry. The adapter reports through `adapter.Core`, not Core internals. Reverse WebSocket uses the SDK HTTP registrar and platform-token authentication; the adapter also verifies the platform account. Forward and reverse are connection modes of one adapter.

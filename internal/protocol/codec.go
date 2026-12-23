@@ -5,11 +5,11 @@ import (
 	"errors"
 
 	msg "github.com/AlonaBot/AlonaBot/sdk/message"
-	segment "github.com/AlonaBot/alonabot-adapter-onebot11/segment"
+	"github.com/AlonaBot/alonabot-adapter-onebot11/message"
 )
 
 // FaceCodecBinding 将平台表情的实际收发转换与 SDK 声明放在同一绑定。
-var FaceCodecBinding = segment.FaceDef.Encode(encodeFace).DecodeFrom("face", decodeFace)
+var FaceCodecBinding = message.FaceDef.Encode(encodeFace).DecodeFrom("face", decodeFace)
 
 var extensionCodec = newExtensionCodec()
 
@@ -33,25 +33,25 @@ func newExtensionCodec() *msg.Codec[Segment] {
 }
 
 // encodeFace 保留公开定义中的十进制表情编号。
-func encodeFace(face segment.Face) ([]Segment, error) {
+func encodeFace(face message.FacePayload) ([]Segment, error) {
 	return []Segment{{Type: "face", Data: face}}, nil
 }
 
 // decodeFace 接受平台的数字或字符串编号，保留原值精度。
-func decodeFace(native Segment) ([]segment.Face, error) {
+func decodeFace(native Segment) ([]message.FacePayload, error) {
 	fields, ok := native.Data.(map[string]json.RawMessage)
 	if !ok {
 		return nil, errors.New("invalid onebot face data")
 	}
 	var numeric json.Number
 	if err := json.Unmarshal(fields["id"], &numeric); err == nil && numeric != "" {
-		return []segment.Face{{ID: numeric.String()}}, nil
+		return []message.FacePayload{{ID: numeric.String()}}, nil
 	}
 	var text string
 	if err := json.Unmarshal(fields["id"], &text); err != nil || text == "" {
 		return nil, errors.New("invalid onebot face id")
 	}
-	return []segment.Face{{ID: text}}, nil
+	return []message.FacePayload{{ID: text}}, nil
 }
 
 // decodeNativeExtension 将一个原生片段追加为零、一或多个 SDK 片段。

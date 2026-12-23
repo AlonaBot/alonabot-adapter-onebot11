@@ -81,7 +81,7 @@ For documentation and GitHub metadata, check the changed links, YAML and scripts
 
 ## Maintain platform declarations
 
-The SDK derives platform capabilities from instance methods, format policies, and outbound extensions. Register format policies in `Registry()` in `internal/instance/onebot11.go`. Edit combination rules in `internal/outbound/combinations.go` and extension descriptions and examples in `segment/definition.go`.
+The SDK derives platform capabilities from instance methods, format policies, and outbound extensions. Register format policies in `Registry()` in `internal/instance/onebot11.go`. Edit combination rules in `internal/outbound/combinations.go` and extension descriptions and examples in `message/definition.go`.
 
 `Registry()` registers the supported standard formats and media sources. The SDK derives format support from the instance's standard Sender methods and reuses standard schemas/examples. `internal/outbound/declarations.go` keeps extension type bindings. Event registration and field projection live in `internal/inbound/extension_fields.go`, which derives its rules from the `json` and `onebot` tags in `event/event.go`. `action/action.go` declares action names, parameter and result types, and scopes. `internal/outbound/action/register.go` binds target policies and execution. Poke routing lives in `internal/outbound/action/poke.go`; the handler for `onebot11.add_reaction` lives in `internal/outbound/action/reaction.go`. Preflight lives in `internal/outbound/check.go`, and forward assembly in `internal/outbound/forward_send.go`; check those behavior owners when changing descriptions.
 
@@ -94,7 +94,7 @@ Before migrating declarations, capture the complete Descriptor or a real Session
 ## Directory layout
 
 - `onebot11.go` exposes `New()` and embeds resources. `cmd/alonabot-adapter-onebot11/` starts the standalone process. `plugin.yaml` declares component identity and packaging.
-- `action/`, `event/`, `perm/` and `segment/` expose declarations independent of internal packages. `integration/` exercises the public entry with `onebottest/`. Production code never imports the simulator.
+- `action/`, `event/`, `perm/` and `message/` expose declarations independent of internal packages. `integration/` exercises the public entry with `onebottest/`. Production code never imports the simulator.
 - `internal/instance/` registers the adapter and owns configuration, connection lifecycle, queues, permissions and history cursors. It may import all four other layers.
 - `internal/inbound/` converts reports and history records. `forward/` reads forwarded nodes through an instance callback. Its only internal dependency is `protocol`.
 - `internal/outbound/` owns format declarations, preflight, send plans, media preparation and receipts. Its `action/` package registers actions, checks targets and executes calls. Outbound may import `client` and `protocol`.
