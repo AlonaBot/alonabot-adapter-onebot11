@@ -18,7 +18,6 @@ import (
 	"testing"
 	"time"
 
-	"github.com/AlonaBot/AlonaBot/sdk"
 	"github.com/AlonaBot/AlonaBot/sdk/adapter"
 	"github.com/AlonaBot/AlonaBot/sdk/errcode"
 	msg "github.com/AlonaBot/AlonaBot/sdk/message"
@@ -236,7 +235,7 @@ func TestCredentialRedaction(t *testing.T) {
 	server := onebottest.NewServer(t, token)
 	core := newRecordingCore(t)
 	_, err := onebot11.New().Start(adapter.NewContext(ctx, startRequest(t, server, token+"-wrong"), core))
-	var public *sdk.Error
+	var public *errcode.Error
 	if !errors.As(err, &public) || public.Code != errcode.PermissionDenied || strings.Contains(err.Error(), token) {
 		t.Fatalf("unsafe authentication error: %v", err)
 	}

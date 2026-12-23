@@ -11,12 +11,12 @@ import (
 	"strconv"
 	"sync"
 
-	"github.com/AlonaBot/AlonaBot/sdk"
 	"github.com/AlonaBot/AlonaBot/sdk/adapter"
 	"github.com/AlonaBot/AlonaBot/sdk/component"
 	"github.com/AlonaBot/AlonaBot/sdk/errcode"
 	msg "github.com/AlonaBot/AlonaBot/sdk/message"
 	"github.com/AlonaBot/AlonaBot/sdk/permission"
+	"github.com/AlonaBot/AlonaBot/sdk/permission/request"
 	"github.com/AlonaBot/AlonaBot/sdk/web"
 	"github.com/AlonaBot/alonabot-adapter-onebot11/internal/client"
 	"github.com/AlonaBot/alonabot-adapter-onebot11/internal/inbound"
@@ -65,7 +65,7 @@ func (a *Adapter) Registry() *adapter.Registry[*instance] {
 
 	registerActions(registry)
 	registry.Permissions(
-		permission.Platform(perm.GroupOwner).Implies(permission.PermissionName(perm.GroupAdmin)).LabelKey("permission.group_owner"),
+		permission.Platform(perm.GroupOwner).Implies(permission.Named(perm.GroupAdmin)).LabelKey("permission.group_owner"),
 		permission.Platform(perm.GroupAdmin).Implies(permission.ChatAdmin).LabelKey("permission.group_admin"),
 		permission.Platform(perm.PrivateFriend).LabelKey("permission.private_friend"),
 	)
@@ -73,10 +73,10 @@ func (a *Adapter) Registry() *adapter.Registry[*instance] {
 	return registry
 }
 
-// RegisterHTTP 登记反向 WebSocket 路由，平台令牌由 reverseHTTP 校验。
+// RegisterHTTP 登记反向 WebSocket 路由，升级前校验平台凭证。
 func (a *Adapter) RegisterHTTP(routes web.Registrar) {
 	routes.HTTP(http.MethodGet, reverseWebSocketPath).
-		Auth(web.AuthPlatformToken).
+		Permission(request.Check(a.checkReverse)).
 		Handle(http.HandlerFunc(a.reverseHTTP))
 }
 
@@ -224,7 +224,7 @@ func (i *instance) login(ctx context.Context, source *receiveConnection) (adapte
 		return adapter.Account{}, err
 	}
 	if login.UserID == nil || *login.UserID <= 0 || login.Nickname == nil {
-		return adapter.Account{}, &sdk.Error{Code: errcode.Unavailable, Message: "invalid get_login_info data"}
+		return adapter.Account{}, &errcode.Error{Code: errcode.Unavailable, Message: "invalid get_login_info data"}
 	}
 	return adapter.Account{ID: strconv.FormatInt(*login.UserID, 10), DisplayName: *login.Nickname}, nil
 }

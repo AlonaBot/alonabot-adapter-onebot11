@@ -7,7 +7,6 @@ import (
 	"strings"
 	"time"
 
-	"github.com/AlonaBot/AlonaBot/sdk"
 	"github.com/AlonaBot/AlonaBot/sdk/adapter"
 	"github.com/AlonaBot/AlonaBot/sdk/errcode"
 	"github.com/AlonaBot/alonabot-adapter-onebot11/internal/client"
@@ -73,7 +72,7 @@ func (i *instance) maintainConnection(source *receiveConnection) {
 			return
 		}
 		if err != nil {
-			var public *sdk.Error
+			var public *errcode.Error
 			if errors.As(err, &public) && public.Code == errcode.PermissionDenied {
 				i.fail(errcode.PermissionDenied, "onebot implementation rejected the access token")
 				return

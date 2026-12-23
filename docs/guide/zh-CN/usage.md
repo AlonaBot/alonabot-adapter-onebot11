@@ -40,7 +40,7 @@ Core 升级时迁移状态库中的会话记录。若自己的插件或脚本保
 
 适配器提供按目标查询的格式、来源和组合声明。标准字段 Schema 由 SDK `sdkmessage.StandardFormats` 提供；Adapter 补充平台条件，每个已有扩展都提供用途、同一 Schema 下的载荷例子和原有版本 1。
 
-在 Handler 中调用 `c.GetMessageFormats(c.Session())` 查询格式、平台扩展和组合规则；在后台用 `send.GetMessageFormats(ctx, sid)`。原先调用 `CheckMessage` 的代码可直接发送并处理回执和错误，Core 会在投递前预检。
+在 Handler 中调用 `c.MessageFormats(c.Session())` 查询格式、平台扩展和组合规则；在后台用 `send.MessageFormats(ctx, sid)`。原先调用 `CheckMessage` 的代码可直接发送并处理回执和错误，Core 会在投递前预检。
 
 `Send` 和 `SendTo` 默认直接发送。需要当前会话的回复配置时，用 `c.Reply(content)`，或用 `c.Send(content, send.Options{ReplyConfig: true})` 同时取得回执。
 

@@ -1,28 +1,50 @@
 package instance
 
 import (
+	"context"
 	"fmt"
 	"log/slog"
 	"net/http"
 	"strings"
 
+	"github.com/AlonaBot/AlonaBot/sdk/permission/request"
 	"github.com/AlonaBot/alonabot-adapter-onebot11/internal/client"
 )
 
 const reverseWebSocketPath = "/ws/"
 
-// reverseHTTP 校验实例、令牌与账号后，将升级的连接交给该实例的接收循环。
-func (a *Adapter) reverseHTTP(w http.ResponseWriter, r *http.Request) {
-	// 1. 按实例路由并校验凭证与平台身份，再允许升级 WebSocket。
-	id := strings.TrimPrefix(r.URL.Path, reverseWebSocketPath)
+// reverseInstance 按反向连接路径查找仍在接收的实例。
+func (a *Adapter) reverseInstance(path string) *instance {
 	a.mu.Lock()
-	i := a.instances[id]
-	a.mu.Unlock()
+	defer a.mu.Unlock()
+	i := a.instances[strings.TrimPrefix(path, reverseWebSocketPath)]
 	if i == nil || i.receiveCtx.Err() != nil {
-		http.NotFound(w, r)
-		return
+		return nil
 	}
-	if !i.config.Authorize(w, r, i.account.ID) {
+	return i
+}
+
+// checkReverse 在升级前依次校验实例、平台令牌和账号身份。
+func (a *Adapter) checkReverse(_ context.Context, head request.Head) (request.Decision, error) {
+	i := a.reverseInstance(head.Path)
+	if i == nil {
+		return request.Decision{Status: http.StatusNotFound}, nil
+	}
+	if !i.config.Authorize(head.Header.Get("Authorization"), head.RawQuery) {
+		return request.Decision{Status: http.StatusUnauthorized}, nil
+	}
+	if head.Header.Get("X-Self-ID") != i.account.ID || head.Header.Get("X-Client-Role") != "Universal" {
+		return request.Decision{Status: http.StatusForbidden}, nil
+	}
+	return request.Decision{Allowed: true}, nil
+}
+
+// reverseHTTP 将已通过认证的连接交给实例的接收循环。
+func (a *Adapter) reverseHTTP(w http.ResponseWriter, r *http.Request) {
+	// 1. 认证后实例可能已停止。
+	i := a.reverseInstance(r.URL.Path)
+	if i == nil {
+		http.NotFound(w, r)
 		return
 	}
 

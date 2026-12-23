@@ -4,7 +4,6 @@ import (
 	"context"
 	"errors"
 
-	"github.com/AlonaBot/AlonaBot/sdk"
 	"github.com/AlonaBot/AlonaBot/sdk/errcode"
 )
 
@@ -25,7 +24,7 @@ func MapError(err error) *errcode.Error {
 	if err == nil {
 		return nil
 	}
-	var sdkErr *sdk.Error
+	var sdkErr *errcode.Error
 	if errors.As(err, &sdkErr) {
 		return &errcode.Error{Code: sdkErr.Code, Message: err.Error()}
 	}

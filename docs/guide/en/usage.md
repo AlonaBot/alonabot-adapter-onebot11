@@ -44,7 +44,7 @@ Import `github.com/AlonaBot/alonabot-adapter-onebot11/message` as `message` and 
 
 The adapter declares target-specific formats, sources, and composition rules. SDK `sdkmessage.StandardFormats` owns standard field schemas; the adapter adds platform conditions. Every existing extension provides a purpose and a payload example validated against its schema, preserving version 1.
 
-In a handler, use `c.GetMessageFormats(c.Session())` to query formats, platform extensions, and composition rules. From a background task, use `send.GetMessageFormats(ctx, sid)`. Replace calls to `CheckMessage` with a send and handle its receipt and error. Core preflights the chain before delivery.
+In a handler, use `c.MessageFormats(c.Session())` to query formats, platform extensions, and composition rules. From a background task, use `send.MessageFormats(ctx, sid)`. Replace calls to `CheckMessage` with a send and handle its receipt and error. Core preflights the chain before delivery.
 
 `Send` and `SendTo` send directly by default. Use `c.Reply(content)` to apply the current session's reply configuration, or `c.Send(content, send.Options{ReplyConfig: true})` to also receive a receipt.
 

@@ -9,7 +9,6 @@ import (
 	"strconv"
 	"time"
 
-	"github.com/AlonaBot/AlonaBot/sdk"
 	"github.com/AlonaBot/AlonaBot/sdk/errcode"
 	msg "github.com/AlonaBot/AlonaBot/sdk/message"
 	"github.com/AlonaBot/alonabot-adapter-onebot11/internal/inbound"
@@ -63,7 +62,7 @@ func (i *instance) deliverEvents() {
 			if i.receiveCtx.Err() != nil {
 				return
 			}
-			var public *sdk.Error
+			var public *errcode.Error
 			if errors.As(err, &public) && public.Code == errcode.FailedPrecondition {
 				i.stopReceive()
 				return

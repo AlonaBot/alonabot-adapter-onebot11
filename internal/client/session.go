@@ -9,7 +9,6 @@ import (
 	"strconv"
 	"sync"
 
-	"github.com/AlonaBot/AlonaBot/sdk"
 	"github.com/AlonaBot/AlonaBot/sdk/errcode"
 	"github.com/AlonaBot/alonabot-adapter-onebot11/internal/protocol"
 	"github.com/coder/websocket"
@@ -78,7 +77,7 @@ func (s *Session) call(ctx context.Context, action string, params, result any, e
 		if ctx.Err() != nil {
 			return &protocol.CallError{Cause: ctx.Err(), Attempted: true}
 		}
-		return &protocol.CallError{Cause: &sdk.Error{Code: errcode.Unavailable, Message: s.safeError(err).Error()}, Attempted: true}
+		return &protocol.CallError{Cause: &errcode.Error{Code: errcode.Unavailable, Message: s.safeError(err).Error()}, Attempted: true}
 	}
 
 	// 2. ctx 仅限制本次调用；等待应答期间不会暂停读取其他响应或上报。
@@ -117,10 +116,10 @@ func (s *Session) decodeResult(action string, received apiResult, result any) er
 		}
 		if result != nil {
 			if err := json.Unmarshal(received.response.Data, result); err != nil {
-				return errors.Join(&sdk.Error{Code: errcode.FailedPrecondition, Message: s.redact(message)}, fmt.Errorf("decode failed API data: %w", s.safeError(err)))
+				return errors.Join(&errcode.Error{Code: errcode.FailedPrecondition, Message: s.redact(message)}, fmt.Errorf("decode failed API data: %w", s.safeError(err)))
 			}
 		}
-		return &sdk.Error{Code: errcode.FailedPrecondition, Message: s.redact(message)}
+		return &errcode.Error{Code: errcode.FailedPrecondition, Message: s.redact(message)}
 	}
 
 	// 异步发送没有可用消息 ID；动作仍须保留平台 data，包括 null。
@@ -146,7 +145,7 @@ func (s *Session) Respond(rawEcho, raw json.RawMessage) error {
 	}
 	var result apiResult
 	if err := json.Unmarshal(raw, &result.response); err != nil {
-		result.err = &sdk.Error{Code: errcode.Unavailable, Message: s.safeError(err).Error()}
+		result.err = &errcode.Error{Code: errcode.Unavailable, Message: s.safeError(err).Error()}
 	}
 	s.mu.Lock()
 	defer s.mu.Unlock()
@@ -162,7 +161,7 @@ func (s *Session) FailLocked(cause error) {
 	if len(s.pending) == 0 {
 		return
 	}
-	failure := apiResult{err: &sdk.Error{Code: errcode.Unavailable, Message: s.safeError(cause).Error()}}
+	failure := apiResult{err: &errcode.Error{Code: errcode.Unavailable, Message: s.safeError(cause).Error()}}
 	for echo, response := range s.pending {
 		response <- failure
 		delete(s.pending, echo)
