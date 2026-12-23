@@ -11,6 +11,7 @@ import (
 	"github.com/AlonaBot/AlonaBot/sdk/adapter"
 	"github.com/AlonaBot/AlonaBot/sdk/errcode"
 	msg "github.com/AlonaBot/AlonaBot/sdk/message"
+	"github.com/AlonaBot/alonabot-adapter-onebot11/internal/client"
 	"github.com/AlonaBot/alonabot-adapter-onebot11/internal/protocol"
 )
 
@@ -23,6 +24,7 @@ type Sender struct {
 	Core         adapter.Core    // 签发媒体地址或分块读取媒体。
 	MediaDir     *MediaDirectory // 配置后经共享目录交付。
 	MediaURLBase string
+	InlineMedia  *client.InlineMedia                                                                   // 收到的 Base64 媒体，转发时还原为内容。
 	ReadNodes    func(context.Context, string, msg.ForwardSegment) ([]msg.ForwardItem, *errcode.Error) // 展开已存在的转发资源。
 }
 

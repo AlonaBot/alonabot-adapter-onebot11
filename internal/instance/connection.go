@@ -90,7 +90,7 @@ func (i *instance) readConnection(source *receiveConnection) {
 			continue
 		}
 		select { // 上报排队不得阻塞读取 API 响应；队列满时丢弃新上报。
-		case i.events <- receivedEvent{raw: raw, source: source}:
+		case i.events <- receivedEvent{raw: i.storeInlineMedia(raw), source: source}:
 		default:
 			i.mu.Lock()
 			i.dropped++

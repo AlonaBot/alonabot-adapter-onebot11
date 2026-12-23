@@ -7,10 +7,12 @@ import (
 	"os"
 	"path"
 	"path/filepath"
+	"strings"
 
 	"github.com/AlonaBot/AlonaBot/sdk/errcode"
 	msg "github.com/AlonaBot/AlonaBot/sdk/message"
 	"github.com/AlonaBot/alonabot-adapter-onebot11/internal/client"
+	"github.com/AlonaBot/alonabot-adapter-onebot11/internal/protocol"
 )
 
 // MediaDirectory 映射 Adapter 与协议端可见的同一共享目录。
@@ -27,6 +29,9 @@ func (sender Sender) mediaFile(ctx context.Context, source msg.MediaSource) (fil
 		return source.HTTPSURL, cleanup, nil
 	case source.InlineBase64 != "":
 		return "base64://" + source.InlineBase64, cleanup, nil
+	case strings.HasPrefix(source.PlatformFile, protocol.InlineTokenPrefix):
+		file, err = sender.InlineMedia.Base64File(source.PlatformFile)
+		return file, cleanup, err
 	case source.PlatformFile != "":
 		file, err = client.PlatformFileURL(ctx, sender.InstanceID, source.PlatformFile, sender.Call)
 		return file, cleanup, err
