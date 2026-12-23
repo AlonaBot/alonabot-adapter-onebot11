@@ -28,7 +28,7 @@ Merged forwards support files and recursive nodes; depth constraints follow the 
 
 ### Pull group history
 
-History pull needs both a compatible adapter and a Core/SDK build that includes the history API. This source tree pins SDK `v0.6.2-0.20261213170722-ed74002a5a4e`; the Core installation minimum does not imply any given published Core or adapter has history pull.
+History pull needs both a compatible adapter and a Core/SDK build that includes the history API. See `go.mod` for the SDK version this source tree pins; the Core installation minimum does not imply any given published Core or adapter has history pull.
 
 Plugins can call `history.Pull` for group chats. NapCat and Lagrange.OneBot provide the `get_group_msg_history` extension, subject to version and account permissions. Private chats are unsupported. `history.SupportsPull` checks the instance's declared chat support. A missing action returns `errcode.Unsupported` on pull.
 
