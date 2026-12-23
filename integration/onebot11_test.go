@@ -62,6 +62,9 @@ func (c *recordingCore) ReportFailure(_ context.Context, failure *errcode.Error)
 	return nil
 }
 
+// ReportConnection 忽略连接状态，由接收结果判断是否恢复。
+func (c *recordingCore) ReportConnection(context.Context, *errcode.Error) error { return nil }
+
 // snapshot 在锁内复制交付序列，事件在交付后保持只读。
 func (c *recordingCore) snapshot() []*msg.Event {
 	c.mu.Lock()

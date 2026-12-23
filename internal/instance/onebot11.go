@@ -109,6 +109,7 @@ func (a *Adapter) Start(ctx *adapter.Context) (*instance, error) {
 		a.instances[i.id] = i
 		a.mu.Unlock()
 		i.remove = func() { a.mu.Lock(); delete(a.instances, i.id); a.mu.Unlock() }
+		i.reportConnection(errAwaitingConnection)
 		go i.deliverEvents()
 		go i.maintainReverse()
 		return i, nil
@@ -136,7 +137,7 @@ func (a *Adapter) Start(ctx *adapter.Context) (*instance, error) {
 	source.valid = true
 	close(source.checked) // 先发布账号复核结果，再让交付循环消费该连接的上报。
 
-	// 3. 登录成功后才启动生命周期管理，Start 失败始终不重试。
+	// 3. 登录成功后才启动生命周期管理，Start 失败由 Core 决定是否重试。
 	go i.deliverEvents()
 	go i.maintainConnection(source)
 	slog.Debug("connected onebot websocket", "adapter_instance_id", i.id, "url", config.SafeURL)

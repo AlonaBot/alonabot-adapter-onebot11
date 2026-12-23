@@ -33,7 +33,7 @@ See the [instance configuration guide](docs/guide/en/configuration.md) for forwa
 
 ## Platform capabilities
 
-- Forward and reverse WebSocket connections with account verification; forward mode reconnects automatically.
+- Forward and reverse WebSocket connections with account verification; forward mode reconnects automatically. The account shows **Reconnecting** with the reason until the implementation is connected.
 - Private and group messaging, including media, quoted replies, and nested forwards. Uploaded media can use temporary Core URLs or a shared directory.
 - Message preflight and partial send receipts, plus typed event and action APIs for plugins.
 
