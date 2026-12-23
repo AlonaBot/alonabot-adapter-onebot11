@@ -6,13 +6,13 @@
 2. In Core WebUI, open **Plugins → Store** and install **OneBot 11**. From the machine hosting Core, the equivalent CLI route is:
 
    ```fish
-   alonabot install alonabot-adapter-onebot11
+   alonabot plugin install alonabot-adapter-onebot11
    ```
 
    For direct installation from the official repository:
 
    ```fish
-   alonabot install --source AlonaBot/alonabot-adapter-onebot11 --yes
+   alonabot plugin install --source AlonaBot/alonabot-adapter-onebot11 --yes
    ```
 
 3. Add a **OneBot11** account with a recognizable instance name, such as `qq1`. For the simplest same-machine setup, use [forward WebSocket](configuration.md#forward-websocket) with the implementation's actual endpoint and token. If the implementation must dial Core, use the [reverse setup](configuration.md#reverse-websocket) instead.

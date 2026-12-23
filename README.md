@@ -22,7 +22,7 @@
 Requires AlonaBot Core with component protocol 3.0 and a running OneBot 11 implementation. In WebUI, choose **Plugins → Store → OneBot 11**, or run this on the machine hosting Core:
 
 ```sh
-alonabot install alonabot-adapter-onebot11
+alonabot plugin install alonabot-adapter-onebot11
 ```
 
 Follow the [quickstart](docs/guide/en/quickstart.md) to enable Universal WebSocket, add the account, and verify the first connection. Component ID: `alonabot-adapter-onebot11`; platform ID: `onebot11`.

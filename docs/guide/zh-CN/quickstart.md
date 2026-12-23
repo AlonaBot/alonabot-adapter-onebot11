@@ -6,13 +6,13 @@
 2. 在 Core WebUI 的「插件 → 商店」中安装 **OneBot 11**。也可以在 Core 所在的机器执行：
 
    ```fish
-   alonabot install alonabot-adapter-onebot11
+   alonabot plugin install alonabot-adapter-onebot11
    ```
 
    如需直接从官方仓库安装：
 
    ```fish
-   alonabot install --source AlonaBot/alonabot-adapter-onebot11 --yes
+   alonabot plugin install --source AlonaBot/alonabot-adapter-onebot11 --yes
    ```
 
 3. 添加 **OneBot11** 账号，取一个容易识别的实例名，如 `qq1`。同机测试先选[正向连接](configuration.md#正向-websocket)，填写实现端真实地址与凭证；需要让实现端主动连接 Core 时选[反向连接](configuration.md#反向-websocket)。
