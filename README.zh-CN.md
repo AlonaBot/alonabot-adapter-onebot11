@@ -22,7 +22,7 @@
 需要 支持组件协议 3.0 的 AlonaBot Core，以及运行中的 OneBot 11 实现端。在 WebUI 的「插件 → 商店」中安装 **OneBot 11**，也可在运行 Core 的机器上执行：
 
 ```sh
-alonabot install alonabot-adapter-onebot11
+alonabot plugin install alonabot-adapter-onebot11
 ```
 
 按[快速开始](docs/guide/zh-CN/quickstart.md)启用 Universal WebSocket、添加账号并验证首次连接。组件 ID：`alonabot-adapter-onebot11`；平台标识：`onebot11`。
