@@ -6,6 +6,7 @@ import (
 	"encoding/json"
 	"errors"
 	"fmt"
+	"log/slog"
 	urlpkg "net/url"
 	"strconv"
 	"strings"
@@ -45,11 +46,11 @@ type decodedSegment struct {
 	Data map[string]json.RawMessage `json:"data"`
 }
 
-// MessageChain 解析数组上报，将回复绑定到当前会话，并保留未知片段。
+// MessageChain 将回复绑定到当前会话，单段转换失败时按原样保留该段。
 func MessageChain(raw json.RawMessage, session string) (msg.Chain, error) {
-	// 1. 只接收数组上报，未知片段随后以原始扩展保留。
+	// 1. 分开解码数组和片段，避免一个 data 字段类型错误导致整条消息丢失。
 	chain := msg.Chain{}
-	var segments []decodedSegment
+	var segments []json.RawMessage
 	if err := json.Unmarshal(raw, &segments); err != nil {
 		return chain, fmt.Errorf("decode onebot message array: %w", err)
 	}
@@ -57,15 +58,49 @@ func MessageChain(raw json.RawMessage, session string) (msg.Chain, error) {
 		return chain, errors.New("missing onebot message array")
 	}
 
-	// 2. 按上报顺序分派片段，遇到转换错误时保留此前产生的内容。
-	for _, segment := range segments {
-		var err error
-		chain, err = appendSegment(chain, segment, session)
-		if err != nil {
-			return chain, err
+	// 2. 一个片段可能生成多项内容，全部成功后才接入消息链。
+	for _, rawSegment := range segments {
+		var segment decodedSegment
+		err := json.Unmarshal(rawSegment, &segment)
+		if err == nil {
+			var next msg.Chain
+			next, err = appendSegment(chain, segment, session)
+			if err == nil {
+				chain = next
+				continue
+			}
 		}
+
+		slog.Warn("OneBot 11 preserved a segment as a raw extension because conversion failed", "type", segment.Type, "error", segmentErrorReason(err))
+		definition, _ := segmentpkg.RawDefinition("segment")
+		chain = append(chain, definition.Segment(segmentpkg.Raw{Data: string(rawSegment)}))
 	}
 	return chain, nil
+}
+
+// segmentErrorReason 排除解析错误中回显的原始 ID、媒体地址和大小。
+func segmentErrorReason(err error) error {
+	var number *strconv.NumError
+	var address *urlpkg.Error
+	switch {
+	case errors.As(err, &number):
+		return number.Err
+	case errors.As(err, &address):
+		return errors.New("invalid media URL")
+	case strings.HasPrefix(err.Error(), "decode media size:"):
+		return errors.New("invalid media size")
+	default:
+		return err
+	}
+}
+
+// DecodeForwardSegment 将单段错误交给合并转发读取方按节点路径记录。
+func DecodeForwardSegment(raw json.RawMessage, session string) (msg.Chain, error) {
+	var segment decodedSegment
+	if err := json.Unmarshal(raw, &segment); err != nil {
+		return nil, fmt.Errorf("decode onebot message array: %w", err)
+	}
+	return appendSegment(nil, segment, session)
 }
 
 // appendSegment 按类型选择转换规则，并返回已累积的消息链。

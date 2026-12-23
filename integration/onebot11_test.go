@@ -25,6 +25,7 @@ import (
 	"github.com/AlonaBot/alonabot-adapter-onebot11"
 	"github.com/AlonaBot/alonabot-adapter-onebot11/onebottest"
 	"github.com/AlonaBot/alonabot-adapter-onebot11/perm"
+	"github.com/AlonaBot/alonabot-adapter-onebot11/segment"
 )
 
 // recordingCore 的 mu 保护 events；deliveryError 在启动前配置，交付期间只读。
@@ -259,5 +260,29 @@ func TestCredentialRedaction(t *testing.T) {
 	// 先等日志所属循环退出，再读取缓冲区，避免与 slog 写入竞争。
 	if logs := output.String(); strings.Contains(logs, token) || !strings.Contains(logs, "delivery rejected:") || !strings.Contains(logs, "<redacted>") {
 		t.Fatalf("unsafe logs: %s", logs)
+	}
+}
+
+// TestReceiveMalformedSegment 验证异常片段以原始扩展留在两段文本之间。
+func TestReceiveMalformedSegment(t *testing.T) {
+	ctx, cancel := context.WithTimeout(context.Background(), 5*time.Second)
+	defer cancel()
+	server := onebottest.NewServer(t, "")
+	server.SetLogin(42, "Alona")
+	core := newRecordingCore(t)
+	startInstance(t, ctx, server, "", core)
+	raw, _ := segment.RawDefinition("segment")
+	for index, broken := range []string{
+		`{"type":"image","data":{"file":42}}`,
+		`{"type":"at","data":{"qq":"invalid"}}`,
+		`{"type":"reply","data":{"id":{}}}`,
+		`{"type":"image","data":false}`,
+	} {
+		server.Push(json.RawMessage(fmt.Sprintf(`{"time":123,"self_id":42,"post_type":"message","message_type":"private","message_id":%d,"user_id":7,"message":[{"type":"text","data":{"text":"before"}},%s,{"type":"text","data":{"text":"after"}}]}`, index+1, broken)))
+		waitDelivery(t, ctx, core)
+		want := msg.Chain{msg.TextSegment{Text: "before"}, raw.Segment(segment.Raw{Data: broken}), msg.TextSegment{Text: "after"}}
+		if got := core.snapshot()[index].Message.Chain; !reflect.DeepEqual(got, want) {
+			t.Fatalf("chain = %#v, want %#v", got, want)
+		}
 	}
 }
