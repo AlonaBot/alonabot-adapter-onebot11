@@ -17,7 +17,7 @@
 | [outbound](../../../internal/outbound/) | 整链预检、规划与执行，调用媒体处理并记录逐项发送回执；负责格式策略、媒体落盘与授权取件。 |
 | [forward](../../../internal/inbound/forward/) | 查询转发资源与消息引用，按当前递归路径防止循环，保留可读节点并返回部分错误。 |
 | [client](../../../internal/client/) | 负责握手、鉴权、脱敏、媒体下载和单连接写请求、关联 echo、解码应答，并在连接失效时结束在途请求。 |
-| [action](../../../action/)、[event](../../../event/)、[segment](../../../segment/)、[perm](../../../perm/) | 供调用方使用的 OneBot 动作、事件、消息段与权限 API；不管理连接或适配器生命周期。 |
+| [action](../../../action/)、[event](../../../event/)、[message](../../../message/)、[perm](../../../perm/) | 供调用方使用的 OneBot 动作、事件、消息段与权限 API；不管理连接或适配器生命周期。 |
 | [独立命令](../../../cmd/alonabot-adapter-onebot11/)、[模拟端](../../../onebottest/)、[集成测试](../../../integration/) | 命令通过公开入口和 SDK 独立运行；模拟端提供 OneBot 测试对端；集成测试通过公开入口验证消息流。[配置 Schema](../../../adapter_config_schema.json) 直接维护并随公开入口嵌入。 |
 
 SDK 提供运行时接口、标准消息/动作契约、注册表和 `adapter.Core`。适配器经该接口向宿主上报，不直接调用 Core 内部实现。反向 WebSocket 通过 SDK HTTP Registrar 注册平台令牌保护的路由；实现侧仍需校验平台连接身份。前向与反向都是同一个适配器的连接模式，不是独立部署单元。

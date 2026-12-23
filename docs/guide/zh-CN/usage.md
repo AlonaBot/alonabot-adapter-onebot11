@@ -10,7 +10,7 @@
 
 ## 会话与消息句柄
 
-将 Core 配置中的实例名写在 SID 首段。例如实例 `qq1` 的群 9 是 `qq1:group:9`，私聊 7 是 `qq1:private:7`。旧的 `message.SID("onebot11", "group:9", "")` 改为 `message.SID("qq1", message.ChatGroup, "9", "")`。消息句柄由 `message.Ref(sid, messageID)` 生成，例如 `qq1:group:9/42`。
+将 Core 配置中的实例名写在 SID 首段。例如实例 `qq1` 的群 9 是 `qq1:group:9`，私聊 7 是 `qq1:private:7`。旧的 `sdkmessage.SID("onebot11", "group:9", "")` 改为 `sdkmessage.SID("qq1", sdkmessage.ChatGroup, "9", "")`。消息句柄由 `sdkmessage.Ref(sid, messageID)` 生成，例如 `qq1:group:9/42`。
 
 Core 升级时迁移状态库中的会话记录。若自己的插件或脚本保存了旧 SID 或带 `@实例` 的消息句柄，先从记录中确认原实例，再按新格式改写。旧字符串 `onebot11:group:9` 会指向名为 `onebot11` 的实例。
 
@@ -24,7 +24,9 @@ Core 升级时迁移状态库中的会话记录。若自己的插件或脚本保
 
 `SendResult.PartResults` 包含子资源上传与父消息发送，保留每个物理操作对应的片段索引、平台消息 ID、明确拒绝、结果未知及未尝试状态。中途失败时保留已经成功的回执，整体返回 `PARTIAL`；文件上传和异步响应可以成功且没有消息 ID。撤回按输入顺序调用 `delete_msg`。
 
-`segment` 包提供 `Face`、`JSON`、`XML`、`Music`、`Share`、`Location`、`Contact`、`Empty` 和 `Raw` 载荷，以及 `NewFace`、`AtAll`、`NewJSON`、`NewXML`、`NewMusic`、`NewShare`、`NewLocation`、`RPS`、`Dice`、`Shake`、`NewContact` 构造函数。`Raw.Data` 保存完整 data JSON 字符串，SDK 声明按字符串传输以保留全部字段与数字精度。`onebot11.face` 与 `onebot11.at_all` 支持收发；json、xml、music、share、location、rps、dice、shake、contact、markdown 通过对应声明的 extension 保留完整 `data`，也可交给协议端发送。未知段保存在可收发的 `onebot11.segment` 扩展中。入站 forward 保留平台资源标识，通过 `c.GetSegments[message.ForwardSegment]()` 展开；发送使用 SDK `ForwardItem`。`segment.ForwardRef(id)` 为 OneBot 专有资源引用，Adapter 在发送前自行查询，并按目标重建节点。
+从 `github.com/AlonaBot/alonabot-adapter-onebot11/message` 导入 `message`，将 SDK 消息包命名为 `sdkmessage`。可直接调用 `Face`、`AtAll`、`JSON`、`XML`、`Music`、`CustomMusic`、`Share`、`Location`、`Contact`、`RPS`、`Dice`、`Shake`、`ForwardRef`、`Raw`。`Music` 接收曲库名和曲目 ID，`CustomMusic` 接收链接、音频地址、标题、简介和封面地址，后两项可传空字符串。
+
+`onebot11.face` 与 `onebot11.at_all` 支持收发；json、xml、music、share、location、rps、dice、shake、contact、markdown 通过对应声明的 extension 保留完整 `data`，也可交给协议端发送。未知段保存在可收发的 `onebot11.segment` 扩展中。入站 forward 保留平台资源标识，通过 `c.GetSegments[sdkmessage.ForwardSegment]()` 展开；发送使用 SDK `ForwardItem`。`message.ForwardRef(id)` 为 OneBot 专有资源引用，Adapter 在发送前自行查询，并按目标重建节点。
 
 ### 补拉群聊历史
 
@@ -36,7 +38,7 @@ Core 升级时迁移状态库中的会话记录。若自己的插件或脚本保
 
 ### 查询出站格式
 
-适配器提供按目标查询的格式、来源和组合声明。标准字段 Schema 由 SDK `message.StandardFormats` 提供；Adapter 补充平台条件，每个已有扩展都提供用途、同一 Schema 下的载荷例子和原有版本 1。
+适配器提供按目标查询的格式、来源和组合声明。标准字段 Schema 由 SDK `sdkmessage.StandardFormats` 提供；Adapter 补充平台条件，每个已有扩展都提供用途、同一 Schema 下的载荷例子和原有版本 1。
 
 在 Handler 中调用 `c.GetMessageFormats(c.Session())` 查询格式、平台扩展和组合规则；在后台用 `send.GetMessageFormats(ctx, sid)`。原先调用 `CheckMessage` 的代码可直接发送并处理回执和错误，Core 会在投递前预检。
 
@@ -47,15 +49,12 @@ Core 升级时迁移状态库中的会话记录。若自己的插件或脚本保
 - `onebot11.reply_first` 要求至多一个同目标、同实例的引用，并且首操作为普通消息（包括视频、语音）；文件或转发作为首操作时拒绝，节点内引用同样拒绝。
 - `onebot11.forward_nodes` 支持机器人自编节点与同目标、同实例已有消息句柄混排。Agent 自编节点使用机器人账号和昵称；SDK 显式提供的来源与时间仍按既有契约保留。节点允许递归转发和文件，混合正文/子节点时沿用子资源先上传的顺序。
 
-预检复用发送计划，只读检查格式与组合；媒体取件、平台请求、租约、按钮签发和历史均留在各自既有操作。`segment.ForwardRef` 的内容依赖平台查询，结构通过后返回 `unknown`，发送阶段查询并重建；同链其他已知违规仍返回具体错误。最终发送继续执行完整校验并返回平台实际结果。
+预检复用发送计划，只读检查格式与组合；媒体取件、平台请求、租约、按钮签发和历史均留在各自既有操作。`message.ForwardRef` 的内容依赖平台查询，结构通过后返回 `unknown`，发送阶段查询并重建；同链其他已知违规仍返回具体错误。最终发送继续执行完整校验并返回平台实际结果。
 
-`onebot11.segment` 的 `Raw.Data` 接收完整 `{type,data}` 对象，其中 `type` 非空、`data` 为对象；Adapter 按原段类型发送，保留扩展字段和整数精度，平台支持情况由响应确定。例如：
+`onebot11.segment` 的 `RawPayload.Data` 接收完整 `{type,data}` 对象，其中 `type` 非空、`data` 为对象；Adapter 按原段类型发送，保留扩展字段和整数精度，平台支持情况由响应确定。例如：
 
 ```go
-definition, _ := segment.RawDefinition("segment")
-raw := definition.Segment(segment.Raw{
-    Data: `{"type":"poke","data":{"type":"1","id":"1"}}`,
-})
+raw := message.Raw("poke", `{"type":"1","id":"1"}`)
 ```
 
 `event` 包提供可直接传给 `p.On` 的类型化事件：`Poke`、`LuckyKing`、`Honor`、`GroupAdmin`、`GroupBan`、`GroupUpload`、`FriendAdd`、`FriendRequest`、`GroupRequest`、`InputStatus`、`Notice`、`Request`，及其类型化载荷。事件名为 `onebot11.<snake_case>`，版本均为 1；`Notice` 和 `Request` 的 `Raw` 字段保留可定位会话的未知通知或请求。没有群号或用户号时改投递 `AccountNotice` 和 `AccountRequest`，仍保留账号身份和 JSON 原文，使用 `p.OnAccount` 订阅。群文件通知按声明提取文件字段，实现端附加字段仍保留在 `PlatformPayload`。标准消息、撤回和成员进退群使用 SDK 标准事件。
@@ -123,7 +122,7 @@ if err != nil {
 在支持 `GetSegments` 的消息或命令回调中，用 `GetSegments` 读取直接引用的正文和媒体。部分内容读取失败时，`Snapshot` 仍保留已读内容。先处理可用内容，再用错误中的片段下标定位失败项。
 
 ```go
-quotes, err := c.GetSegments[message.ReferenceSegment]()
+quotes, err := c.GetSegments[sdkmessage.ReferenceSegment]()
 for _, quote := range quotes {
     if quote.Snapshot != nil {
         slog.Info("quoted message queried", "segment_count", len(quote.Snapshot.Chain))
@@ -134,12 +133,12 @@ if err != nil {
 }
 ```
 
-这里 `message` 指 `github.com/AlonaBot/AlonaBot/sdk/message`，`c` 为当前 SDK Context。`GetForwardMessage` 的标准响应通过 `.Message` 取得 `ForwardNode` 序列：`node.Data.UserID` 使用 `json.Number` 保留十进制字符串或整数 ID 的精度，`Nickname` 保存昵称，`Content` 保留消息段数组或 CQ 码字符串的原始 JSON。SnowLuma 的 `messages` 响应继续通过 `.Messages` 取得类型化消息；两种响应的完整原文和扩展字段均保留在 `Raw`。
+这里 `sdkmessage` 指 `github.com/AlonaBot/AlonaBot/sdk/message`，`c` 为当前 SDK Context。`GetForwardMessage` 的标准响应通过 `.Message` 取得 `ForwardNode` 序列：`node.Data.UserID` 使用 `json.Number` 保留十进制字符串或整数 ID 的精度，`Nickname` 保存昵称，`Content` 保留消息段数组或 CQ 码字符串的原始 JSON。SnowLuma 的 `messages` 响应继续通过 `.Messages` 取得类型化消息；两种响应的完整原文和扩展字段均保留在 `Raw`。
 
 ### 节点、Markdown 与显式文本转换
 
 ```go
-forwards, err := c.GetSegments[message.ForwardSegment]()
+forwards, err := c.GetSegments[sdkmessage.ForwardSegment]()
 ```
 
 查询同时支持标准 `message: []ForwardNode` 和 SnowLuma `messages: []Message`；节点中的 CQ 字符串仅在查询入口解析。查询中的旧式 XML 转发卡片按资源 ID 展开；卡片缺少资源 ID 时保留原段并返回带路径的错误。资源 ID 与消息 ID 分开使用；展开成功的节点使用 Chain，原消息引用 ID 由原始查询保留。发送者、时间和整数精度保持原值。子资源与消息引用递归展开，循环错误包含具体节点路径，合法的重复兄弟节点保留。Adapter 在节点失败后继续读取后续节点，`GetSegments` 在 `Items` 中保留已读节点，同时返回具体错误。SDK 返回的媒体由 Core 按当前调用授权。通过 `GetMessageDef.CallRaw` 或 `GetForwardMessageDef.CallRaw` 同时获取类型化结果和原始 JSON。
@@ -153,10 +152,10 @@ privateFile, err := action.GetPrivateFileURL(c, action.GetPrivateFileURLParams{F
 
 文件查询的目标来自当前可信会话。群文件可通过 `BusID: &busID` 传入业务编号；需要完整响应及错误时使用相应的 `Def.CallRaw`。
 
-入站 markdown 的 `data.markdown` 或 `data.content` 文本映射为通用 `message.MarkdownSegment`，模板字段继续保存在 `onebot11.markdown` 扩展和事件 `PlatformPayload`。显式调用 `md.PlainText()` 可得到可发送的普通文本。旧代码中的 Markdown 格式字段改用 `message.Markdown(text)`；普通文本使用 `message.Text(text)`。
+入站 markdown 的 `data.markdown` 或 `data.content` 文本映射为通用 `sdkmessage.MarkdownSegment`，模板字段继续保存在 `onebot11.markdown` 扩展和事件 `PlatformPayload`。显式调用 `md.PlainText()` 可得到可发送的普通文本。旧代码中的 Markdown 格式字段改用 `sdkmessage.Markdown(text)`；普通文本使用 `sdkmessage.Text(text)`。
 
 ```go
-md := message.Markdown("**标题**\n正文")
+md := sdkmessage.Markdown("**标题**\n正文")
 plain := md.PlainText()
 buttonText := action.ButtonsText(buttons)
 sentences := action.SplitSentences(text)

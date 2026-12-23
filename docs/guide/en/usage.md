@@ -10,7 +10,7 @@ See [forward and reverse setup](configuration.md) for the instance examples.
 
 ## Sessions and message handles
 
-Start a SID with the instance name from Core configuration. For instance `qq1`, group 9 is `qq1:group:9` and private chat 7 is `qq1:private:7`. Replace `message.SID("onebot11", "group:9", "")` with `message.SID("qq1", message.ChatGroup, "9", "")`. Build a message handle with `message.Ref(sid, messageID)`, such as `qq1:group:9/42`.
+Start a SID with the instance name from Core configuration. For instance `qq1`, group 9 is `qq1:group:9` and private chat 7 is `qq1:private:7`. Replace `sdkmessage.SID("onebot11", "group:9", "")` with `sdkmessage.SID("qq1", sdkmessage.ChatGroup, "9", "")`. Build a message handle with `sdkmessage.Ref(sid, messageID)`, such as `qq1:group:9/42`.
 
 Core migrates session records in its state database on upgrade. If a plugin or script stores old SIDs or message handles with an `@instance` suffix, identify the original instance from the record before rewriting it in the new format. An old string like `onebot11:group:9` now addresses an instance named `onebot11`.
 
@@ -36,13 +36,13 @@ Pass `NextToken` unchanged as `Token` for the same session. Pagination requires 
 
 ### Segments
 
-The `segment` package provides `Face`, `JSON`, `XML`, `Music`, `Share`, `Location`, `Contact`, `Empty`, and `Raw` payloads, plus `NewFace`, `AtAll`, `NewJSON`, `NewXML`, `NewMusic`, `NewShare`, `NewLocation`, `RPS`, `Dice`, `Shake`, and `NewContact` constructors. `Raw.Data` holds the complete data JSON string; SDK declarations transmit it as a string to preserve all fields and numeric precision.
+Import `github.com/AlonaBot/alonabot-adapter-onebot11/message` as `message` and the SDK message package as `sdkmessage`. Call `Face`, `AtAll`, `JSON`, `XML`, `Music`, `CustomMusic`, `Share`, `Location`, `Contact`, `RPS`, `Dice`, `Shake`, `ForwardRef`, `Raw` directly. `Music` takes a platform and track ID. `CustomMusic` takes a URL, audio URL, title, description and cover URL. The last two accept empty strings.
 
-`onebot11.face` and `onebot11.at_all` support inbound and outbound messages. json, xml, music, share, location, rps, dice, shake, contact, and markdown preserve full `data` in their declared extensions and can also be sent to the implementation. Unknown segments retain their complete envelope in the sendable `onebot11.segment` extension. Inbound forwards retain the platform resource ID and expand through `c.GetSegments[message.ForwardSegment]()`; sends use SDK `ForwardItem`. `segment.ForwardRef(id)` is a OneBot resource reference that the adapter queries and rebuilds for the target before sending.
+`onebot11.face` and `onebot11.at_all` support inbound and outbound messages. json, xml, music, share, location, rps, dice, shake, contact, and markdown preserve full `data` in their declared extensions and can also be sent to the implementation. Unknown segments retain their complete envelope in the sendable `onebot11.segment` extension. Inbound forwards retain the platform resource ID and expand through `c.GetSegments[sdkmessage.ForwardSegment]()`; sends use SDK `ForwardItem`. `message.ForwardRef(id)` is a OneBot resource reference that the adapter queries and rebuilds for the target before sending.
 
 ### Query outbound formats
 
-The adapter declares target-specific formats, sources, and composition rules. SDK `message.StandardFormats` owns standard field schemas; the adapter adds platform conditions. Every existing extension provides a purpose and a payload example validated against its schema, preserving version 1.
+The adapter declares target-specific formats, sources, and composition rules. SDK `sdkmessage.StandardFormats` owns standard field schemas; the adapter adds platform conditions. Every existing extension provides a purpose and a payload example validated against its schema, preserving version 1.
 
 In a handler, use `c.GetMessageFormats(c.Session())` to query formats, platform extensions, and composition rules. From a background task, use `send.GetMessageFormats(ctx, sid)`. Replace calls to `CheckMessage` with a send and handle its receipt and error. Core preflights the chain before delivery.
 
@@ -53,15 +53,12 @@ In a handler, use `c.GetMessageFormats(c.Session())` to query formats, platform 
 - `onebot11.reply_first` allows one quote from this target and instance when the first operation is an ordinary message, including video or voice. A file or forward as first operation, and quotes inside nodes, are rejected.
 - `onebot11.forward_nodes` allows bot-authored nodes mixed with confirmed message handles from this target and instance. Agent-authored nodes use the bot account and nickname; explicit SDK source/time metadata keeps its existing meaning. Nodes may contain nested forwards and files; mixed body/child nodes upload child resources before sending the parent.
 
-Preflight reuses the sending plan and checks formats and composition without media retrieval, platform requests, leases, button issuance, or history changes. `segment.ForwardRef` requires a platform query to inspect its contents, so structurally valid resources return `unknown` and are queried/rebuilt during send. Other known violations in the same chain still return specific errors. Final sending retains full validation and actual platform results.
+Preflight reuses the sending plan and checks formats and composition without media retrieval, platform requests, leases, button issuance, or history changes. `message.ForwardRef` requires a platform query to inspect its contents, so structurally valid resources return `unknown` and are queried/rebuilt during send. Other known violations in the same chain still return specific errors. Final sending retains full validation and actual platform results.
 
-For `onebot11.segment`, `Raw.Data` contains one complete `{type,data}` envelope with a nonempty type and object data. The adapter sends that segment type, preserving extra fields and integer precision. Backend support is determined by its response:
+For `onebot11.segment`, `RawPayload.Data` contains one complete `{type,data}` envelope with a nonempty type and object data. The adapter sends that segment type, preserving extra fields and integer precision. Backend support is determined by its response:
 
 ```go
-definition, _ := segment.RawDefinition("segment")
-raw := definition.Segment(segment.Raw{
-    Data: `{"type":"poke","data":{"type":"1","id":"1"}}`,
-})
+raw := message.Raw("poke", `{"type":"1","id":"1"}`)
 ```
 
 ### Events
@@ -135,7 +132,7 @@ Private titles use the sender nickname. Group names are queried once per process
 In a message or command handler that provides `GetSegments`, use `GetSegments` to read the content and media of the directly quoted message. If part of the message fails to load, `Snapshot` retains the content that was read. Process the content first, then use the segment index in the error to locate the failure.
 
 ```go
-quotes, err := c.GetSegments[message.ReferenceSegment]()
+quotes, err := c.GetSegments[sdkmessage.ReferenceSegment]()
 for _, quote := range quotes {
     if quote.Snapshot != nil {
         slog.Info("quoted message queried", "segment_count", len(quote.Snapshot.Chain))
@@ -146,12 +143,12 @@ if err != nil {
 }
 ```
 
-Here `message` is `github.com/AlonaBot/AlonaBot/sdk/message`, and `c` is the current SDK context. Standard `GetForwardMessage` responses expose `ForwardNode` values through `.Message`. `node.Data.UserID` uses `json.Number` to preserve decimal-string or integer ID precision; `Nickname` retains the nickname, and `Content` retains raw JSON for a segment array or CQ-code string. SnowLuma `messages` responses expose typed messages through `.Messages`. Both retain full raw responses and extensions in `Raw`.
+Here `sdkmessage` is `github.com/AlonaBot/AlonaBot/sdk/message`, and `c` is the current SDK context. Standard `GetForwardMessage` responses expose `ForwardNode` values through `.Message`. `node.Data.UserID` uses `json.Number` to preserve decimal-string or integer ID precision; `Nickname` retains the nickname, and `Content` retains raw JSON for a segment array or CQ-code string. SnowLuma `messages` responses expose typed messages through `.Messages`. Both retain full raw responses and extensions in `Raw`.
 
 ## Nodes, Markdown, and explicit text conversion
 
 ```go
-forwards, err := c.GetSegments[message.ForwardSegment]()
+forwards, err := c.GetSegments[sdkmessage.ForwardSegment]()
 ```
 
 Queries accept standard `message: []ForwardNode` and SnowLuma `messages: []Message`. CQ strings inside nodes are parsed only at the query boundary. Legacy XML forward cards expand by resource ID; a missing ID preserves the original segment and returns an error with its path. Resource IDs and message IDs remain distinct. Expanded nodes use Chain, while raw queries retain original message-reference IDs. Sender, time, and integer precision stay intact.
@@ -167,10 +164,10 @@ privateFile, err := action.GetPrivateFileURL(c, action.GetPrivateFileURLParams{F
 
 File queries use the current trusted conversation. Group files accept `BusID: &busID`. Use the corresponding `Def.CallRaw` to preserve the complete response and error.
 
-Inbound markdown text in `data.markdown` or `data.content` becomes a generic `message.MarkdownSegment`. Template fields remain in `onebot11.markdown` and event `PlatformPayload`. Explicit `md.PlainText()` produces sendable plain text. Replace the old Markdown format field with `message.Markdown(text)`. Use `message.Text(text)` for plain text.
+Inbound markdown text in `data.markdown` or `data.content` becomes a generic `sdkmessage.MarkdownSegment`. Template fields remain in `onebot11.markdown` and event `PlatformPayload`. Explicit `md.PlainText()` produces sendable plain text. Replace the old Markdown format field with `sdkmessage.Markdown(text)`. Use `sdkmessage.Text(text)` for plain text.
 
 ```go
-md := message.Markdown("**标题**\n正文")
+md := sdkmessage.Markdown("**标题**\n正文")
 plain := md.PlainText()
 buttonText := action.ButtonsText(buttons)
 sentences := action.SplitSentences(text)
