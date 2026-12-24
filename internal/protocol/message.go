@@ -114,6 +114,13 @@ func appendSegment(chain msg.Chain, segment decodedSegment, session string) (msg
 		return appendScalar(chain, segment, "id", session)
 	case "image", "video", "record", "file":
 		return appendMedia(chain, segment, session)
+	case "mface":
+		// 部分实现用 mface 上报商城表情，带图片地址时按图片接收。
+		if _, ok := segment.Data["url"]; !ok {
+			return decodeNativeExtension(chain, segment)
+		}
+		segment.Type = "image"
+		return appendMedia(chain, segment, session)
 	case "forward":
 		var id string
 		if err := json.Unmarshal(segment.Data["id"], &id); err != nil || id == "" {
