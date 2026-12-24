@@ -61,6 +61,12 @@ type GetGroupMemberInfoParams struct {
 type GetGroupMemberListParams struct {
 }
 
+// GetGroupMessageHistoryParams 指定当前群的历史消息起点和条数。
+type GetGroupMessageHistoryParams struct {
+	MessageID string `json:"message_id,omitempty" description:"消息 ID 的十进制字符串，可为负数。查询该条及更早的消息，留空取最新消息"`
+	Count     int64  `json:"count,omitempty" description:"查询条数，0 表示使用实现端默认值"`
+}
+
 // GetMessageParams 保存 get_msg 的参数，数字 ID 采用十进制字符串。
 type GetMessageParams struct {
 	MessageID string `json:"message_id"`

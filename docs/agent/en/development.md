@@ -89,14 +89,14 @@ Each `Registry()` call parses resources again and creates an independent registr
 
 Before migrating declarations, capture the complete Descriptor or a real Session's REGISTER locally. SDK extensions, events, and actions contain private fields that plain `json.Marshal` would omit. Use a local reflection check or real REGISTER to compare names, versions, status, schemas, descriptions, examples, sources, limits, and order; compare HTTP route metadata only. Mutating one returned declaration must leave a later result equal to the fixed baseline. Keep new verification in ignored `*_local_test.go` files or `tmp/test/`, then run the gates above and `alonabot test .` for real offline Session registration.
 
-`ButtonsText` copy lives in `action/i18n/en-US.json` (English source) and `action/i18n/zh-CN.json` (Chinese translation). Core's `contracts/i18n.Parse` validates keys and placeholders, then `Format` formats the text. This pure helper retains its default Chinese output independently of a component Session; preserve punctuation, URL parentheses, and row/column whitespace when editing resources. A resource change alone also triggers Go and component checks.
+Copy for `ButtonsText` and `GetGroupMessageHistoryDef` lives in `action/i18n/en-US.json` (English source) and `action/i18n/zh-CN.json` (Chinese translation). Core's `contracts/i18n.Parse` validates keys and placeholders, then `Format` formats the text. `ButtonsText` retains its default Chinese output independently of a component Session; preserve punctuation, URL parentheses, and row/column whitespace when editing resources. A resource change alone also triggers Go and component checks.
 
 ## Directory layout
 
 - `onebot11.go` exposes `New()` and embeds resources. `cmd/alonabot-adapter-onebot11/` starts the standalone process. `plugin.yaml` declares component identity and packaging.
 - `action/`, `event/`, `perm/` and `message/` expose declarations independent of internal packages. `integration/` exercises the public entry with `onebottest/`. Production code never imports the simulator.
-- `internal/instance/` registers the adapter and owns configuration, connection lifecycle, queues, permissions and history cursors. It may import all four other layers.
-- `internal/inbound/` converts reports and history records. `forward/` reads forwarded nodes through an instance callback. Its only internal dependency is `protocol`.
+- `internal/instance/` registers the adapter and owns configuration, connection lifecycle, queues and permissions. It may import all four other layers.
+- `internal/inbound/` converts reports. `forward/` reads forwarded nodes through an instance callback. Its only internal dependency is `protocol`.
 - `internal/outbound/` owns format declarations, preflight, send plans, media preparation and receipts. Its `action/` package registers actions, checks targets and executes calls. Outbound may import `client` and `protocol`.
 - `internal/client/` handles handshakes, authentication, redaction, requests, replies and downloads. Its only internal dependency is `protocol`. `internal/protocol/` defines wire structures and codecs independently of other internal packages.
 

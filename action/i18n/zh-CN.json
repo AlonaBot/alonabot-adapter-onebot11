@@ -1,5 +1,6 @@
 {
   "messages": {
+    "get_group_msg_history.description": "读取当前群的一页历史消息",
     "buttons.callback_unavailable": "（回调按钮，无法交互）"
   }
 }

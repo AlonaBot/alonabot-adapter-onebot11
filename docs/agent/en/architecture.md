@@ -12,7 +12,7 @@ Start at the [maintainer guide](README.md#find-your-task) for source and verific
 | [Instance orchestration](../../../internal/instance/) | Parses configuration, dials or accepts connections, handles reconnects and routes WebSocket frames. The Adapter owns the reverse instance table, each instance owns account, connection, echo sequence, queues and cancellation, and each connection owns its pending requests and account verification result. |
 | [outbound/action](../../../internal/outbound/action/) | Registers actions, validates trusted targets and calls the platform. Poke selects an endpoint by chat type. Reactions stay on one verified connection. |
 | [protocol](../../../internal/protocol/) | Shared message, target and error semantics; no connection or workflow state. |
-| [inbound](../../../internal/inbound/) | Normalizes reports and maps group history into SDK records. The instance owns ignored-event counts, queues and delivery. |
+| [inbound](../../../internal/inbound/) | Normalizes reports. The instance owns ignored-event counts, queues and delivery. |
 | [outbound](../../../internal/outbound/) | Validates chains, plans and executes sends, records receipts. It also handles format policies, media staging and authorized retrieval. |
 | [forward](../../../internal/inbound/forward/) | Reads forwarded nodes and references, detects cycles on the current recursion path, and preserves readable results on partial failure. |
 | [client](../../../internal/client/) | Handles handshakes, authentication, redaction and downloads. Writes requests, matches echo replies and terminates pending requests when the connection fails. |
@@ -37,13 +37,10 @@ Filter diagnostics by `adapter_instance_id`. Initial forward login errors return
 
 A definite platform rejection differs from an unconfirmed outcome after a write. Do not resend automatically on an unconfirmed result. Receipts track physical actions and original segment indexes. An accepted action stays recorded even when its message ID is missing or cleanup fails. The first failure stops later sends and preserves confirmed results and unattempted items.
 
-## Group history and pagination
+## Group history action
 
-The [instance entry](../../../internal/instance/history.go) implements SDK `adapter.HistoryReader` for group chat without probing the action. The instance calls `get_group_msg_history` through a verified connection and handles pagination. [History conversion](../../../internal/inbound/history.go) maps each message to an archive record.
+The [action registry](../../../internal/outbound/action/register.go) binds `GetGroupMessageHistoryDef` to the `Group` policy, which gets the group ID from the trusted session. [Dispatch](../../../internal/outbound/action/dispatch.go) sends the optional signed message ID as both `message_id` and `message_seq`. Responses follow the same raw message path as `get_msg`. Plugins [page by message time](../../guide/en/usage.md#query-group-history). [IsHistoryUnsupported](../../../internal/protocol/history.go) identifies missing-action responses.
 
-- Session selects the instance and group; the token holds only a positive `message_seq`, not account/group identity or authorization. Reuse it within the same session. Explicit conflicting group, chat type or account fields are rejected; absence of these optional fields is not a mismatch. Sender identity relative to the account determines message direction.
-- The smallest valid same-session sequence before time filtering advances pagination toward older records. A short or empty page does not prove completion; `is_end=true` or `has_more=false` does. The time filter `[Since, Until)` does not replace the cursor.
-- Distinguish a platform action failure, missing `messages`, and conversion or cursor progress failures. The latter can return usable records alongside `Unavailable`. Do not report those records as complete coverage. See [TestGroupHistoryPagination](../../../integration/history_test.go).
 
 ## Extension event projection
 

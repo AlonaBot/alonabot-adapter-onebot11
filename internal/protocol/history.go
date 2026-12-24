@@ -1,16 +1,17 @@
 package protocol
 
-import "strings"
+import (
+	"strings"
 
-// GroupHistoryAction 标识 OneBot 实现端的群聊历史动作。
-const GroupHistoryAction = "get_group_msg_history"
+	obaction "github.com/AlonaBot/alonabot-adapter-onebot11/action"
+)
 
 // actionNotFound 标识实现端未提供请求中的动作。
 const actionNotFound = 1404
 
 // IsHistoryUnsupported 按失败回执的动作、错误码和实现端文案判断群聊历史动作是否不可用。
 func IsHistoryUnsupported(action string, retcode int, message, wording string) bool {
-	if action != GroupHistoryAction {
+	if action != obaction.GetGroupMessageHistoryDef.LocalName() {
 		return false
 	}
 	if retcode == actionNotFound {

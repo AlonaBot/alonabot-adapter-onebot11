@@ -47,6 +47,11 @@ type Message struct {
 	Message     json.RawMessage `json:"message,omitempty"`
 }
 
+// MessageHistory 保存实现端返回的一页群消息。
+type MessageHistory struct {
+	Messages []Message `json:"messages"`
+}
+
 // ForwardMessage 保存标准节点序列和实现端提供的消息序列。
 type ForwardMessage struct {
 	Message  []ForwardNode `json:"message,omitempty"`  // OneBot 11 标准响应

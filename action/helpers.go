@@ -10,18 +10,18 @@ import (
 	msg "github.com/AlonaBot/AlonaBot/sdk/message"
 )
 
-// diagnosticPackage 保留按钮词典错误中原有的包名。
+// diagnosticPackage 保留词典错误中原有的包名。
 const diagnosticPackage = "client"
 
 //go:embed i18n/en-US.json
-var buttonsEnglishJSON []byte
+var actionEnglishJSON []byte
 
 //go:embed i18n/zh-CN.json
-var buttonsChineseJSON []byte
+var actionChineseJSON []byte
 
 // ButtonsText 显式将按钮标签与 URL 转成文本，回调按钮沿用默认中文提示。
 func ButtonsText(buttons msg.ButtonsSegment) msg.TextSegment {
-	callbackNote := callbackButtonNote()
+	callbackNote := actionText("buttons.callback_unavailable")
 	var rows []string
 	for _, row := range buttons.Rows {
 		var labels []string
@@ -39,11 +39,11 @@ func ButtonsText(buttons msg.ButtonsSegment) msg.TextSegment {
 	return msg.TextSegment{Text: strings.Join(rows, "\n")}
 }
 
-// callbackButtonNote 直接解析本包词典，保持无 Session helper 的默认中文输出。
-func callbackButtonNote() string {
+// actionText 从本包双语词典读取动作声明和按钮提示的默认中文文案。
+func actionText(key string) string {
 	catalog, problems := i18n.Parse(map[string][]byte{
-		"en-US.json": buttonsEnglishJSON,
-		"zh-CN.json": buttonsChineseJSON,
+		"en-US.json": actionEnglishJSON,
+		"zh-CN.json": actionChineseJSON,
 	})
 	if len(problems) != 0 {
 		var failures []error
@@ -52,7 +52,7 @@ func callbackButtonNote() string {
 		}
 		panic(errors.Join(failures...))
 	}
-	text, err := catalog.Format([]string{"zh-CN"}, "buttons.callback_unavailable", nil)
+	text, err := catalog.Format([]string{"zh-CN"}, key, nil)
 	if err != nil {
 		panic(fmt.Errorf("format "+diagnosticPackage+"/i18n/zh-CN.json: %w", err))
 	}
