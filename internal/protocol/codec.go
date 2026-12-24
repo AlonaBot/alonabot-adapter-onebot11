@@ -4,6 +4,7 @@ import (
 	"encoding/json"
 	"errors"
 
+	format "github.com/AlonaBot/AlonaBot/sdk/adapter/format"
 	msg "github.com/AlonaBot/AlonaBot/sdk/message"
 	"github.com/AlonaBot/alonabot-adapter-onebot11/message"
 )
@@ -14,8 +15,8 @@ var FaceCodecBinding = message.FaceDef.Encode(encodeFace).DecodeFrom("face", dec
 var extensionCodec = newExtensionCodec()
 
 // newExtensionCodec 复用面向 SDK 的绑定；主动识别平台 Markdown 和原始扩展。
-func newExtensionCodec() *msg.Codec[Segment] {
-	codec := msg.NewCodec(func(segment Segment) string { return segment.Type }).OnUnknown(func(native Segment) (msg.Chain, error) {
+func newExtensionCodec() *format.Codec[Segment] {
+	codec := format.NewCodec(func(segment Segment) string { return segment.Type }).OnUnknown(func(native Segment) (msg.Chain, error) {
 		data, ok := native.Data.(map[string]json.RawMessage)
 		if !ok {
 			return nil, errors.New("invalid onebot extension data")

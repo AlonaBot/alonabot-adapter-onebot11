@@ -5,7 +5,6 @@ import (
 	"net/url"
 	"strconv"
 
-	"github.com/AlonaBot/AlonaBot/sdk"
 	"github.com/AlonaBot/AlonaBot/sdk/errcode"
 	"github.com/AlonaBot/alonabot-adapter-onebot11/internal/client"
 	"github.com/AlonaBot/alonabot-adapter-onebot11/internal/outbound"
@@ -101,5 +100,5 @@ func parseConfig(raw []byte) (connectionConfig, error) {
 
 // invalidField 仅返回无效配置的字段名，避免暴露原始输入。
 func invalidField(name string) error {
-	return &sdk.Error{Code: errcode.InvalidArgument, Message: name}
+	return &errcode.Error{Code: errcode.InvalidArgument, Message: name}
 }

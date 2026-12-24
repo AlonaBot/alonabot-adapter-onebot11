@@ -11,11 +11,11 @@ import (
 )
 
 // ReadPlatformFile 读取已存的内联媒体或平台 URL；URL 支持取消与未实现 Range 的服务。
-func (i *instance) ReadPlatformFile(ctx context.Context, fileID string, offset uint64, length uint32) ([]byte, uint64, bool, error) {
+func (i *instance) ReadPlatformFile(ctx context.Context, fileID string, offset uint64, length uint32) (data []byte, next uint64, eof bool, err error) {
 	if strings.HasPrefix(fileID, protocol.InlineTokenPrefix) {
 		return i.media.Read(fileID, offset, length)
 	}
-	fileID, err := client.PlatformFileURL(ctx, i.id, fileID, i.call)
+	fileID, err = client.PlatformFileURL(ctx, i.id, fileID, i.call)
 	if err != nil {
 		return nil, offset, false, err
 	}

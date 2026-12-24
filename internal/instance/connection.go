@@ -5,7 +5,6 @@ import (
 	"encoding/json"
 	"log/slog"
 
-	"github.com/AlonaBot/AlonaBot/sdk"
 	"github.com/AlonaBot/AlonaBot/sdk/errcode"
 )
 
@@ -28,7 +27,7 @@ func (i *instance) exchange(ctx context.Context, source *receiveConnection, acti
 	if current == nil || i.receiveCtx.Err() != nil || (source != nil && source != current) ||
 		(!current.ready && (source == nil || action != loginInfoAction)) {
 		i.mu.Unlock()
-		return &sdk.Error{Code: errcode.Unavailable, Message: "onebot connection is closed"}
+		return &errcode.Error{Code: errcode.Unavailable, Message: "onebot connection is closed"}
 	}
 	i.nextEcho++
 	call := current.wire.RegisterLocked(i.nextEcho)

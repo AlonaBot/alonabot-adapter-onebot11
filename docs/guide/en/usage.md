@@ -28,7 +28,7 @@ Merged forwards support files and recursive nodes; depth constraints follow the 
 
 ### Pull group history
 
-History pull needs both a compatible adapter and a Core/SDK build that includes the history API. This source tree pins SDK `v0.6.2-0.20261213170722-ed74002a5a4e`; the Core installation minimum does not imply any given published Core or adapter has history pull.
+History pull needs both a compatible adapter and a Core/SDK build that includes the history API. See `go.mod` for the SDK version this source tree pins; the Core installation minimum does not imply any given published Core or adapter has history pull.
 
 Plugins can call `history.Pull` for group chats. NapCat and Lagrange.OneBot provide the `get_group_msg_history` extension, subject to version and account permissions. Private chats are unsupported. `history.SupportsPull` checks the instance's declared chat support. A missing action returns `errcode.Unsupported` on pull.
 
@@ -44,7 +44,7 @@ Import `github.com/AlonaBot/alonabot-adapter-onebot11/message` as `message` and 
 
 The adapter declares target-specific formats, sources, and composition rules. SDK `sdkmessage.StandardFormats` owns standard field schemas; the adapter adds platform conditions. Every existing extension provides a purpose and a payload example validated against its schema, preserving version 1.
 
-In a handler, use `c.GetMessageFormats(c.Session())` to query formats, platform extensions, and composition rules. From a background task, use `send.GetMessageFormats(ctx, sid)`. Replace calls to `CheckMessage` with a send and handle its receipt and error. Core preflights the chain before delivery.
+In a handler, use `c.MessageFormats(c.Session())` to query formats, platform extensions, and composition rules. From a background task, use `send.MessageFormats(ctx, sid)`. Replace calls to `CheckMessage` with a send and handle its receipt and error. Core preflights the chain before delivery.
 
 `Send` and `SendTo` send directly by default. Use `c.Reply(content)` to apply the current session's reply configuration, or `c.Send(content, send.Options{ReplyConfig: true})` to also receive a receipt.
 

@@ -9,7 +9,6 @@ import (
 	"strconv"
 	"strings"
 
-	"github.com/AlonaBot/AlonaBot/sdk"
 	"github.com/AlonaBot/AlonaBot/sdk/errcode"
 	"github.com/coder/websocket"
 )
@@ -68,35 +67,22 @@ func (c *Endpoint) Dial(ctx context.Context) (*websocket.Conn, error) {
 		if response != nil && (response.StatusCode == http.StatusUnauthorized || response.StatusCode == http.StatusForbidden) {
 			code = errcode.PermissionDenied
 		}
-		return nil, &sdk.Error{Code: code, Message: c.SafeError(err).Error()}
+		return nil, &errcode.Error{Code: code, Message: c.SafeError(err).Error()}
 	}
 
 	conn.SetReadLimit(-1) // 上报大小由平台决定，此处只限制队列条数。
 	return conn, nil
 }
 
-// Authorize 校验反向连接的凭证、账号和角色，拒绝时直接写入 HTTP 错误。
-func (c *Endpoint) Authorize(w http.ResponseWriter, r *http.Request, accountID string) bool {
-	provided := r.Header.Get("Authorization")
-	if provided == "" {
-		provided = r.URL.Query().Get("access_token")
-	} else {
-		if !strings.HasPrefix(provided, "Bearer ") {
-			http.Error(w, "unauthorized", http.StatusUnauthorized)
-			return false
-		}
-		provided = strings.TrimPrefix(provided, "Bearer ")
-	}
-	if subtle.ConstantTimeCompare([]byte(provided), []byte(c.accessToken)) != 1 {
-		http.Error(w, "unauthorized", http.StatusUnauthorized)
+// Authorize 校验反向连接的 Bearer 令牌，仅在请求头为空时读取查询参数。
+func (c *Endpoint) Authorize(authorization, rawQuery string) bool {
+	provided, bearer := strings.CutPrefix(authorization, "Bearer ")
+	if authorization == "" {
+		provided = (&url.URL{RawQuery: rawQuery}).Query().Get("access_token")
+	} else if !bearer {
 		return false
 	}
-
-	if r.Header.Get("X-Self-ID") != accountID || r.Header.Get("X-Client-Role") != "Universal" {
-		http.Error(w, "forbidden", http.StatusForbidden)
-		return false
-	}
-	return true
+	return subtle.ConstantTimeCompare([]byte(provided), []byte(c.accessToken)) == 1
 }
 
 // Accept 升级已通过身份校验的反向连接，并沿用正向连接的读取策略。
