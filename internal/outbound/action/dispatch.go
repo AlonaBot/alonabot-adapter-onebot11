@@ -4,8 +4,10 @@ import (
 	"bytes"
 	"context"
 	"encoding/json"
+	"strconv"
 
 	"github.com/AlonaBot/AlonaBot/sdk/errcode"
+	obaction "github.com/AlonaBot/alonabot-adapter-onebot11/action"
 	"github.com/AlonaBot/alonabot-adapter-onebot11/internal/protocol"
 )
 
@@ -37,8 +39,26 @@ func dispatch(ctx context.Context, instanceID, to, endpoint string, params any, 
 		return nil, failure
 	}
 
+	if history, ok := params.(obaction.GetGroupMessageHistoryParams); ok && history.MessageID != "" {
+		id, failure := parseMessageID(history.MessageID)
+		if failure != nil {
+			return nil, failure
+		}
+		// NapCat 从 message_seq 读取消息 ID，Lagrange.OneBot 和 SnowLuma 从 message_id 读取同一 ID。
+		args["message_id"], args["message_seq"] = id, id
+	}
+
 	// 平台可以同时返回原始数据与失败。例如失败响应仍可携带原因。
 	var result json.RawMessage
 	failure = protocol.MapError(call(ctx, endpoint, args, &result))
 	return result, failure
+}
+
+// parseMessageID 校验有符号十进制消息 ID，保留平台返回的负数。
+func parseMessageID(value string) (int64, *errcode.Error) {
+	id, err := strconv.ParseInt(value, 10, 64)
+	if err != nil || strconv.FormatInt(id, 10) != value {
+		return 0, errcode.InvalidArgument.New("invalid onebot message_id")
+	}
+	return id, nil
 }

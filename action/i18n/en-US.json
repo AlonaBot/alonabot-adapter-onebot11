@@ -1,5 +1,6 @@
 {
   "messages": {
+    "get_group_msg_history.description": "Read a page of message history for the current group",
     "buttons.callback_unavailable": " (callback button, interaction unavailable)"
   }
 }

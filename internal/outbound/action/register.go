@@ -35,6 +35,7 @@ func Register[I adapter.Instance](r *adapter.Registry[I], runtime Runtime[I]) {
 		chat(runtime, Group, obaction.GetGroupInfoDef),
 		chat(runtime, Group, obaction.GetGroupMemberInfoDef),
 		chat(runtime, Group, obaction.GetGroupMemberListDef),
+		chat(runtime, Group, obaction.GetGroupMessageHistoryDef),
 		chat(runtime, Chat, obaction.GetMessageDef),
 		chat(runtime, Chat, obaction.GetForwardMessageDef),
 		chat(runtime, routePoke, obaction.PokeDef),

@@ -89,14 +89,14 @@ SDK 根据实例方法、格式策略和出站扩展推导平台能力。格式�
 
 迁移声明前先在本地固定完整 Descriptor 或真实 Session 的 REGISTER；SDK 扩展、事件、动作包含私有字段，直接 `json.Marshal` 会丢失信息。使用本地反射验证或真实 REGISTER 比对名称、版本、状态、Schema、说明、例子、来源、限额与顺序；HTTP 只比对路由元数据。修改一次返回的可变声明后，再次获取仍应与固定基线一致。新增验证留在已忽略的 `*_local_test.go` 或 `tmp/test/`，然后运行上述门禁和 `alonabot test .` 检验离线真实 Session 注册。
 
-`ButtonsText` 的文案由 `action/i18n/en-US.json`（英文源）与 `action/i18n/zh-CN.json`（中文翻译）维护，经 Core 的 `contracts/i18n.Parse` 校验键和占位符，再由 `Format` 格式化。该纯 helper 沿用默认中文输出，独立于组件 Session；修改资源时保留原有标点、URL 括号及行列空白。资源单独变更也触发 Go 与组件检查。
+`ButtonsText` 和 `GetGroupMessageHistoryDef` 的文案由 `action/i18n/en-US.json`（英文源）与 `action/i18n/zh-CN.json`（中文翻译）维护，经 Core 的 `contracts/i18n.Parse` 校验键和占位符，再由 `Format` 格式化。`ButtonsText` 沿用默认中文输出，独立于组件 Session；修改资源时保留原有标点、URL 括号及行列空白。资源单独变更也触发 Go 与组件检查。
 
 ## 目录结构
 
 - `onebot11.go` 提供 `New()` 并嵌入组件资源，`cmd/alonabot-adapter-onebot11/` 启动独立进程，`plugin.yaml` 声明组件身份与打包内容。
 - `action/`、`event/`、`perm/`、`message/` 提供公开声明，独立于内部实现。`integration/` 通过公开入口和 `onebottest/` 模拟端验证行为，生产代码不导入模拟端。
-- `internal/instance/` 注册适配器，管理配置、连接生命周期、收发队列、权限与历史游标，可调用其余四层。
-- `internal/inbound/` 转换上报与历史记录，`forward/` 通过实例传入的调用函数读取转发节点。内部依赖仅限 `protocol`。
+- `internal/instance/` 注册适配器，管理配置、连接生命周期、收发队列与权限，可调用其余四层。
+- `internal/inbound/` 转换上报，`forward/` 通过实例传入的调用函数读取转发节点。内部依赖仅限 `protocol`。
 - `internal/outbound/` 维护格式声明、预检、发送计划、媒体准备和回执，`action/` 登记动作、核对目标并执行。可依赖 `client` 与 `protocol`。
 - `internal/client/` 负责握手鉴权、脱敏、请求应答与下载，内部仅依赖 `protocol`。`internal/protocol/` 定义平台结构与编解码，独立于其余内部包。
 

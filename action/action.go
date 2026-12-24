@@ -48,6 +48,9 @@ var GetGroupMemberInfoDef, GetGroupMemberInfo = sdkaction.Chat[GetGroupMemberInf
 // GetGroupMemberListDef 查询当前群成员列表。
 var GetGroupMemberListDef, GetGroupMemberList = sdkaction.Chat[GetGroupMemberListParams, []Member](OneBot11).Name("get_group_member_list").Description("列出当前群的所有成员").Effect(sdkaction.ReadOnly).Export()
 
+// GetGroupMessageHistoryDef 读取当前群的一页历史消息。
+var GetGroupMessageHistoryDef, GetGroupMessageHistory = sdkaction.Chat[GetGroupMessageHistoryParams, MessageHistory](OneBot11).Name("get_group_msg_history").Description(actionText("get_group_msg_history.description")).Effect(sdkaction.ReadOnly).Export()
+
 // GetMessageDef 以平台消息编号查询消息。
 var GetMessageDef, GetMessage = sdkaction.Chat[GetMessageParams, Message](OneBot11).Name("get_msg").Description("按平台消息 ID 获取消息内容和发送者").Effect(sdkaction.ReadOnly).Export()
 

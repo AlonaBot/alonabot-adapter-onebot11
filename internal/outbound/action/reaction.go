@@ -33,9 +33,9 @@ func addReaction(ctx context.Context, instanceID, accountID, to string, params o
 	if _, err := protocol.TargetParams(instanceID, to); err != nil {
 		return nil, protocol.MapError(err)
 	}
-	id, err := strconv.ParseInt(params.MessageID, 10, 64)
-	if err != nil || strconv.FormatInt(id, 10) != params.MessageID {
-		return nil, errcode.InvalidArgument.New("invalid onebot message_id")
+	id, failure := parseMessageID(params.MessageID)
+	if failure != nil {
+		return nil, failure
 	}
 	emoji, err := strconv.ParseUint(params.EmojiID, 10, 64)
 	if err != nil || strconv.FormatUint(emoji, 10) != params.EmojiID {

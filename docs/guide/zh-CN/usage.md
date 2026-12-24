@@ -28,13 +28,14 @@ Core 升级时迁移状态库中的会话记录。若自己的插件或脚本保
 
 `onebot11.face` 与 `onebot11.at_all` 支持收发；json、xml、music、share、location、rps、dice、shake、contact、markdown 通过对应声明的 extension 保留完整 `data`，也可交给协议端发送。未知段保存在可收发的 `onebot11.segment` 扩展中。入站 forward 保留平台资源标识，通过 `c.GetSegments[sdkmessage.ForwardSegment]()` 展开；发送使用 SDK `ForwardItem`。`message.ForwardRef(id)` 为 OneBot 专有资源引用，Adapter 在发送前自行查询，并按目标重建节点。
 
-### 补拉群聊历史
+### 查询群聊历史
 
-历史补拉需要同时包含此能力的适配器和 Core/SDK。当前源码的 SDK 锁定为 `v0.6.2-0.20261213170722-ed74002a5a4e`；不要从 Core 的安装最低版本推断某个已发布的 Core 或适配器包含历史补拉。
+插件在群聊中调用 `action.GetGroupMessageHistory` 可读取当前群的一页消息。群号由 Core 提供的会话确定。查询需要实现端支持 `get_group_msg_history` 且账号有读取权限。私聊或实现端缺少该动作时返回 `errcode.Unsupported`。
 
-插件可通过 `history.Pull` 读取群聊历史。NapCat 和 Lagrange.OneBot 提供 `get_group_msg_history` 扩展，具体可用性取决于版本和账号权限。私聊不支持。`history.SupportsPull` 查询实例声明的会话能力；实现端缺少动作时，拉取返回 `errcode.Unsupported`。
+首页将 `GetGroupMessageHistoryParams.MessageID` 留空，读取最新消息。`Count` 为 0 时使用实现端默认条数。续页时，在 `MessageHistory.Messages` 中按 `Time` 找到最早的消息，将它的 `MessageID` 转成十进制字符串传给下一次调用。消息 ID 可为负数，大小与时间先后无关。
 
-将 `NextToken` 原样传给同一会话下一次请求的 `Token`。续页依赖消息中的 `message_seq`。短页、空页或缺少游标时，请检查 `Coverage.Complete`；只有实现端明确告知到头且本页转换成功时才标记完整。遇到错误时也请读取返回页中的有效记录。
+下一页可能包含起点消息。按消息 ID 去重，遇到没有新消息的页面就停止。需要实现端额外字段时，使用 `GetGroupMessageHistoryDef.CallRaw` 读取原始结果。
+
 
 ### 查询出站格式
 
@@ -49,7 +50,7 @@ Core 升级时迁移状态库中的会话记录。若自己的插件或脚本保
 - `onebot11.reply_first` 要求至多一个同目标、同实例的引用，并且首操作为普通消息（包括视频、语音）；文件或转发作为首操作时拒绝，节点内引用同样拒绝。
 - `onebot11.forward_nodes` 支持机器人自编节点与同目标、同实例已有消息句柄混排。Agent 自编节点使用机器人账号和昵称；SDK 显式提供的来源与时间仍按既有契约保留。节点允许递归转发和文件，混合正文/子节点时沿用子资源先上传的顺序。
 
-预检复用发送计划，只读检查格式与组合；媒体取件、平台请求、租约、按钮签发和历史均留在各自既有操作。`message.ForwardRef` 的内容依赖平台查询，结构通过后返回 `unknown`，发送阶段查询并重建；同链其他已知违规仍返回具体错误。最终发送继续执行完整校验并返回平台实际结果。
+预检复用发送计划，只读检查格式与组合；媒体取件、平台请求、租约和按钮签发均留在各自既有操作。`message.ForwardRef` 的内容依赖平台查询，结构通过后返回 `unknown`，发送阶段查询并重建；同链其他已知违规仍返回具体错误。最终发送继续执行完整校验并返回平台实际结果。
 
 `onebot11.segment` 的 `RawPayload.Data` 接收完整 `{type,data}` 对象，其中 `type` 非空、`data` 为对象；Adapter 按原段类型发送，保留扩展字段和整数精度，平台支持情况由响应确定。例如：
 
@@ -168,7 +169,7 @@ sentences := action.SplitSentences(text)
 | 能力 | 支持情况 |
 | --- | --- |
 | 会话类型 | 私聊、群聊；频道和话题暂不支持 |
-| [历史补拉](#补拉群聊历史) | 仅群聊，需实现端提供 `get_group_msg_history`；私聊不支持 |
+| [群聊历史](#查询群聊历史) | `GetGroupMessageHistory` 仅支持群聊，需实现端提供 `get_group_msg_history` |
 | 收发消息 | 普通文本、图片、视频、语音、文件、提及、OneBot 表情、全体提及 |
 | 媒体 | HTTPS URL、Core 媒体引用、入站媒体复用、内联 Base64；上传媒体支持临时 URL 或共享目录交付 |
 | 引用回复 | 支持同会话、同实例的一条引用，附在首条普通消息上（含视频、语音）；首个操作为文件或转发、以及转发节点内引用暂不支持 |

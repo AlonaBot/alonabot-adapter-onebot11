@@ -13,7 +13,7 @@
 | [实例编排](../../../internal/instance/) | `config.go` 解析配置；`lifecycle.go`、`reverse.go` 管理正向拨号、反向握手与连接切换；`connection.go` 运行读循环并将帧分流到请求或上报队列。`inbound.go` 和 `send.go` 把 SDK 入口接到对应领域。`action.go` 把实例提供的调用函数交给统一的动作注册器。 |
 | [outbound/action](../../../internal/outbound/action/) | 注册动作，按可信会话核对目标并调用平台。戳一戳按会话路由，表情回应始终使用同一条已复核连接。 |
 | [protocol](../../../internal/protocol/) | 共享消息、目标和错误语义，不管理连接或业务流程。 |
-| [inbound](../../../internal/inbound/) | 归一化上报，实例负责忽略计数、队列及宿主交付。也负责把群历史响应转换成 SDK 归档记录。 |
+| [inbound](../../../internal/inbound/) | 归一化上报，实例负责忽略计数、队列及宿主交付。 |
 | [outbound](../../../internal/outbound/) | 整链预检、规划与执行，调用媒体处理并记录逐项发送回执；负责格式策略、媒体落盘与授权取件。 |
 | [forward](../../../internal/inbound/forward/) | 查询转发资源与消息引用，按当前递归路径防止循环，保留可读节点并返回部分错误。 |
 | [client](../../../internal/client/) | 负责握手、鉴权、脱敏、媒体下载和单连接写请求、关联 echo、解码应答，并在连接失效时结束在途请求。 |
@@ -40,13 +40,10 @@ SDK 提供运行时接口、标准消息/动作契约、注册表和 `adapter.Co
 
 连接回执按同一连接的 echo 匹配，平台明确拒绝与发出后无法确认分别处理；后者不代表没有发送，不能据此自动重发。出站回执按物理动作记录，并保留原始片段下标。动作已被平台接受时，即使平台没有提供消息 ID，或后续发生清理错误，也保留已接受事实。首次失败后不继续发送，保留此前已确认的结果及后续未尝试项。
 
-## 群历史读取与分页
+## 群历史动作
 
-[实例入口](../../../internal/instance/history.go)实现 SDK `adapter.HistoryReader`。能力声明只识别群聊，不探测平台实现是否支持历史动作。实例在已复核连接上请求 `get_group_msg_history` 并处理分页，[历史转换](../../../internal/inbound/history.go)逐条生成归档记录。
+[动作注册器](../../../internal/outbound/action/register.go)为 `GetGroupMessageHistoryDef` 绑定 `Group` 策略，从可信会话取得群号。[派发时](../../../internal/outbound/action/dispatch.go)将可选的有符号消息 ID 同时写入 `message_id` 和 `message_seq`。响应与 `get_msg` 共用原始消息处理路径，插件按[消息时间续页](../../guide/zh-CN/usage.md#查询群聊历史)。[IsHistoryUnsupported](../../../internal/protocol/history.go) 识别实现端缺少动作的回执。
 
-- 请求的实例与群号由 `Session` 校验；续页 token 只编码正整数 `message_seq`，不携带账号或群号，也不是鉴权凭证。调用方应在同一实例与会话继续分页。返回项声明了群号、消息类别或账号时，明确不匹配的记录被拒绝；缺少可选标识不能据此判定跨会话。发送方向按当前账号与发送者比较。
-- 分页依据同一会话、时间过滤前的最小有效序号。下一页必须向更早的序号推进；空页或短页本身不证明到头，只有 `is_end=true` 或 `has_more=false` 才确认结束。时间过滤是 `[Since, Until)`，不替代平台游标。
-- 排障时先区分请求或平台动作失败、响应没有 `messages`、以及逐条转换失败。转换或推进失败时可能同时返回可用记录和 `Unavailable`，不要把这类结果当作完整归档。验证入口见 [TestGroupHistoryPagination](../../../integration/history_test.go)。
 
 ## 扩展事件投影
 

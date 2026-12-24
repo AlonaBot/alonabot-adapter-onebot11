@@ -26,13 +26,14 @@ Merged forwards support files and recursive nodes; depth constraints follow the 
 
 `SendResult.PartResults` includes child-resource uploads and parent sends. Each physical operation retains segment indices, platform message ID, explicit rejection, unknown outcome, and unattempted state. Midway failures preserve successful receipts and return overall `PARTIAL`. File uploads and asynchronous responses can succeed without a message ID. Deletion calls `delete_msg` in input order.
 
-### Pull group history
+### Query group history
 
-History pull needs both a compatible adapter and a Core/SDK build that includes the history API. See `go.mod` for the SDK version this source tree pins; the Core installation minimum does not imply any given published Core or adapter has history pull.
+In a group chat, plugins can call `action.GetGroupMessageHistory` to read one page of messages. Core supplies the group through the current session. The backend must support `get_group_msg_history` and the account must have permission to read the group's messages. Private chats and missing actions return `errcode.Unsupported`.
 
-Plugins can call `history.Pull` for group chats. NapCat and Lagrange.OneBot provide the `get_group_msg_history` extension, subject to version and account permissions. Private chats are unsupported. `history.SupportsPull` checks the instance's declared chat support. A missing action returns `errcode.Unsupported` on pull.
+Leave `GetGroupMessageHistoryParams.MessageID` empty to get the latest messages. A `Count` of zero uses the backend's default page size. To read older messages, find the earliest message by `Time` in `MessageHistory.Messages` and pass its `MessageID` as a decimal string on the next call. IDs can be negative and their numeric order is unrelated to time.
 
-Pass `NextToken` unchanged as `Token` for the same session. Pagination requires `message_seq` on returned messages. Check `Coverage.Complete` even on short or empty pages or when no token is available. It requires an explicit end signal and successful conversion. Inspect the page for valid records even when the call returns an error.
+The next page may include the starting message. Deduplicate by message ID and stop when a page adds no new messages. Use `GetGroupMessageHistoryDef.CallRaw` to read extra fields from the raw response.
+
 
 ### Segments
 
@@ -53,7 +54,7 @@ In a handler, use `c.MessageFormats(c.Session())` to query formats, platform ext
 - `onebot11.reply_first` allows one quote from this target and instance when the first operation is an ordinary message, including video or voice. A file or forward as first operation, and quotes inside nodes, are rejected.
 - `onebot11.forward_nodes` allows bot-authored nodes mixed with confirmed message handles from this target and instance. Agent-authored nodes use the bot account and nickname; explicit SDK source/time metadata keeps its existing meaning. Nodes may contain nested forwards and files; mixed body/child nodes upload child resources before sending the parent.
 
-Preflight reuses the sending plan and checks formats and composition without media retrieval, platform requests, leases, button issuance, or history changes. `message.ForwardRef` requires a platform query to inspect its contents, so structurally valid resources return `unknown` and are queried/rebuilt during send. Other known violations in the same chain still return specific errors. Final sending retains full validation and actual platform results.
+Preflight reuses the sending plan and checks formats and composition without media retrieval, platform requests, leases or button issuance. `message.ForwardRef` requires a platform query to inspect its contents, so structurally valid resources return `unknown` and are queried/rebuilt during send. Other known violations in the same chain still return specific errors. Final sending retains full validation and actual platform results.
 
 For `onebot11.segment`, `RawPayload.Data` contains one complete `{type,data}` envelope with a nonempty type and object data. The adapter sends that segment type, preserving extra fields and integer precision. Backend support is determined by its response:
 
@@ -180,7 +181,7 @@ sentences := action.SplitSentences(text)
 | Capability | Support |
 | --- | --- |
 | Conversation types | Private and group chats; channels and threads are not yet supported |
-| [History](#pull-group-history) | Group chats require `get_group_msg_history`; private chats are unsupported |
+| [Group history](#query-group-history) | `GetGroupMessageHistory` requires a group chat and backend support for `get_group_msg_history` |
 | Incoming and outgoing messages | Plain text, images, videos, voice recordings, files, mentions, OneBot faces, and group-wide mentions |
 | Media | HTTPS URLs, Core media references, incoming media reuse, and inline Base64; uploaded media uses temporary URLs or a shared directory |
 | Quoted replies | One reference from the same conversation and instance, attached to the first ordinary message (including video or voice); replies on an initial file or forward operation, and replies inside forward nodes, are not yet supported |
