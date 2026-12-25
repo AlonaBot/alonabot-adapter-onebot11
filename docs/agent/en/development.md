@@ -58,7 +58,7 @@ When supplying a reverse WebSocket account in Go with `adapter.NewBot(onebot11.N
 
 Choose hooks as described in [Contributing](../../../CONTRIBUTING.md#commit-hooks). If a hook modifies staged Go files, review and restage the changes.
 
-Select checks by the affected behavior. CI runs the following Go checks for Go, dependency, `action/i18n/*.json`, and CI gate changes; component resources and checking workflows also trigger both CLI gates. Run `alonabot check .` to check the component, then `alonabot test .` to verify offline Session registration without a live OneBot platform. CI reuses the same CLI built from the SDK locked in `go.mod`.
+Select checks by the affected behavior. CI runs the following Go checks for Go, dependency, `action/i18n/*.json`, and CI gate changes; component resources and checking workflows also trigger both CLI gates. Run `alonabot check .` to check the component, then `alonabot test .` to verify offline Session registration without a live OneBot platform. CI reuses the same CLI built from the SDK locked in `go.mod`. PR runs omit race detection and five-target builds. Release and manual runs enable race detection; release packaging builds the five targets.
 
 ```fish
 gofmt -l (git ls-files '*.go')

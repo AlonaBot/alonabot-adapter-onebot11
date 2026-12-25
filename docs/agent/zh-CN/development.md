@@ -58,7 +58,7 @@ go run ./cmd/alonabot-adapter-onebot11
 
 按[贡献指南](../../../CONTRIBUTING.zh-CN.md#提交钩子)选择提交钩子。若钩子修改了暂存的 Go 文件，检查差异后重新暂存。
 
-按影响选择检查。Go、依赖、`action/i18n/*.json` 和 CI 门禁变更触发以下 Go 检查；组件资源和检查工作流变更也触发两步 CLI 检查：先运行 `alonabot check .` 检查组件，再运行 `alonabot test .` 验证离线 Session 注册，无需连接真实 OneBot 平台。CI 复用按 `go.mod` 锁定的 SDK 构建的同一 CLI。
+按影响选择检查。Go、依赖、`action/i18n/*.json` 和 CI 门禁变更触发以下 Go 检查；组件资源和检查工作流变更也触发两步 CLI 检查：先运行 `alonabot check .` 检查组件，再运行 `alonabot test .` 验证离线 Session 注册，无需连接真实 OneBot 平台。CI 复用按 `go.mod` 锁定的 SDK 构建的同一 CLI。PR 不启用 race，也不构建五个平台；发布流程和手动触发启用 race，五平台构建由发布打包完成。
 
 ```fish
 gofmt -l (git ls-files '*.go')
