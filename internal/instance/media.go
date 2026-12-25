@@ -12,6 +12,9 @@ import (
 
 // ReadPlatformFile 读取已存的内联媒体或平台 URL；URL 支持取消与未实现 Range 的服务。
 func (i *instance) ReadPlatformFile(ctx context.Context, fileID string, offset uint64, length uint32) (data []byte, next uint64, eof bool, err error) {
+	if raw, ok := strings.CutPrefix(fileID, protocol.RecordTokenPrefix); ok {
+		return i.media.ReadRecord(ctx, raw, offset, length, i.call)
+	}
 	if strings.HasPrefix(fileID, protocol.InlineTokenPrefix) {
 		return i.media.Read(fileID, offset, length)
 	}

@@ -11,6 +11,8 @@ HTTPS URL 直接交给协议端，同实例的入站媒体使用平台文件标�
 
 入站 image、video、record 和 file 转成 SDK 媒体片段。`url` 为 HTTP/HTTPS，或 `file` 为 `base64://` 内容时支持按需读取，调用取消会终止慢取件；文件只有 `file_id` 时保留片段及名称、大小、busid、file_hash，在读取时按来源群/私聊查询地址。`base64://` 内容存入实例临时目录，停止实例时删除，`PlatformPayload` 中对应的 `file` 换成短标识。其他缺少可读来源的媒体标记 `Unreadable`。其余原文完整保存在 `PlatformPayload`。
 
+首次读取 QQ 语音时，适配器通过 `get_record` 请求 MP3，后续分块复用同一来源。协议端需安装 FFmpeg，转换失败时沿用原来源。
+
 ## 排查连接与交付
 
 先按 `adapter_instance_id` 筛选 Core 或组件日志。提报问题时不要附上凭证或含凭证的完整 URL。
