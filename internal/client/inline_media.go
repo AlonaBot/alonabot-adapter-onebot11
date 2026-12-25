@@ -22,8 +22,9 @@ var inlineFile = regexp.MustCompile(`("file"\s*:\s*")base64:(?:\\?/){2}([^"]*)"`
 // InlineMedia 将上报中的 Base64 媒体存入实例的临时目录，避免事件超过 Core 的单帧上限。
 // shortcut: 文件保留到实例停止，实现端长期以 Base64 上报大量媒体时再按时间清理。
 type InlineMedia struct {
-	mu  sync.Mutex
-	dir string
+	mu      sync.Mutex
+	dir     string
+	records sync.Map // 语音描述符到读取来源的映射，随临时文件一起清理。
 }
 
 // Extract 将 Base64 内容换成短标识；内容无效或写入失败时仍替换，并返回错误，读取该媒体时会失败。
@@ -107,6 +108,7 @@ func (m *InlineMedia) Close() error {
 	defer m.mu.Unlock()
 	dir := m.dir
 	m.dir = ""
+	m.records.Clear()
 	if dir == "" {
 		return nil
 	}

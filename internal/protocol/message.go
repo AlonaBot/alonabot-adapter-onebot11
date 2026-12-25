@@ -27,6 +27,22 @@ type Segment struct {
 // FileTokenPrefix 标记需要回查平台的文件描述符。
 const FileTokenPrefix = "onebot-file:"
 
+// RecordTokenPrefix 标记读取时才向协议端请求转换的语音。
+const RecordTokenPrefix = "onebot-record:"
+
+// Record 保存转换参数和同实例发送、转换失败时复用的原始来源。
+type Record struct {
+	File   string
+	Source string
+}
+
+// isMP3 检查文件名或下载地址的路径，忽略签名参数。
+func isMP3(source string) bool {
+	path, _, _ := strings.Cut(source, "?")
+	path, _, _ = strings.Cut(path, "#")
+	return strings.HasSuffix(strings.ToLower(path), ".mp3")
+}
+
 // InlineTokenPrefix 标记内容已存入实例临时目录的媒体。
 const InlineTokenPrefix = "onebot-inline:"
 
@@ -290,6 +306,16 @@ func appendMedia(chain msg.Chain, segment decodedSegment, session string) (msg.C
 	case "video":
 		chain = append(chain, msg.Video(source))
 	case "record":
+		if file != "" && !strings.HasPrefix(file, InlineTokenPrefix) && !strings.HasPrefix(file, "base64://") && !isMP3(file) && !isMP3(url) && !isMP3(name) {
+			descriptor, err := json.Marshal(Record{File: file, Source: token})
+			if err != nil {
+				return chain, err
+			}
+			source.Incoming.Token = RecordTokenPrefix + string(descriptor)
+			source.Incoming.Readability = msg.Readable
+			// 转换前的长度不适用于 MP3，读取方按实际分块的 EOF 结束。
+			source.Incoming.Size = 0
+		}
 		chain = append(chain, msg.Voice(source))
 	case "file":
 		chain = append(chain, msg.File(source, name))
