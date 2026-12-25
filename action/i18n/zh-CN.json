@@ -1,5 +1,6 @@
 {
   "messages": {
+    "poke.description": "在群里戳一戳指定成员，或在私聊中戳一戳对方",
     "get_group_msg_history.description": "读取当前群的一页历史消息",
     "buttons.callback_unavailable": "（回调按钮，无法交互）"
   }
