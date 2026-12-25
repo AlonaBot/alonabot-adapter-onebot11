@@ -85,6 +85,13 @@ func ReadPlatformFile(ctx context.Context, fileID string, offset uint64, length 
 
 // PlatformFileURL 将文件描述符解析为可下载地址；普通来源原样返回。
 func PlatformFileURL(ctx context.Context, instanceID, token string, call func(context.Context, string, any, any) error) (string, error) {
+	if raw, ok := strings.CutPrefix(token, protocol.RecordTokenPrefix); ok {
+		var record protocol.Record
+		if err := json.Unmarshal([]byte(raw), &record); err != nil {
+			return "", err
+		}
+		return record.Source, nil
+	}
 	if !strings.HasPrefix(token, protocol.FileTokenPrefix) {
 		return token, nil
 	}

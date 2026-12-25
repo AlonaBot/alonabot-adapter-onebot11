@@ -11,6 +11,8 @@ HTTPS URLs pass directly to the implementation. Inbound media from the same inst
 
 Inbound image, video, record, and file become SDK media segments. HTTP/HTTPS `url` values and `base64://` content in `file` support on-demand reads, and cancellation stops slow retrievals. Files with only `file_id` retain their segment, name, size, busid, and file_hash; reads query the URL in the originating group/private chat. `base64://` content is stored in the instance’s temporary directory until the instance stops, and the matching `file` in `PlatformPayload` becomes a short identifier. Other media without a readable source is marked `Unreadable`. `PlatformPayload` otherwise retains the complete original payload.
 
+On the first read of a QQ voice message, the adapter requests MP3 via `get_record` and reuses the same source for subsequent chunks. The OneBot implementation needs FFmpeg. If conversion fails, the adapter uses the original source.
+
 ## Troubleshoot connection and delivery
 
 Filter Core/component logs by `adapter_instance_id`. Do not paste credentials or full token-bearing URLs into bug reports.
