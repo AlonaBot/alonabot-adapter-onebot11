@@ -46,7 +46,7 @@ Follow the [package documentation and comments rules](https://github.com/AlonaBo
 
 - The Core-state-uses-GORM rule applies only to Core. Storage here goes through the SDK's managed SQLite or `sdk/kv`.
 - Tuning parameters, protocol and SDK APIs are defined by Core; use them without aliases or copied constants.
-- The public entry is `onebot11.go` and the implementation lives in `internal/`; keep public import paths. `action/`, `message/`, `event/` and `perm/` are the public API; `onebottest/` is the mock OneBot endpoint.
+- The public entry is `adapter.go` and the implementation lives in `internal/`; keep public import paths. `action/`, `message/`, `event/` and `perm/` are the public API; `onebottest/` is the mock OneBot endpoint.
 - The SDK derives platform capabilities from instance methods, format policies, and outbound extensions. Register format policies in `Registry()` in `internal/instance/onebot11.go`, and keep combination-rule descriptions and examples in `internal/outbound/combinations.go`. Standard schemas and examples come from the SDK. Each `Registry()` call creates an independent registry; `Freeze()` on an `adapter.Bind` binding freezes the Session's description and dispatch. Preserve protocol-required string payloads such as `Raw.data` in examples.
 - Edit `adapter_config_schema.json` directly and validate it with the pinned SDK’s `alonabot check .`.
 - Commands are defined in [development](development.md).
