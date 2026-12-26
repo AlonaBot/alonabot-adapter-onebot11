@@ -58,7 +58,7 @@ var GetMessageDef, GetMessage = sdkaction.Chat[GetMessageParams, Message](OneBot
 var GetForwardMessageDef, GetForwardMessage = sdkaction.Chat[GetForwardMessageParams, ForwardMessage](OneBot11).Name("get_forward_msg").Description("读取一条合并转发的节点").Effect(sdkaction.ReadOnly).Export()
 
 // PokeDef 在当前群或私聊戳一戳。
-var PokeDef, Poke = sdkaction.Chat[PokeParams, *Receipt](OneBot11).Name("poke").Description("在当前会话戳一戳指定用户").Effect(sdkaction.Write).Export()
+var PokeDef, Poke = sdkaction.Chat[PokeParams, *Receipt](OneBot11).Name("poke").Description(actionText("poke.description")).Effect(sdkaction.Write).Export()
 
 // AddReactionDef 为当前会话中已核验的消息添加 QQ 表情。
 var AddReactionDef, AddReaction = sdkaction.Chat[AddReactionParams, *Receipt](OneBot11).Name("add_reaction").Description("给当前会话中的消息添加 QQ 表情回应").Effect(sdkaction.Write).Export()
