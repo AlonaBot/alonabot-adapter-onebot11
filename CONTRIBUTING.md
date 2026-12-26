@@ -31,7 +31,7 @@ Choose one installation method if you want local checks. pre-commit uses Git's d
 
 The SDK version is pinned in `go.mod`; Dependabot checks daily and opens `build(deps): 升级 AlonaBot SDK` PRs to upgrade it. Its commits and PRs follow the same rules.
 
-The public entry is `onebot11.go`; implementation lives in `internal/`. Preserve public import paths and edit the configuration schema directly; validation does not generate or rewrite it.
+The public entry is `adapter.go`; implementation lives in `internal/`. Preserve public import paths and edit the configuration schema directly; validation does not generate or rewrite it.
 
 See [development](docs/agent/en/development.md) for the exact toolchain and component commands. CI always checks the commit range for whitespace, then selects Go and component checks from changed paths.
 

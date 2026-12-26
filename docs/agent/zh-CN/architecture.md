@@ -8,7 +8,7 @@
 
 | 入口与模块 | 职责与状态 |
 | --- | --- |
-| [公开入口](../../../onebot11.go) | `New()` 交出泛型 SDK Adapter 并提供嵌入资源；`AdapterID` 和 `Instance` 保留公开名称。不在这里处理 OneBot 协议。 |
+| [公开入口](../../../adapter.go) | `New()` 交出泛型 SDK Adapter 并提供嵌入资源；`AdapterID` 和 `Instance` 保留公开名称。不在这里处理 OneBot 协议。 |
 | [运行实例](../../../internal/instance/onebot11.go) | 管理账号、连接、队列和取消；Adapter 持有反向模式实例表，实例持有当前连接与 echo 序号，单条连接持有待应答请求和账号复核结果。这些是进程内状态。 |
 | [实例编排](../../../internal/instance/) | `config.go` 解析配置；`lifecycle.go`、`reverse.go` 管理正向拨号、反向握手与连接切换；`connection.go` 运行读循环并将帧分流到请求或上报队列。`inbound.go` 和 `send.go` 把 SDK 入口接到对应领域。`action.go` 把实例提供的调用函数交给统一的动作注册器。 |
 | [outbound/action](../../../internal/outbound/action/) | 注册动作，按可信会话核对目标并调用平台。戳一戳按会话路由，表情回应始终使用同一条已复核连接。 |

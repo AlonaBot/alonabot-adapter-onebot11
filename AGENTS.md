@@ -1,6 +1,6 @@
 # OneBot 11 Adapter 开发约定
 
-本仓维护 AlonaBot 的 OneBot 11 Adapter，公开入口是 `onebot11.go`，消息片段构造函数位于 `message/`，实现位于 `internal/instance/`。SDK、协议与 Core 在 [Core 仓库](https://github.com/AlonaBot/AlonaBot)维护，安装与通用使用文档在[文档站](https://github.com/AlonaBot/alonabot.github.io)。
+本仓维护 AlonaBot 的 OneBot 11 Adapter，公开入口是 `adapter.go`，消息片段构造函数位于 `message/`，实现位于 `internal/instance/`。SDK、协议与 Core 在 [Core 仓库](https://github.com/AlonaBot/AlonaBot)维护，安装与通用使用文档在[文档站](https://github.com/AlonaBot/alonabot.github.io)。
 
 ## 项目背景
 

@@ -10,4 +10,4 @@
       - any-glob-to-any-file: [".github/**"]
 "area: onebot11":
   - changed-files:
-      - any-glob-to-any-file: ["onebot11.go", "internal/**", "action/**", "event/**", "message/**", "perm/**", "cmd/**", "adapter_config_schema.json", "plugin.yaml", "i18n/**", "go.mod", "go.sum"]
+      - any-glob-to-any-file: ["adapter.go", "internal/**", "action/**", "event/**", "message/**", "perm/**", "cmd/**", "adapter_config_schema.json", "plugin.yaml", "i18n/**", "go.mod", "go.sum"]
