@@ -4,6 +4,7 @@ package action
 import (
 	sdkaction "github.com/AlonaBot/AlonaBot/sdk/action"
 	"github.com/AlonaBot/AlonaBot/sdk/adapter"
+	sdkmessage "github.com/AlonaBot/AlonaBot/sdk/message"
 	"github.com/AlonaBot/AlonaBot/sdk/permission"
 )
 
@@ -19,53 +20,53 @@ type Receipt struct {
 }
 
 // SetGroupBanDef 在当前群禁言成员，时长为 0 表示解除。
-var SetGroupBanDef, SetGroupBan = sdkaction.Chat[SetGroupBanParams, *Receipt](OneBot11).Name("set_group_ban").Description("设置群成员禁言时长，0 秒表示解除禁言").Effect(sdkaction.Write).Permission(groupManager).Export()
+var SetGroupBanDef, SetGroupBan = sdkaction.Chat[SetGroupBanParams, *Receipt](OneBot11).Name("set_group_ban").Description("设置群成员禁言时长，0 秒表示解除禁言").Effect(sdkaction.Write).Permission(groupManager).ChatTypes(sdkmessage.ChatGroup).Export()
 
 // SetGroupWholeBanDef 切换全员禁言。
-var SetGroupWholeBanDef, SetGroupWholeBan = sdkaction.Chat[SetGroupWholeBanParams, *Receipt](OneBot11).Name("set_group_whole_ban").Description("开启或关闭当前群的全员禁言").Effect(sdkaction.Write).Permission(groupManager).Export()
+var SetGroupWholeBanDef, SetGroupWholeBan = sdkaction.Chat[SetGroupWholeBanParams, *Receipt](OneBot11).Name("set_group_whole_ban").Description("开启或关闭当前群的全员禁言").Effect(sdkaction.Write).Permission(groupManager).ChatTypes(sdkmessage.ChatGroup).Export()
 
 // SetGroupKickDef 从当前群移出成员。
-var SetGroupKickDef, SetGroupKick = sdkaction.Chat[SetGroupKickParams, *Receipt](OneBot11).Name("set_group_kick").Description("移出当前群的成员，可拒绝其后续申请").Effect(sdkaction.Destructive).Permission(groupManager).Export()
+var SetGroupKickDef, SetGroupKick = sdkaction.Chat[SetGroupKickParams, *Receipt](OneBot11).Name("set_group_kick").Description("移出当前群的成员，可拒绝其后续申请").Effect(sdkaction.Destructive).Permission(groupManager).ChatTypes(sdkmessage.ChatGroup).Export()
 
 // SetGroupCardDef 设置或清空群名片。
-var SetGroupCardDef, SetGroupCard = sdkaction.Chat[SetGroupCardParams, *Receipt](OneBot11).Name("set_group_card").Description("设置或清空成员的群名片").Effect(sdkaction.Write).Permission(groupManager).Export()
+var SetGroupCardDef, SetGroupCard = sdkaction.Chat[SetGroupCardParams, *Receipt](OneBot11).Name("set_group_card").Description("设置或清空成员的群名片").Effect(sdkaction.Write).Permission(groupManager).ChatTypes(sdkmessage.ChatGroup).Export()
 
 // SetGroupSpecialTitleDef 区分省略时长、零时长和永久头衔。
-var SetGroupSpecialTitleDef, SetGroupSpecialTitle = sdkaction.Chat[SetGroupSpecialTitleParams, *Receipt](OneBot11).Name("set_group_special_title").Description("设置或清空群成员的专属头衔").Effect(sdkaction.Write).Permission(groupManager).Export()
+var SetGroupSpecialTitleDef, SetGroupSpecialTitle = sdkaction.Chat[SetGroupSpecialTitleParams, *Receipt](OneBot11).Name("set_group_special_title").Description("设置或清空群成员的专属头衔").Effect(sdkaction.Write).Permission(groupManager).ChatTypes(sdkmessage.ChatGroup).Export()
 
 // SetGroupAdminDef 变更成员的群管理员身份。
-var SetGroupAdminDef, SetGroupAdmin = sdkaction.Chat[SetGroupAdminParams, *Receipt](OneBot11).Name("set_group_admin").Description("设置或撤销群管理员").Effect(sdkaction.Write).Permission(permission.Admin).Export()
+var SetGroupAdminDef, SetGroupAdmin = sdkaction.Chat[SetGroupAdminParams, *Receipt](OneBot11).Name("set_group_admin").Description("设置或撤销群管理员").Effect(sdkaction.Write).Permission(permission.Admin).ChatTypes(sdkmessage.ChatGroup).Export()
 
 // SetGroupNameDef 修改当前群名。
-var SetGroupNameDef, SetGroupName = sdkaction.Chat[SetGroupNameParams, *Receipt](OneBot11).Name("set_group_name").Description("修改当前群的名称").Effect(sdkaction.Write).Permission(groupManager).Export()
+var SetGroupNameDef, SetGroupName = sdkaction.Chat[SetGroupNameParams, *Receipt](OneBot11).Name("set_group_name").Description("修改当前群的名称").Effect(sdkaction.Write).Permission(groupManager).ChatTypes(sdkmessage.ChatGroup).Export()
 
 // SetGroupLeaveDef 按机器人身份选择退出或解散群。
-var SetGroupLeaveDef, SetGroupLeave = sdkaction.Chat[SetGroupLeaveParams, *Receipt](OneBot11).Name("set_group_leave").Description("退出当前群，机器人是群主时可解散群").Effect(sdkaction.Destructive).Permission(permission.Admin).Export()
+var SetGroupLeaveDef, SetGroupLeave = sdkaction.Chat[SetGroupLeaveParams, *Receipt](OneBot11).Name("set_group_leave").Description("退出当前群，机器人是群主时可解散群").Effect(sdkaction.Destructive).Permission(permission.Admin).ChatTypes(sdkmessage.ChatGroup).Export()
 
 // GetGroupInfoDef 查询当前群的名称、人数和上限。
 var GetGroupInfoDef, GetGroupInfo = sdkaction.Chat[GetGroupInfoParams, Group](OneBot11).Name("get_group_info").
-	Description("获取当前群的名称、成员数和人数上限").Example(GetGroupInfoParams{NoCache: true}).Effect(sdkaction.ReadOnly).Export()
+	Description("获取当前群的名称、成员数和人数上限").Example(GetGroupInfoParams{NoCache: true}).Effect(sdkaction.ReadOnly).ChatTypes(sdkmessage.ChatGroup).Export()
 
 // GetGroupMemberInfoDef 查询指定的群成员。
-var GetGroupMemberInfoDef, GetGroupMemberInfo = sdkaction.Chat[GetGroupMemberInfoParams, Member](OneBot11).Name("get_group_member_info").Description("获取当前群中指定成员的资料").Effect(sdkaction.ReadOnly).Export()
+var GetGroupMemberInfoDef, GetGroupMemberInfo = sdkaction.Chat[GetGroupMemberInfoParams, Member](OneBot11).Name("get_group_member_info").Description("获取当前群中指定成员的资料").Effect(sdkaction.ReadOnly).ChatTypes(sdkmessage.ChatGroup).Export()
 
 // GetGroupMemberListDef 查询当前群成员列表。
-var GetGroupMemberListDef, GetGroupMemberList = sdkaction.Chat[GetGroupMemberListParams, []Member](OneBot11).Name("get_group_member_list").Description("列出当前群的所有成员").Effect(sdkaction.ReadOnly).Export()
+var GetGroupMemberListDef, GetGroupMemberList = sdkaction.Chat[GetGroupMemberListParams, []Member](OneBot11).Name("get_group_member_list").Description("列出当前群的所有成员").Effect(sdkaction.ReadOnly).ChatTypes(sdkmessage.ChatGroup).Export()
 
 // GetGroupMessageHistoryDef 读取当前群的一页历史消息。
-var GetGroupMessageHistoryDef, GetGroupMessageHistory = sdkaction.Chat[GetGroupMessageHistoryParams, MessageHistory](OneBot11).Name("get_group_msg_history").Description(actionText("get_group_msg_history.description")).Effect(sdkaction.ReadOnly).Export()
+var GetGroupMessageHistoryDef, GetGroupMessageHistory = sdkaction.Chat[GetGroupMessageHistoryParams, MessageHistory](OneBot11).Name("get_group_msg_history").Description(actionText("get_group_msg_history.description")).Effect(sdkaction.ReadOnly).ChatTypes(sdkmessage.ChatGroup).Export()
 
 // GetMessageDef 以平台消息编号查询消息。
-var GetMessageDef, GetMessage = sdkaction.Chat[GetMessageParams, Message](OneBot11).Name("get_msg").Description("按平台消息 ID 获取消息内容和发送者").Effect(sdkaction.ReadOnly).Export()
+var GetMessageDef, GetMessage = sdkaction.Chat[GetMessageParams, Message](OneBot11).Name("get_msg").Description("按平台消息 ID 获取消息内容和发送者").Effect(sdkaction.ReadOnly).ChatTypes(sdkmessage.ChatPrivate, sdkmessage.ChatGroup).Export()
 
 // GetForwardMessageDef 读取标准和 SnowLuma 两种节点结构。
-var GetForwardMessageDef, GetForwardMessage = sdkaction.Chat[GetForwardMessageParams, ForwardMessage](OneBot11).Name("get_forward_msg").Description("读取一条合并转发的节点").Effect(sdkaction.ReadOnly).Export()
+var GetForwardMessageDef, GetForwardMessage = sdkaction.Chat[GetForwardMessageParams, ForwardMessage](OneBot11).Name("get_forward_msg").Description("读取一条合并转发的节点").Effect(sdkaction.ReadOnly).ChatTypes(sdkmessage.ChatPrivate, sdkmessage.ChatGroup).Export()
 
 // PokeDef 在当前群或私聊戳一戳。
-var PokeDef, Poke = sdkaction.Chat[PokeParams, *Receipt](OneBot11).Name("poke").Description(actionText("poke.description")).Effect(sdkaction.Write).Export()
+var PokeDef, Poke = sdkaction.Chat[PokeParams, *Receipt](OneBot11).Name("poke").Description(actionText("poke.description")).Effect(sdkaction.Write).ChatTypes(sdkmessage.ChatPrivate, sdkmessage.ChatGroup).Export()
 
 // AddReactionDef 为当前会话中已核验的消息添加 QQ 表情。
-var AddReactionDef, AddReaction = sdkaction.Chat[AddReactionParams, *Receipt](OneBot11).Name("add_reaction").Description("给当前会话中的消息添加 QQ 表情回应").Effect(sdkaction.Write).Export()
+var AddReactionDef, AddReaction = sdkaction.Chat[AddReactionParams, *Receipt](OneBot11).Name("add_reaction").Description("给当前会话中的消息添加 QQ 表情回应").Effect(sdkaction.Write).ChatTypes(sdkmessage.ChatPrivate, sdkmessage.ChatGroup).Export()
 
 // SetFriendAddRequestDef 处理账号收到的好友申请。
 var SetFriendAddRequestDef, SetFriendAddRequest = sdkaction.Account[SetFriendAddRequestParams, *Receipt](OneBot11).Name("set_friend_add_request").Description("同意或拒绝好友申请").Effect(sdkaction.Write).Permission(permission.Admin).Export()
@@ -86,7 +87,7 @@ var GetGroupListDef, GetGroupList = sdkaction.Account[GetGroupListParams, []Grou
 var SendLikeDef, SendLike = sdkaction.Account[SendLikeParams, *Receipt](OneBot11).Name("send_like").Description("给指定用户的资料卡点赞").Effect(sdkaction.Write).Export()
 
 // GetGroupFileURLDef 获取当前群文件的下载地址。
-var GetGroupFileURLDef, GetGroupFileURL = sdkaction.Chat[GetGroupFileURLParams, FileURL](OneBot11).Name("get_group_file_url").Description("获取当前群文件下载地址").Effect(sdkaction.ReadOnly).Export()
+var GetGroupFileURLDef, GetGroupFileURL = sdkaction.Chat[GetGroupFileURLParams, FileURL](OneBot11).Name("get_group_file_url").Description("获取当前群文件下载地址").Effect(sdkaction.ReadOnly).ChatTypes(sdkmessage.ChatGroup).Export()
 
 // GetPrivateFileURLDef 获取当前私聊文件的下载地址。
-var GetPrivateFileURLDef, GetPrivateFileURL = sdkaction.Chat[GetPrivateFileURLParams, FileURL](OneBot11).Name("get_private_file_url").Description("获取当前私聊文件下载地址").Effect(sdkaction.ReadOnly).Export()
+var GetPrivateFileURLDef, GetPrivateFileURL = sdkaction.Chat[GetPrivateFileURLParams, FileURL](OneBot11).Name("get_private_file_url").Description("获取当前私聊文件下载地址").Effect(sdkaction.ReadOnly).ChatTypes(sdkmessage.ChatPrivate).Export()

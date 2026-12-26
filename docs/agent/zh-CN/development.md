@@ -93,7 +93,7 @@ SDK 根据实例方法、格式策略和出站扩展推导平台能力。格式�
 
 ## 目录结构
 
-- `onebot11.go` 提供 `New()` 并嵌入组件资源，`cmd/alonabot-adapter-onebot11/` 启动独立进程，`plugin.yaml` 声明组件身份与打包内容。
+- `adapter.go` 提供 `New()` 并嵌入组件资源，`cmd/alonabot-adapter-onebot11/` 启动独立进程，`plugin.yaml` 声明组件身份与打包内容。
 - `action/`、`event/`、`perm/`、`message/` 提供公开声明，独立于内部实现。`integration/` 通过公开入口和 `onebottest/` 模拟端验证行为，生产代码不导入模拟端。
 - `internal/instance/` 注册适配器，管理配置、连接生命周期、收发队列与权限，可调用其余四层。
 - `internal/inbound/` 转换上报，`forward/` 通过实例传入的调用函数读取转发节点。内部依赖仅限 `protocol`。

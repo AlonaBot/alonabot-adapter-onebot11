@@ -8,7 +8,7 @@ Start at the [maintainer guide](README.md#find-your-task) for source and verific
 
 | Module | Responsibilities and state |
 | --- | --- |
-| [Public entry](../../../onebot11.go) | `New()` exposes the generic SDK Adapter and embeds component resources; `AdapterID` and `Instance` keep their public names. No OneBot protocol handling. |
+| [Public entry](../../../adapter.go) | `New()` exposes the generic SDK Adapter and embeds component resources; `AdapterID` and `Instance` keep their public names. No OneBot protocol handling. |
 | [Instance orchestration](../../../internal/instance/) | Parses configuration, dials or accepts connections, handles reconnects and routes WebSocket frames. The Adapter owns the reverse instance table, each instance owns account, connection, echo sequence, queues and cancellation, and each connection owns its pending requests and account verification result. |
 | [outbound/action](../../../internal/outbound/action/) | Registers actions, validates trusted targets and calls the platform. Poke selects an endpoint by chat type. Reactions stay on one verified connection. |
 | [protocol](../../../internal/protocol/) | Shared message, target and error semantics; no connection or workflow state. |

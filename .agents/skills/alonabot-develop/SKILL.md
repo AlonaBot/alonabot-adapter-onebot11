@@ -9,7 +9,7 @@ description: 实现、诊断、重构或设计 OneBot 11 Adapter 的代码时使
 
 ## 确定责任和完成条件
 
-读取需求、受影响实现、调用者、已有测试与当前 diff，确认分支和基线；Git 写操作使用独立 worktree。公开入口是 `onebot11.go`，实现位于 `internal/instance/`、`internal/inbound/`、`internal/outbound/`、`internal/client/` 与 `internal/protocol/`；`action/`、`message/`、`event/`、`perm/` 是公开 API；`onebottest/` 是模拟 OneBot 端。调整包依赖或状态前，先核对[架构与依赖边界](../../../docs/agent/zh-CN/architecture.md#依赖规则)。
+读取需求、受影响实现、调用者、已有测试与当前 diff，确认分支和基线；Git 写操作使用独立 worktree。公开入口是 `adapter.go`，实现位于 `internal/instance/`、`internal/inbound/`、`internal/outbound/`、`internal/client/` 与 `internal/protocol/`；`action/`、`message/`、`event/`、`perm/` 是公开 API；`onebottest/` 是模拟 OneBot 端。调整包依赖或状态前，先核对[架构与依赖边界](../../../docs/agent/zh-CN/architecture.md#依赖规则)。
 
 涉及平台接口时，先按[平台接口技能](../alonabot-platform-api/SKILL.md)查官方文档。对 Bug 先追踪输入、责任层和可复现失败；对新行为明确使用者、可观察结果和兼容性影响。需要 Core 或 SDK 配合的改动先在 Core 仓库确认方向，不在本仓绕过 SDK 或复制 Core 的逻辑。
 
