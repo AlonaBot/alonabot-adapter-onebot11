@@ -4,9 +4,12 @@ import (
 	"encoding/json"
 	"fmt"
 	"maps"
+	"reflect"
+	"slices"
 	"strings"
 	"testing"
 
+	sdkaction "github.com/AlonaBot/AlonaBot/sdk/action"
 	"github.com/AlonaBot/AlonaBot/sdk/adapter"
 	"github.com/AlonaBot/AlonaBot/sdk/errcode"
 	"github.com/AlonaBot/AlonaBot/sdk/message"
@@ -108,5 +111,25 @@ func TestDeleteRequiresConfirmation(t *testing.T) {
 	result, err := running.(adapter.Deleter).Delete(t.Context(), message.SID("integration", message.ChatGroup, "9", ""), []string{"21", "22", "23"})
 	if err == nil || err.Code != errcode.Unavailable || len(result.Items) != 3 || result.Items[0].Status != message.PartAccepted || result.Items[1].Status != message.PartUnknown || result.Items[1].Error == nil || result.Items[2].Status != message.PartNotAttempted {
 		t.Fatalf("delete: %+v, %v", result, err)
+	}
+}
+
+// TestGroupFileDiscovery 核对冻结后交给 Core 的群聊范围和操作影响。
+func TestGroupFileDiscovery(t *testing.T) {
+	descriptor, err := adapter.Bind(onebot11.New()).Freeze()
+	if err != nil {
+		t.Fatal(err)
+	}
+	for _, want := range []adapter.ActionDeclaration{
+		action.GetGroupFileSystemInfoDef.ChatTypes(message.ChatGroup).Effect(sdkaction.ReadOnly).Declaration(),
+		action.GetGroupRootFilesDef.ChatTypes(message.ChatGroup).Effect(sdkaction.ReadOnly).Declaration(),
+		action.GetGroupFilesByFolderDef.ChatTypes(message.ChatGroup).Effect(sdkaction.ReadOnly).Declaration(),
+		action.CreateGroupFileFolderDef.ChatTypes(message.ChatGroup).Effect(sdkaction.Write).Declaration(),
+		action.DeleteGroupFolderDef.ChatTypes(message.ChatGroup).Effect(sdkaction.Destructive).Declaration(),
+		action.DeleteGroupFileDef.ChatTypes(message.ChatGroup).Effect(sdkaction.Destructive).Declaration(),
+	} {
+		if !slices.ContainsFunc(descriptor.Actions, func(got adapter.ActionDeclaration) bool { return reflect.DeepEqual(got, want) }) {
+			t.Errorf("missing group-only declaration with expected effect for %s", want.Name())
+		}
 	}
 }
