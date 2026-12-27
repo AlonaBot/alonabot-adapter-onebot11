@@ -12,7 +12,7 @@ description: 为 OneBot 11 Adapter 的变更选择检查、决定哪些测试提
 先读 diff、负责的代码和已有测试，想清楚哪个输入、结果或失败路径还没被证明。修 Bug 时尽量先复现出行为上的失败；工具缺失或编译失败不算复现。
 
 - 文档和普通注释只检查内容、链接和格式，不为凑数运行产品测试。
-- Go、依赖或 CI 改动按开发指南运行 gofmt、`./scripts/check-deps.sh`、`go vet ./...`、`golangci-lint run`、`go test -race ./...` 与五平台 pure-Go 构建。
+- Go 改动检查格式、受影响包的普通测试和构建。依赖或公共入口变化时扩大到全部受影响的包，按开发指南补充 vet 和 lint。并发路径加 `-race`，平台相关改动验证对应目标。CI 改动核对触发条件、执行脚本和实际运行结果。依赖变更运行 `./scripts/check-deps.sh`。
 - 组件资源或 `plugin.yaml` 改动运行 `alonabot check .` 和 `alonabot test .`，分别验证组件和离线 SDK Session 注册；完整本地检查包含这两步。
 - 测试通过后，没有新的改动、失败或未解决的问题，就不再重跑或扩大范围。
 
