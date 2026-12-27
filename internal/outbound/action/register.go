@@ -22,6 +22,12 @@ type Runtime[I adapter.Instance] struct {
 // Register 只绑定共享定义与平台目标策略，参数和返回类型均从定义推导。
 func Register[I adapter.Instance](r *adapter.Registry[I], runtime Runtime[I]) {
 	r.Actions(
+		chat(runtime, Group, obaction.GetGroupFileSystemInfoDef),
+		chat(runtime, Group, obaction.GetGroupRootFilesDef),
+		chat(runtime, Group, obaction.GetGroupFilesByFolderDef),
+		chat(runtime, Group, obaction.CreateGroupFileFolderDef),
+		chat(runtime, Group, obaction.DeleteGroupFolderDef),
+		chat(runtime, Group, obaction.DeleteGroupFileDef),
 		chat(runtime, GroupFile, obaction.GetGroupFileURLDef),
 		chat(runtime, PrivateFile, obaction.GetPrivateFileURLDef),
 		chat(runtime, Group, obaction.SetGroupBanDef),

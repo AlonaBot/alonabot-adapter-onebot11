@@ -24,7 +24,7 @@ Supported content includes text, images, videos, voice, files, mentions, referen
 
 Merged forwards support files and recursive nodes; depth constraints follow the implementation's errors. Pure node arrays are submitted directly. Mixed body text and child forwards upload child resources with `upload_forward_msg` before sending the parent. Node files use native `file` segments to avoid separate file-upload actions creating extra chats.
 
-`SendResult.PartResults` includes child-resource uploads and parent sends. Each physical operation retains segment indices, platform message ID, explicit rejection, unknown outcome, and unattempted state. Midway failures preserve successful receipts and return overall `PARTIAL`. File uploads and asynchronous responses can succeed without a message ID. Deletion calls `delete_msg` in input order.
+`SendResult.PartResults` includes child-resource uploads and parent sends. Each physical operation retains segment indices, platform message ID, explicit rejection, unknown outcome, and unattempted state. Midway failures preserve successful receipts and return overall `PARTIAL`. File uploads and asynchronous responses can succeed without a message ID. Deletion calls `delete_msg` in input order. Only synchronous success confirms deletion. An asynchronous receipt leaves that item unknown and later items unattempted.
 
 ### Query group history
 
@@ -183,6 +183,55 @@ sentences := action.SplitSentences(text)
 ```
 
 `ButtonsText` retains labels and URLs, and marks callback buttons as unavailable for interaction. `SplitSentences` splits once at sentence-ending punctuation or newlines; concatenating all results reproduces the original text. Sending still uses `Send` / `Stream`.
+
+## Current group files
+
+`c` supplies the trusted group. Verify `folderID`, `fileID` and uploader before choosing among duplicate names. `useLink` consumes the temporary URL. Request a fresh link after expiry.
+
+| OneBot 11 | Effect | Params |
+| --- | --- | --- |
+| `get_group_file_system_info` | ReadOnly | `{}` |
+| `get_group_root_files` | ReadOnly | `{"file_count":100}` |
+| `get_group_files_by_folder` | ReadOnly | `{"folder_id":"d"}` |
+| `create_group_file_folder` | Write | `{"name":"test"}` |
+| `delete_group_folder` | Destructive | `{"folder_id":"d"}` |
+| `delete_group_file` | Destructive | `{"file_id":"f","busid":102}` |
+
+```go
+quota, err := action.GetGroupFileSystemInfo(c, action.GetGroupFileSystemInfoParams{})
+if err != nil { return err }
+root, err := action.GetGroupRootFiles(c, action.GetGroupRootFilesParams{FileCount: 100})
+if err != nil { return err }
+slog.Info("group files", "total", *quota.FileCount, "folders", len(root.Folders))
+listing, err := action.GetGroupFilesByFolder(c, action.GetGroupFilesByFolderParams{FolderID: folderID})
+if err != nil { return err }
+for _, file := range listing.Files {
+    if file.FileID == fileID {
+        link, err := action.GetGroupFileURL(c, action.GetGroupFileURLParams{FileID: file.FileID, BusID: file.BusID})
+        if err != nil { return err }
+        return useLink(link.URL)
+    }
+}
+return fmt.Errorf("file %q missing from returned entries", fileID)
+```
+
+Authorize each write separately. This example removes the newly created test folder and a verified test file `file`. Removing a nonempty folder may delete its contents. Sending `c.Send(sdkmessage.File(src, name))` uses `upload_group_file`. Check the root listing for the uploaded ID.
+
+```go
+created, err := action.CreateGroupFileFolder(c, action.CreateGroupFileFolderParams{Name: "test"})
+if err != nil { return err }
+if created == nil || created.GroupItem.FolderInfo.FolderID == "" {
+    return fmt.Errorf("missing created folder ID")
+}
+_, err = action.DeleteGroupFolder(c, action.DeleteGroupFolderParams{FolderID: created.GroupItem.FolderInfo.FolderID})
+if err != nil { return err }
+_, err = action.DeleteGroupFile(c, action.DeleteGroupFileParams{FileID: file.FileID, BusID: file.BusID})
+return err
+```
+
+[NapCat v4.18.42](https://github.com/XingYunStar/NapCatQQ/tree/v4.18.42/packages/napcat-onebot/action/go-cqhttp) · [SnowLuma v2.4.2](https://github.com/XingYunStar/snowluma/blob/v2.4.2/packages/core/src/bridge/apis/group-file.ts#L683-L765)
+
+Neither server reports the end of the listing. NapCat requests 50 entries by default from the start. Increase `file_count` and deduplicate by ID. SnowLuma internally reads up to 200 pages of 20 entries. Compare with a known inventory and flag unverified listings as potentially incomplete. Missing arrays produce an error. `Def.CallRaw` preserves partial results alongside errors. SnowLuma can return `null` on successful deletion. An explicit `successFileIdList` array must contain the requested `file_id` or the outcome is unknown. Verify state after an asynchronous response before taking further action.
 
 ## Platform capabilities
 

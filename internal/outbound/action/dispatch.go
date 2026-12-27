@@ -48,6 +48,10 @@ func dispatch(ctx context.Context, instanceID, to, endpoint string, params any, 
 		args["message_id"], args["message_seq"] = id, id
 	}
 
+	if protocol.IsGroupFileAction(endpoint) {
+		return groupFiles(ctx, endpoint, args, call)
+	}
+
 	// 平台可以同时返回原始数据与失败。例如失败响应仍可携带原因。
 	var result json.RawMessage
 	failure = protocol.MapError(call(ctx, endpoint, args, &result))

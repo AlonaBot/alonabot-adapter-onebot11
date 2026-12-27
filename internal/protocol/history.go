@@ -9,9 +9,19 @@ import (
 // actionNotFound 标识实现端未提供请求中的动作。
 const actionNotFound = 1404
 
-// IsHistoryUnsupported 按失败回执的动作、错误码和实现端文案判断群聊历史动作是否不可用。
-func IsHistoryUnsupported(action string, retcode int, message, wording string) bool {
-	if action != obaction.GetGroupMessageHistoryDef.LocalName() {
+// IsGroupFileAction 标识需要同步确认的群文件目录和配额动作。
+func IsGroupFileAction(action string) bool {
+	switch action {
+	case obaction.GetGroupFileSystemInfoDef.LocalName(), obaction.GetGroupRootFilesDef.LocalName(), obaction.GetGroupFilesByFolderDef.LocalName(),
+		obaction.CreateGroupFileFolderDef.LocalName(), obaction.DeleteGroupFolderDef.LocalName(), obaction.DeleteGroupFileDef.LocalName():
+		return true
+	}
+	return false
+}
+
+// IsActionUnsupported 按失败回执的动作、错误码和实现端文案判断群历史和群文件动作是否不可用。
+func IsActionUnsupported(action string, retcode int, message, wording string) bool {
+	if action != obaction.GetGroupMessageHistoryDef.LocalName() && !IsGroupFileAction(action) && action != obaction.GetGroupFileURLDef.LocalName() {
 		return false
 	}
 	if retcode == actionNotFound {

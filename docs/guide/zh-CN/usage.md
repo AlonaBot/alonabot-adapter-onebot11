@@ -22,7 +22,7 @@ Core 升级时迁移状态库中的会话记录。若自己的插件或脚本保
 
 支持文本、图片、视频、语音、文件、提及、引用、表情、全体提及与合并转发。发送先预检整链，再按顺序执行：连续普通片段合并，视频、语音、文件、转发各自分开。引用放在首条普通消息之前；文件或转发作为首操作时带引用会在请求前拒绝。通用 Markdown、富文本、按钮和文件说明等缺乏直接映射的内容返回 `UNSUPPORTED`。合并转发支持文件及递归节点，深度限制遵循当前协议端返回的错误；纯 node 数组直接提交，正文与子转发混合时先通过 `upload_forward_msg` 上传子资源，再发送父消息。节点文件随原生 `file` 段提交，避免独立文件上传动作产生额外聊天。
 
-`SendResult.PartResults` 包含子资源上传与父消息发送，保留每个物理操作对应的片段索引、平台消息 ID、明确拒绝、结果未知及未尝试状态。中途失败时保留已经成功的回执，整体返回 `PARTIAL`；文件上传和异步响应可以成功且没有消息 ID。撤回按输入顺序调用 `delete_msg`。
+`SendResult.PartResults` 包含子资源上传与父消息发送，保留每个物理操作对应的片段索引、平台消息 ID、明确拒绝、结果未知及未尝试状态。中途失败时保留已经成功的回执，整体返回 `PARTIAL`；文件上传和异步响应可以成功且没有消息 ID。撤回按输入顺序调用 `delete_msg`，只有同步成功才确认撤回。异步回执记为结果未知，后续条目保持未尝试。
 
 从 `github.com/AlonaBot/alonabot-adapter-onebot11/message` 导入 `message`，将 SDK 消息包命名为 `sdkmessage`。可直接调用 `Face`、`AtAll`、`JSON`、`XML`、`Music`、`CustomMusic`、`Share`、`Location`、`Contact`、`RPS`、`Dice`、`Shake`、`ForwardRef`、`Raw`。`Music` 接收曲库名和曲目 ID，`CustomMusic` 接收链接、音频地址、标题、简介和封面地址，后两项可传空字符串。
 
@@ -171,6 +171,55 @@ sentences := action.SplitSentences(text)
 ```
 
 `ButtonsText` 保留标签和 URL，并给回调按钮添加「无法交互」提示。`SplitSentences` 一次性按句末标点或换行切分，连接全部结果可还原原文；发送仍使用既有 `Send` / `Stream`。
+
+## 当前群文件
+
+`c` 提供可信群会话。先核实 `folderID`、`fileID` 和上传人，同名文件按目录与 ID 区分。`useLink` 代表调用方处理临时链接的函数。链接过期后重新取址。
+
+| OneBot 11 | Effect | Params |
+| --- | --- | --- |
+| `get_group_file_system_info` | ReadOnly | `{}` |
+| `get_group_root_files` | ReadOnly | `{"file_count":100}` |
+| `get_group_files_by_folder` | ReadOnly | `{"folder_id":"d"}` |
+| `create_group_file_folder` | Write | `{"name":"test"}` |
+| `delete_group_folder` | Destructive | `{"folder_id":"d"}` |
+| `delete_group_file` | Destructive | `{"file_id":"f","busid":102}` |
+
+```go
+quota, err := action.GetGroupFileSystemInfo(c, action.GetGroupFileSystemInfoParams{})
+if err != nil { return err }
+root, err := action.GetGroupRootFiles(c, action.GetGroupRootFilesParams{FileCount: 100})
+if err != nil { return err }
+slog.Info("group files", "total", *quota.FileCount, "folders", len(root.Folders))
+listing, err := action.GetGroupFilesByFolder(c, action.GetGroupFilesByFolderParams{FolderID: folderID})
+if err != nil { return err }
+for _, file := range listing.Files {
+    if file.FileID == fileID {
+        link, err := action.GetGroupFileURL(c, action.GetGroupFileURLParams{FileID: file.FileID, BusID: file.BusID})
+        if err != nil { return err }
+        return useLink(link.URL)
+    }
+}
+return fmt.Errorf("file %q missing from returned entries", fileID)
+```
+
+以下写操作需分别授权。示例清理刚创建的测试目录，再删除已核实的测试文件 `file`。非空目录可能连同内容被删除。普通文件发送 `c.Send(sdkmessage.File(src, name))` 沿用 `upload_group_file`，上传后重查根目录核实 ID。
+
+```go
+created, err := action.CreateGroupFileFolder(c, action.CreateGroupFileFolderParams{Name: "test"})
+if err != nil { return err }
+if created == nil || created.GroupItem.FolderInfo.FolderID == "" {
+    return fmt.Errorf("missing created folder ID")
+}
+_, err = action.DeleteGroupFolder(c, action.DeleteGroupFolderParams{FolderID: created.GroupItem.FolderInfo.FolderID})
+if err != nil { return err }
+_, err = action.DeleteGroupFile(c, action.DeleteGroupFileParams{FileID: file.FileID, BusID: file.BusID})
+return err
+```
+
+[NapCat v4.18.42](https://github.com/XingYunStar/NapCatQQ/tree/v4.18.42/packages/napcat-onebot/action/go-cqhttp) · [SnowLuma v2.4.2](https://github.com/XingYunStar/snowluma/blob/v2.4.2/packages/core/src/bridge/apis/group-file.ts#L683-L765)
+
+两端均未返回结束标记。NapCat 从头请求，默认 50 项，可增加 `file_count` 后按 ID 去重。SnowLuma 内部分页，每页 20 项，最多 200 页。请对照已知清单，无法确认时说明列表可能不完整。缺少数组会报错，`Def.CallRaw` 保留部分数据和错误。SnowLuma 删除成功可返回 `null`。若返回 `successFileIdList` 数组，其中须包含请求的 `file_id`，否则结果未知。异步回执需查证结果再决定后续操作。
 
 ## 平台能力
 
