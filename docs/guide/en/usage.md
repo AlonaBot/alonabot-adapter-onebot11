@@ -266,3 +266,13 @@ Neither server reports the end of the listing. NapCat requests 50 entries by def
 See [the recorded SnowLuma issue](deployment.md#known-platform-issue).
 
 Protocol fields follow [OneBot 11 segments](https://github.com/botuniverse/onebot-11/blob/master/message/segment.md) and [public APIs](https://github.com/botuniverse/onebot-11/blob/master/api/public.md). File uploads, poke, and markdown support depend on the implementation's response.
+
+## Group highlights and announcements
+
+These `action` operations target the current group only. Writes declare `ChatAdmin` or `Admin` permission and require the bot account to have the corresponding QQ privileges.
+
+- `GetEssenceMessageList` lists highlights. `SetEssenceMessage` and `DeleteEssenceMessage` take `EssenceMessageParams{MessageID: "-42"}` to add or remove a highlight without recalling the message. The adapter verifies the message ID and group with `get_msg` on the same connection before writing. Temporary highlight IDs that cannot be verified are not writable.
+- Subscribe to `event.Notice` and call `payload.Essence()` to read `add` or `delete`, the original sender and the operator. Other notices return `nil, nil`. Malformed highlight notices return an error. The decoder does not infer removals that were not reported.
+- `GetGroupNotice` lists announcements. `SendGroupNotice` accepts nonblank plain text only, with no group card prompt, pop-up or confirmation request. `DeleteGroupNotice` takes the `notice_id` from the listing, not a message ID.
+
+These extensions were checked against NapCat v4.18.42 and SnowLuma v2.4.2 source and tested only with a simulator. Queries require an array. Writes accept synchronous success with explicit `null` or `result: true`. Unconfirmed writes are not retried automatically.

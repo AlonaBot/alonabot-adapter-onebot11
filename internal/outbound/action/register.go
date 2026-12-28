@@ -56,6 +56,12 @@ func Register[I adapter.Instance](r *adapter.Registry[I], runtime Runtime[I]) {
 		account(runtime, obaction.GetGroupListDef),
 		account(runtime, obaction.SendLikeDef),
 		obaction.AddReactionDef.HandleResult(runtime.addReaction),
+		content(runtime, obaction.SetEssenceMessageDef),
+		content(runtime, obaction.DeleteEssenceMessageDef),
+		content(runtime, obaction.GetEssenceMessageListDef),
+		content(runtime, obaction.GetGroupNoticeDef),
+		content(runtime, obaction.SendGroupNoticeDef),
+		content(runtime, obaction.DeleteGroupNoticeDef),
 	)
 }
 

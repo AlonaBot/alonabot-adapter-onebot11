@@ -254,3 +254,13 @@ return err
 见[SnowLuma 已知问题记录](deployment.md#已知平台问题)。
 
 协议字段依据 [OneBot 11 消息段](https://github.com/botuniverse/onebot-11/blob/master/message/segment.md)和[公开 API](https://github.com/botuniverse/onebot-11/blob/master/api/public.md)，上传文件、poke 和 markdown 的具体支持取决于实现端响应。
+
+## 群精华和公告
+
+以下 `action` 动作只操作当前群。写操作声明 `ChatAdmin` 或 `Admin` 权限，机器人账号还需有对应的 QQ 权限。
+
+- `GetEssenceMessageList` 查询精华列表。`SetEssenceMessage` 和 `DeleteEssenceMessage` 使用 `EssenceMessageParams{MessageID: "-42"}` 设置或取消精华，不撤回消息。适配器在同一连接上先用 `get_msg` 核对消息 ID 和群号；无法核验的临时精华 ID 不能用于写操作。
+- 订阅 `event.Notice`，调用 `payload.Essence()` 读取 `add` 或 `delete`、原发送者和操作者。其他通知返回 `nil, nil`，畸形精华通知返回错误。只解码实际收到的变更，不推断未上报的取消事件。
+- `GetGroupNotice` 查询公告。`SendGroupNotice` 仅接受非空文本，不引导修改名片、不弹窗、不要求确认。`DeleteGroupNotice` 使用列表返回的 `notice_id`，不是消息 ID。
+
+以上扩展按 NapCat v4.18.42 和 SnowLuma v2.4.2 源码核对，仅在模拟端验证。查询要求数组；写操作接受同步成功的显式 `null` 或 `result: true`，未确认时不自动重发。
