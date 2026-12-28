@@ -11,7 +11,7 @@ go mod download
 env CGO_ENABLED=1 go test -race ./...
 ```
 
-No OneBot platform, account credentials, or AlonaBot CLI is required. A passing run prints `ok` for the `integration` package and exits with status 0.
+No OneBot platform, account credentials, or AlonaBot CLI is required.
 
 ## Tools for the full check
 
@@ -94,7 +94,7 @@ Copy for `ButtonsText` and `GetGroupMessageHistoryDef` lives in `action/i18n/en-
 ## Directory layout
 
 - `adapter.go` exposes `New()` and embeds resources. `cmd/alonabot-adapter-onebot11/` starts the standalone process. `plugin.yaml` declares component identity and packaging.
-- `action/`, `event/`, `perm/` and `message/` expose declarations independent of internal packages. `integration/` exercises the public entry with `onebottest/`. Production code never imports the simulator.
+- `action/`, `event/`, `perm/` and `message/` expose declarations independent of internal packages. Production code never imports the `onebottest/` simulator.
 - `internal/instance/` registers the adapter and owns configuration, connection lifecycle, queues and permissions. It may import all four other layers.
 - `internal/inbound/` converts reports. `forward/` reads forwarded nodes through an instance callback. Its only internal dependency is `protocol`.
 - `internal/outbound/` owns format declarations, preflight, send plans, media preparation and receipts. Its `action/` package registers actions, checks targets and executes calls. Outbound may import `client` and `protocol`.
@@ -106,6 +106,6 @@ Subpackages follow their layer’s rules. `inbound` and `protocol` avoid direct 
 
 Local checks have covered typed handlers for complete notices/requests, reverse authentication and account rechecks through Core HTTP, SDK media URL/shared-path lease cleanup, and slow-fetch cancellation. Simulator checks and real-platform acceptance provide separate evidence. See the [recorded SnowLuma issue](../../guide/en/deployment.md#known-platform-issue).
 
-For cross-repository rich-message development, keep a dedicated `tmp/go.work` in the ignored directory, listing only this repository and its Core checkout, and set `GOWORK` explicitly. Set `GOWORK=off` when validating the remote SDK pinned in `go.mod`. `alonabot test .` uses a real offline Session to validate extension purpose/example/schema registration. `TestRichMessageDelivery` drives the public adapter and `onebottest` to verify bot-authored/message-reference nodes and raw extension delivery.
+For cross-repository rich-message development, keep a dedicated `tmp/go.work` in the ignored directory, listing only this repository and its Core checkout, and set `GOWORK` explicitly. Set `GOWORK=off` when validating the remote SDK pinned in `go.mod`. `alonabot test .` uses a real offline Session to validate extension purpose/example/schema registration.
 
 The current CLI development build uses `-modfile`, which conflicts with workspace mode. To validate against a local Core candidate, copy a source snapshot under `tmp/`, add a local SDK `replace` only to that snapshot’s `go.mod`, and run `alonabot test` or `alonabot run` with `GOWORK=off`. Keep absolute paths and the snapshot in the ignored directory.

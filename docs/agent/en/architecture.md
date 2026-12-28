@@ -17,7 +17,7 @@ Start at the [maintainer guide](README.md#find-your-task) for source and verific
 | [forward](../../../internal/inbound/forward/) | Reads forwarded nodes and references, detects cycles on the current recursion path, and preserves readable results on partial failure. |
 | [client](../../../internal/client/) | Handles handshakes, authentication, redaction and downloads. Writes requests, matches echo replies and terminates pending requests when the connection fails. |
 | [action](../../../action/), [event](../../../event/), [message](../../../message/), [perm](../../../perm/) | Public actions, events, segments and permissions. No connection or lifecycle ownership. |
-| [Command](../../../cmd/alonabot-adapter-onebot11/), [simulator](../../../onebottest/), [integration tests](../../../integration/) | Run through the public SDK entry, emulate the platform and verify public behavior. The [configuration schema](../../../adapter_config_schema.json) is maintained directly and embedded by the public entry. |
+| [Command](../../../cmd/alonabot-adapter-onebot11/), [simulator](../../../onebottest/) | The command runs the adapter through the SDK. The simulator emulates the platform. The [configuration schema](../../../adapter_config_schema.json) is maintained directly and embedded by the public entry. |
 
 The SDK supplies runtime interfaces, standard messages, actions and registry. The adapter reports through `adapter.Core`, not Core internals. Reverse WebSocket uses the SDK HTTP registrar and platform-token authentication; the adapter also verifies the platform account. Forward and reverse are connection modes of one adapter.
 
@@ -31,7 +31,7 @@ The command reaches `internal/instance` through the root package. The instance s
 
 The forward read loop starts before account verification so it can match the login echo. The loop handles echo per connection and puts reports into a bounded queue tagged with their source. Delivery waits for the account check; reports from a verified connection can drain after disconnection, but reports from failed verification are skipped. The instance verifies the account, uses `inbound.Post` for conversion and supplies group names, mentions and quote details. The adapter waits for each `Core.Emit` response before processing the next event; `accepted=false` does not trigger replay.
 
-Filter diagnostics by `adapter_instance_id`. Initial forward login errors return before reconnection starts; in reverse mode check the route, token and account. A full queue logs `dropped` for newly dropped reports without blocking echo reads. Malformed reports are skipped with a warning, but unsupported string-form messages terminate reception with `FailedPrecondition`. The same code from the host also stops reception; other delivery errors are logged and processing continues. Use `TestReceiveLifecycle` for simulator evidence and verify live compatibility separately. Do not log message bodies or credentials.
+Filter diagnostics by `adapter_instance_id`. Initial forward login errors return before reconnection starts; in reverse mode check the route, token and account. A full queue logs `dropped` for newly dropped reports without blocking echo reads. Malformed reports are skipped with a warning, but unsupported string-form messages terminate reception with `FailedPrecondition`. The same code from the host also stops reception; other delivery errors are logged and processing continues. Do not log message bodies or credentials.
 
 ## Outbound receipts
 
@@ -39,7 +39,7 @@ A definite platform rejection differs from an unconfirmed outcome after a write.
 
 ## Group history action
 
-The [action registry](../../../internal/outbound/action/register.go) binds `GetGroupMessageHistoryDef` to the `Group` policy, which gets the group ID from the trusted session. [Dispatch](../../../internal/outbound/action/dispatch.go) sends the optional signed message ID as both `message_id` and `message_seq`. Responses follow the same raw message path as `get_msg`. Plugins [page by message time](../../guide/en/usage.md#query-group-history). [IsHistoryUnsupported](../../../internal/protocol/history.go) identifies missing-action responses.
+The [action registry](../../../internal/outbound/action/register.go) binds `GetGroupMessageHistoryDef` to the `Group` policy, which gets the group ID from the trusted session. [Dispatch](../../../internal/outbound/action/dispatch.go) sends the optional signed message ID as both `message_id` and `message_seq`. The [group history handler](../../../internal/outbound/action/history.go) checks the group and message type across the page after synchronous success. It builds references from the trusted session and signed message IDs. Plugins [page by message time](../../guide/en/usage.md#query-group-history). [IsActionUnsupported](../../../internal/protocol/history.go) identifies missing-action responses.
 
 
 ## Extension event projection

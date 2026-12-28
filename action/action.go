@@ -86,6 +86,24 @@ var GetGroupListDef, GetGroupList = sdkaction.Account[GetGroupListParams, []Grou
 // SendLikeDef 给指定用户点赞。
 var SendLikeDef, SendLike = sdkaction.Account[SendLikeParams, *Receipt](OneBot11).Name("send_like").Description("给指定用户的资料卡点赞").Effect(sdkaction.Write).Export()
 
+// GetGroupFileSystemInfoDef 查询当前群文件数和容量（字节）。
+var GetGroupFileSystemInfoDef, GetGroupFileSystemInfo = sdkaction.Chat[GetGroupFileSystemInfoParams, GroupFileSystem](OneBot11).ChatTypes(sdkmessage.ChatGroup).Name("get_group_file_system_info").Description(actionText("get_group_file_system_info.description")).Effect(sdkaction.ReadOnly).Export()
+
+// GetGroupRootFilesDef 列出当前群根目录，结果可能不完整。
+var GetGroupRootFilesDef, GetGroupRootFiles = sdkaction.Chat[GetGroupRootFilesParams, GroupFiles](OneBot11).ChatTypes(sdkmessage.ChatGroup).Name("get_group_root_files").Description(actionText("get_group_root_files.description")).Effect(sdkaction.ReadOnly).Export()
+
+// GetGroupFilesByFolderDef 按目录 ID 列出当前群子项，结果可能不完整。
+var GetGroupFilesByFolderDef, GetGroupFilesByFolder = sdkaction.Chat[GetGroupFilesByFolderParams, GroupFiles](OneBot11).ChatTypes(sdkmessage.ChatGroup).Name("get_group_files_by_folder").Description(actionText("get_group_files_by_folder.description")).Effect(sdkaction.ReadOnly).Export()
+
+// CreateGroupFileFolderDef 在当前群根目录创建文件夹。
+var CreateGroupFileFolderDef, CreateGroupFileFolder = sdkaction.Chat[CreateGroupFileFolderParams, *CreatedGroupFolder](OneBot11).ChatTypes(sdkmessage.ChatGroup).Name("create_group_file_folder").Description(actionText("create_group_file_folder.description")).Effect(sdkaction.Write).Export()
+
+// DeleteGroupFolderDef 按 ID 删除当前群文件夹，可能连同内容一起删除。
+var DeleteGroupFolderDef, DeleteGroupFolder = sdkaction.Chat[DeleteGroupFolderParams, *GroupFileReceipt](OneBot11).ChatTypes(sdkmessage.ChatGroup).Name("delete_group_folder").Description(actionText("delete_group_folder.description")).Effect(sdkaction.Destructive).Export()
+
+// DeleteGroupFileDef 按文件 ID 删除当前群指定目录中已核实的文件。
+var DeleteGroupFileDef, DeleteGroupFile = sdkaction.Chat[DeleteGroupFileParams, *DeletedGroupFile](OneBot11).ChatTypes(sdkmessage.ChatGroup).Name("delete_group_file").Description(actionText("delete_group_file.description")).Effect(sdkaction.Destructive).Export()
+
 // GetGroupFileURLDef 获取当前群文件的下载地址。
 var GetGroupFileURLDef, GetGroupFileURL = sdkaction.Chat[GetGroupFileURLParams, FileURL](OneBot11).Name("get_group_file_url").Description("获取当前群文件下载地址").Effect(sdkaction.ReadOnly).ChatTypes(sdkmessage.ChatGroup).Export()
 

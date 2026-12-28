@@ -278,7 +278,8 @@ func (sender Sender) Delete(ctx context.Context, to string, ids []string) (*msg.
 	for _, id := range ids {
 		item := msg.DeleteItemResult{PlatformMessageID: id, Status: msg.PartNotAttempted}
 		if failure == nil {
-			err := sender.Call(ctx, "delete_msg", map[string]any{"message_id": id}, nil)
+			var receipt client.SynchronousData
+			err := sender.Call(ctx, "delete_msg", map[string]any{"message_id": id}, &receipt)
 			if err == nil {
 				item.Status = msg.PartAccepted
 			} else {

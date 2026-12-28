@@ -11,7 +11,7 @@ go mod download
 env CGO_ENABLED=1 go test -race ./...
 ```
 
-不需要 OneBot 平台、账号凭据或 AlonaBot CLI。成功时 `integration` 包显示 `ok`，命令以 0 退出。
+不需要 OneBot 平台、账号凭据或 AlonaBot CLI。
 
 ## 完整检查的工具
 
@@ -94,7 +94,7 @@ SDK 根据实例方法、格式策略和出站扩展推导平台能力。格式�
 ## 目录结构
 
 - `adapter.go` 提供 `New()` 并嵌入组件资源，`cmd/alonabot-adapter-onebot11/` 启动独立进程，`plugin.yaml` 声明组件身份与打包内容。
-- `action/`、`event/`、`perm/`、`message/` 提供公开声明，独立于内部实现。`integration/` 通过公开入口和 `onebottest/` 模拟端验证行为，生产代码不导入模拟端。
+- `action/`、`event/`、`perm/`、`message/` 提供公开声明，独立于内部实现。生产代码不导入 `onebottest/` 模拟端。
 - `internal/instance/` 注册适配器，管理配置、连接生命周期、收发队列与权限，可调用其余四层。
 - `internal/inbound/` 转换上报，`forward/` 通过实例传入的调用函数读取转发节点。内部依赖仅限 `protocol`。
 - `internal/outbound/` 维护格式声明、预检、发送计划、媒体准备和回执，`action/` 登记动作、核对目标并执行。可依赖 `client` 与 `protocol`。
@@ -106,6 +106,6 @@ SDK 根据实例方法、格式策略和出站扩展推导平台能力。格式�
 
 本地验证曾覆盖完整通知/请求的类型化 Handler、Core HTTP 入口的反向鉴权与账号复核、SDK 媒体 URL 与共享路径的租约回收，以及慢取件取消。模拟端检查与真实平台验收分别记录。见[SnowLuma 实测问题](../../guide/zh-CN/deployment.md#已知平台问题)。
 
-富消息跨仓联编使用忽略目录下的专用 `tmp/go.work`，只列本仓和对应 Core checkout，并为命令显式设置 `GOWORK`。验证 `go.mod` 固定的远端 SDK 时，设置 `GOWORK=off`。`alonabot test .` 通过离线真实 Session 验证扩展用途、示例与 Schema 注册；`TestRichMessageDelivery` 经公开 Adapter 与 `onebottest` 验证机器人节点、已有消息混排及原始扩展投递。
+富消息跨仓联编使用忽略目录下的专用 `tmp/go.work`，只列本仓和对应 Core checkout，并为命令显式设置 `GOWORK`。验证 `go.mod` 固定的远端 SDK 时，设置 `GOWORK=off`。`alonabot test .` 通过离线真实 Session 验证扩展用途、示例与 Schema 注册。
 
 现行 CLI 的开发构建使用 `-modfile`，与 workspace 模式冲突。需要本地 Core 候选时，在 `tmp/` 中复制源码快照，仅给快照的 `go.mod` 添加本地 SDK `replace`，以 `GOWORK=off` 运行 `alonabot test` 或 `alonabot run`。本地绝对路径与快照均留在忽略目录。

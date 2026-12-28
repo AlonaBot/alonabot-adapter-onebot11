@@ -111,15 +111,16 @@ func (s *Session) decodeResult(action string, received apiResult, result any) er
 	}
 	if (received.response.Status != "ok" && received.response.Status != "async") || (*received.response.Retcode != 0 && received.response.Status != "async") {
 		message := fmt.Sprintf("onebot API %s returned status %q retcode %d", action, received.response.Status, *received.response.Retcode) + " " + received.response.Message + " " + received.response.Wording
-		if protocol.IsHistoryUnsupported(action, *received.response.Retcode, received.response.Message, received.response.Wording) {
-			return errcode.Unsupported.New(s.redact(message))
+		code := errcode.FailedPrecondition
+		if protocol.IsActionUnsupported(action, *received.response.Retcode, received.response.Message, received.response.Wording) {
+			code = errcode.Unsupported
 		}
 		if result != nil {
 			if err := json.Unmarshal(received.response.Data, result); err != nil {
-				return errors.Join(&errcode.Error{Code: errcode.FailedPrecondition, Message: s.redact(message)}, fmt.Errorf("decode failed API data: %w", s.safeError(err)))
+				return errors.Join(&errcode.Error{Code: code, Message: s.redact(message)}, fmt.Errorf("decode failed API data: %w", s.safeError(err)))
 			}
 		}
-		return &errcode.Error{Code: errcode.FailedPrecondition, Message: s.redact(message)}
+		return &errcode.Error{Code: code, Message: s.redact(message)}
 	}
 
 	// 异步发送没有可用消息 ID；动作仍须保留平台 data，包括 null。

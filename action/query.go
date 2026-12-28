@@ -38,18 +38,20 @@ type Member struct {
 
 // Message 保存查询消息，Message 保留原始段数组与实现端扩展。
 type Message struct {
+	MessageRef  string          `json:"message_ref,omitempty"` // 群历史中由适配器按可信会话生成。
 	MessageID   int64           `json:"message_id,omitempty"`
 	RealID      int64           `json:"real_id,omitempty"`
 	Time        int64           `json:"time,omitempty"` // Unix 秒。
-	MessageType string          `json:"message_type"`
+	MessageType string          `json:"message_type,omitempty"`
 	Group       bool            `json:"group,omitempty"`
 	Sender      User            `json:"sender,omitempty"`
 	Message     json.RawMessage `json:"message,omitempty"`
 }
 
-// MessageHistory 保存实现端返回的一页群消息。
+// MessageHistory 按行序列出已核验的消息句柄，缺少消息 ID 的行不计入列表。
 type MessageHistory struct {
-	Messages []Message `json:"messages"`
+	AlonaBotMessageRefs []string  `json:"alonabot_message_refs,omitempty"`
+	Messages            []Message `json:"messages,omitempty"`
 }
 
 // ForwardMessage 保存标准节点序列和实现端提供的消息序列。

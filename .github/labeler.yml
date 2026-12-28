@@ -4,7 +4,7 @@
       - any-glob-to-any-file: ["*.md", "docs/**", "changelog/**"]
 "area: tests":
   - changed-files:
-      - any-glob-to-any-file: ["**/*_test.go", "onebottest/**", "integration/**"]
+      - any-glob-to-any-file: ["**/*_test.go", "onebottest/**"]
 "area: github-actions":
   - changed-files:
       - any-glob-to-any-file: [".github/**"]
