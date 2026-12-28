@@ -126,6 +126,14 @@ if err != nil {
 
 Explicit duration values, including `0` and `-1`, are forwarded unchanged; lifetime support depends on the OneBot implementation. The action is declared as `onebot11.set_group_special_title` version 1. Backend failures, including insufficient permissions and unsupported operations, retain the response data and error details for the plugin.
 
+### Platform actions used by Agent
+
+These limits apply only to Agent. Direct calls from plugins are unaffected.
+
+- Agent can use query actions by default. All other actions stay disabled until an administrator enables them under **Profiles → Tools** in WebUI.
+- Muting and removing members, and changing group cards, group names, or special titles, require the requesting user to be an admin of the current group or a Core administrator.
+- Setting group admins, leaving groups, handling friend and group requests, and listing friends or groups are limited to Core administrators.
+
 ## Mention names and quoted contents
 
 Private titles use the sender nickname. Group names are queried once per process on first encounter; failures produce diagnostics and cache an empty result. Inbound mentions prefer the event sender and verified account nickname; other names are queried from group members or strangers to populate `MentionSegment.Display`. Repeated mentions in one event share a query. Failures log `onebot mention display lookup failed` and still deliver the original message and mention. Plugins can call `GetGroupMemberInfo` or `GetStrangerInfo` for fresh details. Group name, mention display name, and quoted sender lookups share a one-second budget per inbound event. Results already obtained are kept. Missing group and mention display names stay empty, and a quote whose sender could not be confirmed does not count toward `ToMe`. Events are still delivered in order.
