@@ -39,7 +39,7 @@
 
 ## 测试提交规则
 
-- 提交在 `integration/` 中通过公开入口驱动真实适配器与 `onebottest/` 模拟端的集成测试，覆盖主路径与必须跨边界验证的失败。一个 PR 默认提交一个主路径集成测试；多个测试需要说明理由。
+- 提交通过公开入口驱动真实适配器与 `onebottest/` 模拟端的集成测试，覆盖主路径与必须跨边界验证的失败。一个 PR 默认提交一个主路径集成测试；多个测试需要说明理由。
 - 单元、边界与临时验证使用忽略的 `*_local_test.go` 或 `tmp/test/`，在 PR 中记录输入、命令、平台与结果。参见 [Core 测试规范](https://github.com/AlonaBot/AlonaBot/blob/main/docs/agent/standards/tests.md)。
 
 ## 本仓差异

@@ -39,7 +39,7 @@ Follow the [package documentation and comments rules](https://github.com/AlonaBo
 
 ## Test submission rules
 
-- Commit integration tests in `integration/` that drive the real adapter through its public entry against the `onebottest/` mock. Cover the main path and failures that must be checked across boundaries. Default to one main-path integration test per PR; explain additional tests.
+- Commit integration tests that drive the real adapter through its public entry against the `onebottest/` mock. Cover the main path and failures that must be checked across boundaries. Default to one main-path integration test per PR; explain additional tests.
 - Keep unit, boundary and temporary checks in ignored `*_local_test.go` files or `tmp/test/`. Record inputs, commands, platform and results in the PR. See Core’s [test standards](https://github.com/AlonaBot/AlonaBot/blob/main/docs/agent/standards/tests.md).
 
 ## Repository differences

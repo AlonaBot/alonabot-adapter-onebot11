@@ -18,7 +18,7 @@
 | [forward](../../../internal/inbound/forward/) | 查询转发资源与消息引用，按当前递归路径防止循环，保留可读节点并返回部分错误。 |
 | [client](../../../internal/client/) | 负责握手、鉴权、脱敏、媒体下载和单连接写请求、关联 echo、解码应答，并在连接失效时结束在途请求。 |
 | [action](../../../action/)、[event](../../../event/)、[message](../../../message/)、[perm](../../../perm/) | 供调用方使用的 OneBot 动作、事件、消息段与权限 API；不管理连接或适配器生命周期。 |
-| [独立命令](../../../cmd/alonabot-adapter-onebot11/)、[模拟端](../../../onebottest/)、[集成测试](../../../integration/) | 命令通过公开入口和 SDK 独立运行；模拟端提供 OneBot 测试对端；集成测试通过公开入口验证消息流。[配置 Schema](../../../adapter_config_schema.json) 直接维护并随公开入口嵌入。 |
+| [独立命令](../../../cmd/alonabot-adapter-onebot11/)、[模拟端](../../../onebottest/) | 命令通过公开入口和 SDK 独立运行；模拟端提供 OneBot 测试对端。[配置 Schema](../../../adapter_config_schema.json) 直接维护并随公开入口嵌入。 |
 
 SDK 提供运行时接口、标准消息/动作契约、注册表和 `adapter.Core`。适配器经该接口向宿主上报，不直接调用 Core 内部实现。反向 WebSocket 通过 SDK HTTP Registrar 注册平台令牌保护的路由；实现侧仍需校验平台连接身份。前向与反向都是同一个适配器的连接模式，不是独立部署单元。
 
@@ -34,7 +34,7 @@ SDK 提供运行时接口、标准消息/动作契约、注册表和 `adapter.Co
 2. `deliverEvents` 等这条连接通过账号复核，再由实例校验账号，调用 `inbound.Post` 转换消息，按顺序补充群名、提及和引用信息。未复核成功的连接上报不交付；已复核连接断开后，其排队上报仍可交付。
 3. 逐条等待 `Core.Emit` 应答后再取下一条。即使宿主返回 `accepted=false` 也继续；OneBot 上报不会重放。
 
-排障先按 `adapter_instance_id` 找日志。正向首次拨号或登录失败会直接返回，尚未进入重连；反向则先查路由、平台令牌和账号复核。读循环不因宿主消费慢而阻塞 echo：队列满时丢弃新上报并记录 `dropped`；格式损坏有跳过警告，字符串消息不是支持的数组载荷，会报告 `FailedPrecondition` 并结束接收。Core 返回 `FailedPrecondition` 时也停止接收；其他交付错误记录后继续。用 `TestReceiveLifecycle` 检查模拟端收发链路，平台兼容性另测；不在日志记录真实正文或凭证。
+排障先按 `adapter_instance_id` 找日志。正向首次拨号或登录失败会直接返回，尚未进入重连；反向则先查路由、平台令牌和账号复核。读循环不因宿主消费慢而阻塞 echo：队列满时丢弃新上报并记录 `dropped`；格式损坏有跳过警告，字符串消息不是支持的数组载荷，会报告 `FailedPrecondition` 并结束接收。Core 返回 `FailedPrecondition` 时也停止接收；其他交付错误记录后继续。日志中不要记录真实正文或凭证。
 
 ## 出站回执
 
