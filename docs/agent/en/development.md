@@ -93,7 +93,7 @@ Copy for `ButtonsText` and `GetGroupMessageHistoryDef` lives in `action/i18n/en-
 
 ## Directory layout
 
-- `onebot11.go` exposes `New()` and embeds resources. `cmd/alonabot-adapter-onebot11/` starts the standalone process. `plugin.yaml` declares component identity and packaging.
+- `adapter.go` exposes `New()` and embeds resources. `cmd/alonabot-adapter-onebot11/` starts the standalone process. `plugin.yaml` declares component identity and packaging.
 - `action/`, `event/`, `perm/` and `message/` expose declarations independent of internal packages. `integration/` exercises the public entry with `onebottest/`. Production code never imports the simulator.
 - `internal/instance/` registers the adapter and owns configuration, connection lifecycle, queues and permissions. It may import all four other layers.
 - `internal/inbound/` converts reports. `forward/` reads forwarded nodes through an instance callback. Its only internal dependency is `protocol`.
