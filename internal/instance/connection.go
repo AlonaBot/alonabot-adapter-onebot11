@@ -3,6 +3,7 @@ package instance
 import (
 	"context"
 	"encoding/json"
+	"fmt"
 	"log/slog"
 
 	"github.com/AlonaBot/AlonaBot/sdk/errcode"
@@ -49,29 +50,29 @@ func (i *instance) readConnection(source *receiveConnection) {
 		_, raw, err := conn.Read(i.receiveCtx)
 		if err != nil {
 			if i.receiveCtx.Err() == nil {
-				slog.Warn("onebot websocket read failed", "adapter_instance_id", i.id, "error", i.config.SafeError(err))
+				slog.Warn(fmt.Sprintf("OneBot11 %s websocket read failed: %v", i.id, i.config.SafeError(err)), "instance_id", i.id, "error", i.config.SafeError(err))
 			}
 			readError = err
 			return
 		}
 		var fields map[string]json.RawMessage
 		if err := json.Unmarshal(raw, &fields); err != nil {
-			slog.Warn("onebot frame skipped: malformed JSON", "adapter_instance_id", i.id, "error", i.config.SafeError(err))
+			slog.Warn(fmt.Sprintf("OneBot11 %s frame skipped: malformed JSON: %v", i.id, i.config.SafeError(err)), "instance_id", i.id, "error", i.config.SafeError(err))
 			continue
 		}
 		if fields == nil {
-			slog.Warn("onebot frame skipped: malformed JSON", "adapter_instance_id", i.id, "error", "onebot frame must be a JSON object")
+			slog.Warn(fmt.Sprintf("OneBot11 %s frame skipped: malformed JSON: %v", i.id, "onebot frame must be a JSON object"), "instance_id", i.id, "error", "onebot frame must be a JSON object")
 			continue
 		}
 		if echo, exists := fields["echo"]; exists {
 			if err := source.wire.Respond(echo, raw); err != nil {
-				slog.Warn("onebot response skipped: invalid echo", "adapter_instance_id", i.id, "error", err)
+				slog.Warn(fmt.Sprintf("OneBot11 %s response skipped: invalid echo: %v", i.id, err), "instance_id", i.id, "error", err)
 			}
 			continue
 		}
 		var postType string
 		if err := json.Unmarshal(fields["post_type"], &postType); err != nil {
-			slog.Warn("onebot frame skipped: malformed post_type", "adapter_instance_id", i.id, "error", i.config.SafeError(err))
+			slog.Warn(fmt.Sprintf("OneBot11 %s frame skipped: malformed post_type: %v", i.id, i.config.SafeError(err)), "instance_id", i.id, "error", i.config.SafeError(err))
 			continue
 		}
 		if postType == "meta_event" {
@@ -80,7 +81,7 @@ func (i *instance) readConnection(source *receiveConnection) {
 				SubType string `json:"sub_type"`
 			}
 			if err := json.Unmarshal(raw, &meta); err != nil {
-				slog.Warn("onebot frame skipped: malformed meta_event", "adapter_instance_id", i.id, "error", i.config.SafeError(err))
+				slog.Warn(fmt.Sprintf("OneBot11 %s frame skipped: malformed meta_event: %v", i.id, i.config.SafeError(err)), "instance_id", i.id, "error", i.config.SafeError(err))
 				continue
 			}
 			if meta.Event == "lifecycle" && meta.SubType == "connect" {
@@ -95,7 +96,7 @@ func (i *instance) readConnection(source *receiveConnection) {
 			i.dropped++
 			dropped := i.dropped
 			i.mu.Unlock()
-			slog.Warn("onebot event dropped: receive queue is full", "adapter_instance_id", i.id, "dropped", dropped)
+			slog.Warn(fmt.Sprintf("OneBot11 %s event dropped: receive queue is full (dropped=%v)", i.id, dropped), "instance_id", i.id, "dropped", dropped)
 		}
 	}
 }

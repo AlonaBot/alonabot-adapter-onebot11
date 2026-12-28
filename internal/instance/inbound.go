@@ -51,7 +51,7 @@ func (i *instance) deliverEvents() {
 			return
 		}
 		if err != nil {
-			slog.Warn("onebot event skipped: malformed payload", "adapter_instance_id", i.id, "error", i.config.SafeError(err))
+			slog.Warn(fmt.Sprintf("OneBot11 %s event skipped: malformed payload: %v", i.id, i.config.SafeError(err)), "instance_id", i.id, "error", i.config.SafeError(err))
 			continue
 		}
 		if event == nil || i.receiveCtx.Err() != nil {
@@ -67,7 +67,7 @@ func (i *instance) deliverEvents() {
 				i.stopReceive()
 				return
 			}
-			slog.Warn("deliver onebot event failed", "adapter_instance_id", i.id, "error", i.config.SafeError(err))
+			slog.Warn(fmt.Sprintf("OneBot11 %s could not deliver an event: %v", i.id, i.config.SafeError(err)), "instance_id", i.id, "error", i.config.SafeError(err))
 		}
 	}
 }
@@ -96,7 +96,7 @@ func (i *instance) normalize(ctx context.Context, raw json.RawMessage) (*msg.Eve
 	}
 	account := i.Account()
 	if strconv.FormatInt(post.SelfID, 10) != account.ID {
-		slog.Warn("onebot event skipped: self_id does not match the bound account", "adapter_instance_id", i.id)
+		slog.Warn(fmt.Sprintf("OneBot11 %s event skipped: self_id does not match the bound account", i.id), "instance_id", i.id)
 		return nil, nil
 	}
 	if post.PostType == "message" && len(post.Message) != 0 && post.Message[0] == '"' {

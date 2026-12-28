@@ -3,6 +3,7 @@ package instance
 import (
 	"context"
 	"errors"
+	"fmt"
 	"log/slog"
 	"strings"
 	"time"
@@ -77,7 +78,7 @@ func (i *instance) maintainConnection(source *receiveConnection) {
 				i.fail(errcode.PermissionDenied, "onebot implementation rejected the access token")
 				return
 			}
-			slog.Warn("onebot websocket reconnect failed", "adapter_instance_id", i.id, "error", i.config.SafeError(err))
+			slog.Warn(fmt.Sprintf("OneBot11 %s websocket reconnect failed: %v", i.id, i.config.SafeError(err)), "instance_id", i.id, "error", i.config.SafeError(err))
 			i.reportConnection(err)
 			backoff = nextReconnectBackoff(backoff)
 			continue
@@ -103,7 +104,7 @@ func (i *instance) maintainConnection(source *receiveConnection) {
 				return
 			}
 			if err != nil {
-				slog.Warn("onebot reconnect login failed", "adapter_instance_id", i.id, "error", i.config.SafeError(err))
+				slog.Warn(fmt.Sprintf("OneBot11 %s reconnect login failed: %v", i.id, i.config.SafeError(err)), "instance_id", i.id, "error", i.config.SafeError(err))
 				i.reportConnection(err)
 				backoff = nextReconnectBackoff(backoff)
 				continue
@@ -147,7 +148,7 @@ func (i *instance) fail(code errcode.Code, message string) {
 
 func (i *instance) reportFailure(code errcode.Code, message string) {
 	if err := i.core.ReportFailure(i.ctx, &errcode.Error{Code: code, Message: message}); err != nil {
-		slog.Error("onebot failure report to Core failed", "adapter_instance_id", i.id, "error", i.config.SafeError(err))
+		slog.Error(fmt.Sprintf("OneBot11 %s failure report to Core failed: %v", i.id, i.config.SafeError(err)), "instance_id", i.id, "error", i.config.SafeError(err))
 	}
 }
 
@@ -166,7 +167,7 @@ func (i *instance) reportConnection(cause error) {
 		safe = errcode.Unavailable.New(message)
 	}
 	if err := i.core.ReportConnection(i.receiveCtx, safe); err != nil && i.receiveCtx.Err() == nil {
-		slog.Warn("onebot connection state report to Core failed", "adapter_instance_id", i.id, "error", i.config.SafeError(err))
+		slog.Warn(fmt.Sprintf("OneBot11 %s connection state report to Core failed: %v", i.id, i.config.SafeError(err)), "instance_id", i.id, "error", i.config.SafeError(err))
 	}
 }
 

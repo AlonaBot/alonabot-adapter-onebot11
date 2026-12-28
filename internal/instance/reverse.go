@@ -99,7 +99,7 @@ func (i *instance) maintainReverse() {
 			if err == nil {
 				err = fmt.Errorf("onebot account mismatch: expected %s, received %s", i.account.ID, account.ID)
 			}
-			slog.Warn("onebot reverse login rejected", "adapter_instance_id", i.id, "error", err)
+			slog.Warn(fmt.Sprintf("OneBot11 %s reverse login rejected: %v", i.id, err), "instance_id", i.id, "error", err)
 			i.reportConnection(err)
 			if err := source.wire.Conn.CloseNow(); err != nil {
 				slog.Debug("rejected onebot websocket close failed", "adapter_instance_id", i.id, "error", i.config.SafeError(err))

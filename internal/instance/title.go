@@ -2,6 +2,7 @@ package instance
 
 import (
 	"context"
+	"fmt"
 	"log/slog"
 )
 
@@ -32,7 +33,7 @@ func (i *instance) groupTitle(ctx context.Context, groupID int64) string {
 		GroupName string `json:"group_name"`
 	}
 	if err := i.call(ctx, "get_group_info", map[string]any{"group_id": groupID, "no_cache": false}, &response); err != nil {
-		slog.Warn("onebot chat title lookup failed", "adapter_instance_id", i.id, "group_id", groupID, "error", i.config.SafeError(err))
+		slog.Warn(fmt.Sprintf("OneBot11 %s chat title lookup failed (group_id=%v): %v", i.id, groupID, i.config.SafeError(err)), "instance_id", i.id, "group_id", groupID, "error", i.config.SafeError(err))
 		return ""
 	}
 	title.name = response.GroupName

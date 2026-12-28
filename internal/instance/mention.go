@@ -3,6 +3,7 @@ package instance
 import (
 	"context"
 	"encoding/json"
+	"fmt"
 	"log/slog"
 	"strconv"
 
@@ -41,14 +42,14 @@ func (i *instance) enrichMentions(ctx context.Context, account adapter.Account, 
 				params["group_id"] = *post.GroupID
 			}
 			if err := i.call(ctx, action, params, &user); err != nil {
-				slog.Warn("onebot mention display lookup failed", "adapter_instance_id", i.id, "user_id", mention.ExternalUserID, "error", i.config.SafeError(err))
+				slog.Warn(fmt.Sprintf("OneBot11 %s mention display lookup failed (user_id=%v): %v", i.id, mention.ExternalUserID, i.config.SafeError(err)), "instance_id", i.id, "user_id", mention.ExternalUserID, "error", i.config.SafeError(err))
 			} else {
 				name = user.Card
 				if name == "" {
 					name = user.Nickname
 				}
 				if name == "" {
-					slog.Warn("onebot mention display lookup returned no name", "adapter_instance_id", i.id, "user_id", mention.ExternalUserID)
+					slog.Warn(fmt.Sprintf("OneBot11 %s mention display lookup returned no name (user_id=%v)", i.id, mention.ExternalUserID), "instance_id", i.id, "user_id", mention.ExternalUserID)
 				}
 			}
 			names[mention.ExternalUserID] = name
