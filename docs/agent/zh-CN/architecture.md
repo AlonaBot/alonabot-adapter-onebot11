@@ -42,7 +42,7 @@ SDK 提供运行时接口、标准消息/动作契约、注册表和 `adapter.Co
 
 ## 群历史动作
 
-[动作注册器](../../../internal/outbound/action/register.go)为 `GetGroupMessageHistoryDef` 绑定 `Group` 策略，从可信会话取得群号。[派发时](../../../internal/outbound/action/dispatch.go)将可选的有符号消息 ID 同时写入 `message_id` 和 `message_seq`。响应与 `get_msg` 共用原始消息处理路径，插件按[消息时间续页](../../guide/zh-CN/usage.md#查询群聊历史)。[IsActionUnsupported](../../../internal/protocol/history.go) 识别实现端缺少动作的回执。
+[动作注册器](../../../internal/outbound/action/register.go)为 `GetGroupMessageHistoryDef` 绑定 `Group` 策略，从可信会话取得群号。[派发时](../../../internal/outbound/action/dispatch.go)将可选的有符号消息 ID 同时写入 `message_id` 和 `message_seq`。[群历史处理](../../../internal/outbound/action/history.go)只在同步成功后核对整页的群号和消息类型，按可信会话与有符号消息 ID 生成句柄。插件按[消息时间续页](../../guide/zh-CN/usage.md#查询群聊历史)。[IsActionUnsupported](../../../internal/protocol/history.go) 识别实现端缺少动作的回执。
 
 
 ## 扩展事件投影

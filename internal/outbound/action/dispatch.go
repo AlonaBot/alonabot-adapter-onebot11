@@ -39,13 +39,16 @@ func dispatch(ctx context.Context, instanceID, to, endpoint string, params any, 
 		return nil, failure
 	}
 
-	if history, ok := params.(obaction.GetGroupMessageHistoryParams); ok && history.MessageID != "" {
-		id, failure := parseMessageID(history.MessageID)
-		if failure != nil {
-			return nil, failure
+	if history, ok := params.(obaction.GetGroupMessageHistoryParams); ok {
+		if history.MessageID != "" {
+			id, failure := parseMessageID(history.MessageID)
+			if failure != nil {
+				return nil, failure
+			}
+			// NapCat 从 message_seq 读取消息 ID，Lagrange.OneBot 和 SnowLuma 从 message_id 读取同一 ID。
+			args["message_id"], args["message_seq"] = id, id
 		}
-		// NapCat 从 message_seq 读取消息 ID，Lagrange.OneBot 和 SnowLuma 从 message_id 读取同一 ID。
-		args["message_id"], args["message_seq"] = id, id
+		return groupHistory(ctx, to, endpoint, args, call)
 	}
 
 	if protocol.IsGroupFileAction(endpoint) {

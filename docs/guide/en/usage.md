@@ -32,6 +32,8 @@ In a group chat, plugins can call `action.GetGroupMessageHistory` to read one pa
 
 Leave `GetGroupMessageHistoryParams.MessageID` empty to get the latest messages. A `Count` of zero uses the backend's default page size. To read older messages, find the earliest message by `Time` in `MessageHistory.Messages` and pass its `MessageID` as a decimal string on the next call. IDs can be negative and their numeric order is unrelated to time.
 
+On success, `MessageHistory.AlonaBotMessageRefs` (`alonabot_message_refs`) lists full references in row order. Use each row’s `MessageRef` (`message_ref`) to identify the corresponding message. Rows without an ID have no reference. The adapter converts decimal string message IDs to exact integers and preserves other extension fields. A private message or a message from another group fails the whole page. Use references only on success. On failure, `CallRaw` can retain the backend’s error object.
+
 The next page may include the starting message. Deduplicate by message ID and stop when a page adds no new messages. Use `GetGroupMessageHistoryDef.CallRaw` to read extra fields from the raw response.
 
 

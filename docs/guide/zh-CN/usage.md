@@ -34,6 +34,8 @@ Core 升级时迁移状态库中的会话记录。若自己的插件或脚本保
 
 首页将 `GetGroupMessageHistoryParams.MessageID` 留空，读取最新消息。`Count` 为 0 时使用实现端默认条数。续页时，在 `MessageHistory.Messages` 中按 `Time` 找到最早的消息，将它的 `MessageID` 转成十进制字符串传给下一次调用。消息 ID 可为负数，大小与时间先后无关。
 
+成功时，`MessageHistory.AlonaBotMessageRefs`（`alonabot_message_refs`）按行序列出完整句柄。通过每行的 `MessageRef`（`message_ref`）关联消息，缺少 ID 的行没有句柄。适配器将十进制字符串消息 ID 转为精确整数，保留其他扩展字段。若实现端返回其他群或私聊的消息，整页查询失败。仅在调用成功时使用句柄，失败时 `CallRaw` 可保留实现端返回的错误对象。
+
 下一页可能包含起点消息。按消息 ID 去重，遇到没有新消息的页面就停止。需要实现端额外字段时，使用 `GetGroupMessageHistoryDef.CallRaw` 读取原始结果。
 
 

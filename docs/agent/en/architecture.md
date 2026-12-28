@@ -39,7 +39,7 @@ A definite platform rejection differs from an unconfirmed outcome after a write.
 
 ## Group history action
 
-The [action registry](../../../internal/outbound/action/register.go) binds `GetGroupMessageHistoryDef` to the `Group` policy, which gets the group ID from the trusted session. [Dispatch](../../../internal/outbound/action/dispatch.go) sends the optional signed message ID as both `message_id` and `message_seq`. Responses follow the same raw message path as `get_msg`. Plugins [page by message time](../../guide/en/usage.md#query-group-history). [IsActionUnsupported](../../../internal/protocol/history.go) identifies missing-action responses.
+The [action registry](../../../internal/outbound/action/register.go) binds `GetGroupMessageHistoryDef` to the `Group` policy, which gets the group ID from the trusted session. [Dispatch](../../../internal/outbound/action/dispatch.go) sends the optional signed message ID as both `message_id` and `message_seq`. The [group history handler](../../../internal/outbound/action/history.go) checks the group and message type across the page after synchronous success. It builds references from the trusted session and signed message IDs. Plugins [page by message time](../../guide/en/usage.md#query-group-history). [IsActionUnsupported](../../../internal/protocol/history.go) identifies missing-action responses.
 
 
 ## Extension event projection
