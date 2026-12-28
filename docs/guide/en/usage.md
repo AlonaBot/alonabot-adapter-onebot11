@@ -186,6 +186,12 @@ sentences := action.SplitSentences(text)
 
 `ButtonsText` retains labels and URLs, and marks callback buttons as unavailable for interaction. `SplitSentences` splits once at sentence-ending punctuation or newlines; concatenating all results reproduces the original text. Sending still uses `Send` / `Stream`.
 
+## Group members and honors
+
+`action.GetGroupShutList(c, action.GetGroupShutListParams{})` returns user IDs, nicknames and mute expiration times in Unix seconds. Agent calls require a group or Core administrator. Use `action.GetGroupHonorInfo(c, action.GetGroupHonorInfoParams{Type: "all"})` for honors. `CurrentTalkative` is `nil` when absent. NapCat may return empty lists on upstream errors; this does not prove that no member is muted or recognized.
+
+Call `payload.GroupCard()` in the existing `event.Notice` handler for `group_card`. Other notices return `(nil, nil)`. An empty `CardNew` means the card was cleared, unlike a missing field. No second event is emitted.
+
 ## Current group files
 
 `c` supplies the trusted group. Verify `folderID`, `fileID` and uploader before choosing among duplicate names. `useLink` consumes the temporary URL. Request a fresh link after expiry.
@@ -198,6 +204,10 @@ sentences := action.SplitSentences(text)
 | `create_group_file_folder` | Write | `{"name":"test"}` |
 | `delete_group_folder` | Destructive | `{"folder_id":"d"}` |
 | `delete_group_file` | Destructive | `{"file_id":"f","busid":102}` |
+| `move_group_file` | Write | `{"file_id":"f","current_parent_directory":"/","target_parent_directory":"d"}` |
+| `rename_group_file` | Write | `{"file_id":"f","current_parent_directory":"d","new_name":"notes.txt"}` |
+
+Use IDs from the current group and implementation with `action.MoveGroupFile` and `action.RenameGroupFile`. Use `/` for the root. Agent calls require a group or Core administrator. Moves check the implementation on the same connection before writing; unknown implementations are rejected. SnowLuma moves may return `null` on success. NapCat moves and both rename actions require `ok: true`. Check the listing after uncertain results; writes are not retried.
 
 ```go
 quota, err := action.GetGroupFileSystemInfo(c, action.GetGroupFileSystemInfoParams{})

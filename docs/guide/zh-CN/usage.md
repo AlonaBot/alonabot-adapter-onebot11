@@ -174,6 +174,12 @@ sentences := action.SplitSentences(text)
 
 `ButtonsText` 保留标签和 URL，并给回调按钮添加「无法交互」提示。`SplitSentences` 一次性按句末标点或换行切分，连接全部结果可还原原文；发送仍使用既有 `Send` / `Stream`。
 
+## 当前群成员与荣誉
+
+`action.GetGroupShutList(c, action.GetGroupShutListParams{})` 返回成员编号、昵称和禁言到期时间（Unix 秒）。Agent 调用需群管理员或 Core 管理员权限。`action.GetGroupHonorInfo(c, action.GetGroupHonorInfoParams{Type: "all"})` 查询群荣誉，未设置当前龙王时 `CurrentTalkative` 为 `nil`。NapCat 可能在上游读取失败时返回空列表，不能据此认定群内无人被禁言或获得荣誉。
+
+在现有 `event.Notice` 回调中调用 `payload.GroupCard()` 读取 `group_card`。其他通知返回 `(nil, nil)`；名片可清空，`CardNew` 为空字符串与字段缺失不同。不额外分发第二条事件。
+
 ## 当前群文件
 
 `c` 提供可信群会话。先核实 `folderID`、`fileID` 和上传人，同名文件按目录与 ID 区分。`useLink` 代表调用方处理临时链接的函数。链接过期后重新取址。
@@ -186,6 +192,10 @@ sentences := action.SplitSentences(text)
 | `create_group_file_folder` | Write | `{"name":"test"}` |
 | `delete_group_folder` | Destructive | `{"folder_id":"d"}` |
 | `delete_group_file` | Destructive | `{"file_id":"f","busid":102}` |
+| `move_group_file` | Write | `{"file_id":"f","current_parent_directory":"/","target_parent_directory":"d"}` |
+| `rename_group_file` | Write | `{"file_id":"f","current_parent_directory":"d","new_name":"notes.txt"}` |
+
+`action.MoveGroupFile` 和 `action.RenameGroupFile` 仅使用当前群和当前协议端的标识，根目录填 `/`。Agent 调用需群管理员或 Core 管理员权限。移动前在同一连接核对实现端，未知实现不试写。SnowLuma 移动成功可返回 `null`，NapCat 移动和两端重命名均要求 `ok: true`。未确认时先查目录，不自动重发。
 
 ```go
 quota, err := action.GetGroupFileSystemInfo(c, action.GetGroupFileSystemInfoParams{})

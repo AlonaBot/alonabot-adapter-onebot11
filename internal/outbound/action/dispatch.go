@@ -51,6 +51,10 @@ func dispatch(ctx context.Context, instanceID, to, endpoint string, params any, 
 		return groupHistory(ctx, to, endpoint, args, call)
 	}
 
+	switch endpoint {
+	case obaction.GetGroupShutListDef.LocalName(), obaction.GetGroupHonorInfoDef.LocalName():
+		return groupMembers(ctx, endpoint, args, call)
+	}
 	if protocol.IsGroupFileAction(endpoint) {
 		return groupFiles(ctx, endpoint, args, call)
 	}

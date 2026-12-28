@@ -7,6 +7,10 @@
     "get_group_root_files.description": "List the current group root directory. Results may be incomplete",
     "get_group_files_by_folder.description": "List entries by folder ID in this group. Results may be incomplete",
     "create_group_file_folder.description": "Create a folder at the root of this group",
+    "move_group_file.description": "Move a file to another folder in the current group",
+    "rename_group_file.description": "Rename a file by file and folder ID in the current group",
+    "get_group_shut_list.description": "List muted group members and their mute expiration times",
+    "get_group_honor_info.description": "Read group honors and the current top contributor",
     "delete_group_folder.description": "Delete a folder by ID in this group, potentially including its contents",
     "delete_group_file.description": "Delete a verified file by ID in this group"
   }

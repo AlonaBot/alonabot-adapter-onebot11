@@ -6,19 +6,83 @@ import (
 	"slices"
 	"strings"
 
+	sdkaction "github.com/AlonaBot/AlonaBot/sdk/action"
+	"github.com/AlonaBot/AlonaBot/sdk/adapter"
 	"github.com/AlonaBot/AlonaBot/sdk/errcode"
 	obaction "github.com/AlonaBot/alonabot-adapter-onebot11/action"
 	"github.com/AlonaBot/alonabot-adapter-onebot11/internal/client"
 	"github.com/AlonaBot/alonabot-adapter-onebot11/internal/protocol"
 )
 
+// moveGroupFile 在同一条已核验的连接上确定目录参数并执行一次移动，避免重连后方言变化。
+func (r Runtime[I]) moveGroupFile(i I, ctx context.Context, target adapter.ChatTarget, p obaction.MoveGroupFileParams) (*sdkaction.Result[*obaction.GroupFileChange], error) {
+	// 1. 文件标识只在当前实现端有效，群号来自可信会话。
+	args := map[string]any{"file_id": p.FileID}
+	endpoint, failure := Group(r.InstanceID(i), target.SID, obaction.MoveGroupFileDef.LocalName(), args)
+	if failure != nil {
+		return nil, failure
+	}
+	if strings.TrimSpace(p.FileID) == "" || strings.TrimSpace(p.CurrentParentDirectory) == "" || strings.TrimSpace(p.TargetParentDirectory) == "" || p.CurrentParentDirectory == p.TargetParentDirectory {
+		return nil, errcode.InvalidArgument.New("expected a file ID and distinct source and target folders")
+	}
+
+	// 2. 两端目录字段不兼容，未知实现不试写。
+	call, failure := r.Sync(i)
+	if failure != nil {
+		return nil, failure
+	}
+	version, err := call(ctx, versionInfoAction, nil)
+	if err != nil {
+		return nil, protocol.MapError(err)
+	}
+	var app struct {
+		Name string `json:"app_name"`
+	}
+	if json.Unmarshal(version, &app) != nil || app.Name == "" {
+		return nil, errcode.Unavailable.New("missing onebot implementation name")
+	}
+	switch app.Name {
+	case "NapCat.Onebot", "NapCatQQ", "NapCat":
+		args["current_parent_directory"], args["target_parent_directory"] = p.CurrentParentDirectory, p.TargetParentDirectory
+	case snowLumaAppName:
+		args["parent_directory"], args["target_directory"] = p.CurrentParentDirectory, p.TargetParentDirectory
+	default:
+		return nil, errcode.Unsupported.New("unknown onebot group file move parameters")
+	}
+
+	// 3. 只有 SnowLuma 的移动允许同步空回执；失败或未确认均不换参数重试。
+	raw, err := call(ctx, endpoint, args)
+	failure = protocol.MapError(err)
+	if failure == nil && (app.Name != snowLumaAppName || string(raw) != "null") {
+		failure = checkFileChange(raw)
+	}
+	return response[*obaction.GroupFileChange](raw, failure)
+}
+
+// checkFileChange 区分明确拒绝与缺失确认，避免把空对象解释为成功。
+func checkFileChange(raw json.RawMessage) *errcode.Error {
+	var ack struct {
+		OK *bool `json:"ok"`
+	}
+	if json.Unmarshal(raw, &ack) != nil || ack.OK == nil {
+		return errcode.Unavailable.New("missing onebot group file confirmation")
+	}
+	if !*ack.OK {
+		return errcode.FailedPrecondition.New("onebot group file change rejected")
+	}
+	return nil
+}
+
 // groupFiles 校验目标标识并要求同步回执，保留失败或不完整的原始数据。
 func groupFiles(ctx context.Context, endpoint string, args map[string]any, call Call) (json.RawMessage, *errcode.Error) {
 	// 1. 空目录标识会让部分实现端回到根目录。
-	for _, key := range []string{"name", "folder_id", "file_id"} {
+	for _, key := range []string{"name", "folder_id", "file_id", "current_parent_directory", "new_name"} {
 		if value, ok := args[key].(string); ok && strings.TrimSpace(value) == "" {
 			return nil, errcode.InvalidArgument.New("empty onebot " + key)
 		}
+	}
+	if name, ok := args["new_name"].(string); ok && (strings.ContainsAny(name, "/\\\x00") || name == "." || name == "..") {
+		return nil, errcode.InvalidArgument.New("expected a file name, not a path")
 	}
 	if endpoint == obaction.DeleteGroupFolderDef.LocalName() && args["folder_id"] == "/" {
 		return nil, errcode.InvalidArgument.New("cannot delete the group root folder")
@@ -51,6 +115,8 @@ func checkGroupFiles(endpoint string, args map[string]any, raw json.RawMessage) 
 		if listing.Files == nil || listing.Folders == nil {
 			return errcode.Unavailable.New("incomplete onebot group file listing")
 		}
+	case obaction.RenameGroupFileDef.LocalName():
+		return checkFileChange(raw)
 	case obaction.DeleteGroupFileDef.LocalName():
 		var deletion obaction.DeletedGroupFile
 		if err := json.Unmarshal(raw, &deletion); err != nil {

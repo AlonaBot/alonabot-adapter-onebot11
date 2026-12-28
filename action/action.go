@@ -47,6 +47,12 @@ var SetGroupLeaveDef, SetGroupLeave = sdkaction.Chat[SetGroupLeaveParams, *Recei
 var GetGroupInfoDef, GetGroupInfo = sdkaction.Chat[GetGroupInfoParams, Group](OneBot11).Name("get_group_info").
 	Description("获取当前群的名称、成员数和人数上限").Example(GetGroupInfoParams{NoCache: true}).Effect(sdkaction.ReadOnly).ChatTypes(sdkmessage.ChatGroup).Export()
 
+// GetGroupShutListDef 查询当前群的禁言名单。
+var GetGroupShutListDef, GetGroupShutList = sdkaction.Chat[GetGroupShutListParams, []MutedMember](OneBot11).Name("get_group_shut_list").Description(actionText("get_group_shut_list.description")).Effect(sdkaction.ReadOnly).Permission(groupManager).ChatTypes(sdkmessage.ChatGroup).Export()
+
+// GetGroupHonorInfoDef 按类别查询当前群荣誉。
+var GetGroupHonorInfoDef, GetGroupHonorInfo = sdkaction.Chat[GetGroupHonorInfoParams, GroupHonor](OneBot11).Name("get_group_honor_info").Description(actionText("get_group_honor_info.description")).Effect(sdkaction.ReadOnly).ChatTypes(sdkmessage.ChatGroup).Export()
+
 // GetGroupMemberInfoDef 查询指定的群成员。
 var GetGroupMemberInfoDef, GetGroupMemberInfo = sdkaction.Chat[GetGroupMemberInfoParams, Member](OneBot11).Name("get_group_member_info").Description("获取当前群中指定成员的资料").Effect(sdkaction.ReadOnly).ChatTypes(sdkmessage.ChatGroup).Export()
 
@@ -97,6 +103,12 @@ var GetGroupFilesByFolderDef, GetGroupFilesByFolder = sdkaction.Chat[GetGroupFil
 
 // CreateGroupFileFolderDef 在当前群根目录创建文件夹。
 var CreateGroupFileFolderDef, CreateGroupFileFolder = sdkaction.Chat[CreateGroupFileFolderParams, *CreatedGroupFolder](OneBot11).ChatTypes(sdkmessage.ChatGroup).Name("create_group_file_folder").Description(actionText("create_group_file_folder.description")).Effect(sdkaction.Write).Export()
+
+// MoveGroupFileDef 按文件和目录 ID 在当前群内移动文件。
+var MoveGroupFileDef, MoveGroupFile = sdkaction.Chat[MoveGroupFileParams, *GroupFileChange](OneBot11).ChatTypes(sdkmessage.ChatGroup).Name("move_group_file").Description(actionText("move_group_file.description")).Effect(sdkaction.Write).Permission(groupManager).Export()
+
+// RenameGroupFileDef 在文件所在目录重命名当前群文件。
+var RenameGroupFileDef, RenameGroupFile = sdkaction.Chat[RenameGroupFileParams, *GroupFileChange](OneBot11).ChatTypes(sdkmessage.ChatGroup).Name("rename_group_file").Description(actionText("rename_group_file.description")).Effect(sdkaction.Write).Permission(groupManager).Export()
 
 // DeleteGroupFolderDef 按 ID 删除当前群文件夹，可能连同内容一起删除。
 var DeleteGroupFolderDef, DeleteGroupFolder = sdkaction.Chat[DeleteGroupFolderParams, *GroupFileReceipt](OneBot11).ChatTypes(sdkmessage.ChatGroup).Name("delete_group_folder").Description(actionText("delete_group_folder.description")).Effect(sdkaction.Destructive).Export()
