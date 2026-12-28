@@ -2,6 +2,9 @@
   "messages": {
     "poke.description": "在群里戳一戳指定成员，或在私聊中戳一戳对方",
     "get_group_msg_history.description": "读取当前群的一页历史消息",
+    "get_friend_msg_history.description": "读取当前私聊的一页历史消息",
+    "remove_reaction.description": "撤销当前账号在指定消息上的 QQ 表情回应",
+    "get_reaction_users.description": "查询当前群消息中指定表情的回应者，结果可能来自缓存或不完整",
     "buttons.callback_unavailable": "（回调按钮，无法交互）",
     "get_group_file_system_info.description": "查询当前群文件数和容量（字节）",
     "get_group_root_files.description": "列出当前群根目录，结果可能不完整",

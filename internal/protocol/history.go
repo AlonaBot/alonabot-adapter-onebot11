@@ -19,11 +19,20 @@ func IsGroupFileAction(action string) bool {
 	return false
 }
 
-// IsActionUnsupported 按失败回执的动作、错误码和实现端文案判断群历史和群文件动作是否不可用。
+// IsActionUnsupported 按失败回执的动作、错误码和实现端文案判断消息和群文件动作是否不可用。
 func IsActionUnsupported(action string, retcode int, message, wording string) bool {
+	switch action {
+	case "get_emoji_likes", "set_msg_emoji_like", obaction.GetFriendMessageHistoryDef.LocalName():
+		return unsupportedReceipt(retcode, message, wording)
+	}
 	if action != obaction.GetGroupMessageHistoryDef.LocalName() && !IsGroupFileAction(action) && action != obaction.GetGroupFileURLDef.LocalName() {
 		return false
 	}
+	return unsupportedReceipt(retcode, message, wording)
+}
+
+// unsupportedReceipt 仅对已登记的扩展动作识别实现端的缺失回执。
+func unsupportedReceipt(retcode int, message, wording string) bool {
 	if retcode == actionNotFound {
 		return true
 	}

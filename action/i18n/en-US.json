@@ -2,6 +2,9 @@
   "messages": {
     "poke.description": "Poke a specified group member or the other person in the current private chat",
     "get_group_msg_history.description": "Read a page of message history for the current group",
+    "get_friend_msg_history.description": "Read a page of message history for this private chat",
+    "remove_reaction.description": "Remove the current account’s emoji reaction from a message",
+    "get_reaction_users.description": "List users who reacted with an emoji in this group. Results may be cached or incomplete",
     "buttons.callback_unavailable": " (callback button, interaction unavailable)",
     "get_group_file_system_info.description": "Read file counts and storage in bytes for this group",
     "get_group_root_files.description": "List the current group root directory. Results may be incomplete",

@@ -67,6 +67,12 @@ type GetGroupMessageHistoryParams struct {
 	Count     int64  `json:"count,omitempty" jsonschema:"每页消息条数，填正整数。填 0 或省略时使用平台默认值，SnowLuma 默认为 20 条。"`
 }
 
+// GetFriendMessageHistoryParams 指定当前私聊的历史起点和条数，对端由会话确定。
+type GetFriendMessageHistoryParams struct {
+	MessageID string `json:"message_id,omitempty" jsonschema:"当前私聊的平台消息 ID，可为负数。省略取最新消息，续页填上一页最早消息的 ID，起点可能重复。"`
+	Count     int64  `json:"count,omitempty" jsonschema:"每页条数，填正整数。0 或省略时使用平台默认值。"`
+}
+
 // GetMessageParams 保存 get_msg 的参数，数字 ID 采用十进制字符串。
 type GetMessageParams struct {
 	MessageID string `json:"message_id" jsonschema:"取消息事件或发送回执中的 message_id，填十进制字符串，可为负数，勿填消息句柄。"`
@@ -87,6 +93,12 @@ type AddReactionParams struct {
 	MessageID string `json:"message_id" jsonschema:"取当前会话中目标消息的 message_id，填十进制字符串，可为负数，勿填消息句柄。"`
 	EmojiID   string `json:"emoji_id" jsonschema:"平台支持的 QQ 表情回应编号，填无符号十进制字符串，如 76 或 128077，勿直接填表情字符。"`
 }
+
+// RemoveReactionParams 指定要撤销自身回应的消息及 QQ 表情。
+type RemoveReactionParams = AddReactionParams
+
+// GetReactionUsersParams 指定要查询的群消息及 QQ 表情。
+type GetReactionUsersParams = AddReactionParams
 
 // SetFriendAddRequestParams 指定好友申请的处理方式。
 type SetFriendAddRequestParams struct {

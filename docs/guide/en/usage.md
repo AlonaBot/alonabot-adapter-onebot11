@@ -96,7 +96,17 @@ for _, id := range []string{"76", "128077"} {
 }
 ```
 
-This uses the [`set_msg_emoji_like` extension](https://napneko.pages.dev/develop/api/doc#set-msg-emoji-like-设置表情回复), not a standard OneBot 11 action. NapCat confirms success with `result: true`. SnowLuma supports group messages only and returns `data: null` on success; the adapter checks `get_version_info` on the same connection before accepting that response. SnowLuma compatibility was tested against a simulator, not a live QQ account. Availability and supported IDs may vary by implementation and account. The adapter checks that the message belongs to the bound session before adding the reaction. Successful calls are independent; a later failure neither rolls back an earlier emoji nor triggers a retry. This API does not remove or list reactions, or subscribe to reaction events.
+This uses the [`set_msg_emoji_like` extension](https://napneko.pages.dev/develop/api/doc#set-msg-emoji-like-设置表情回复), not a standard OneBot 11 action. NapCat confirms success with `result: true`. SnowLuma supports group messages only and returns `data: null` on success; the adapter checks `get_version_info` on the same connection before accepting that response. SnowLuma compatibility was tested against a simulator, not a live QQ account. Availability and supported IDs may vary by implementation and account. The adapter checks that the message belongs to the bound session before adding the reaction. Successful calls are independent; a later failure neither rolls back an earlier emoji nor triggers a retry.
+
+`action.RemoveReaction(c, action.RemoveReactionParams{MessageID: messageID, EmojiID: "76"})` removes only your own reaction, with the same target checks, acknowledgment rules and no retries. In groups, `action.GetReactionUsers(c, action.GetReactionUsersParams{MessageID: messageID, EmojiID: "76"})` uses `get_emoji_likes` to populate `Users`. Check errors before interpreting an empty list. NapCat may limit the results and SnowLuma may serve cached users. The list guarantees neither exclusivity nor reaction order.
+
+Keep subscribing to `event.Notice` and call `ReactionChanged()` on `event.GenericPayload`. Other notices return `nil, nil`; invalid directions return an error. `Added` normalizes NapCat’s `is_add` and SnowLuma’s `sub_type`. Read emoji IDs from `Likes` and the actor, when available, from the SDK event.
+
+### Query private chat history
+
+In a private chat, `action.GetFriendMessageHistory(c, action.GetFriendMessageHistoryParams{Count: 20})` reads only the current peer’s conversation. Omit `MessageID` for the latest page. For older messages pass the earliest nonzero platform ID on the page (possibly negative) as the anchor. The adapter sends both NapCat’s `message_seq` and SnowLuma’s `message_id`, leaving direction at each implementation’s default. Deduplicate repeated anchors by ID and stop when there are no new messages.
+
+This requires `get_friend_msg_history` and, for anchors, `get_msg`. The adapter verifies each row against the private peer before issuing `MessageRef`. If a bot-sent row lacks `target_id`, verification fails and the entire page is rejected without exposing the raw conversation. Tested with a simulator only, not a live QQ account.
 
 ### Set or clear a member's special title
 

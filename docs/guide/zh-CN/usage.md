@@ -86,7 +86,17 @@ for _, id := range []string{"76", "128077"} {
 }
 ```
 
-这使用 [`set_msg_emoji_like` 扩展](https://napneko.pages.dev/develop/api/doc#set-msg-emoji-like-设置表情回复)，并非 OneBot 11 标准动作。NapCat 成功回执包含 `result: true`；SnowLuma 仅支持群消息，成功时返回 `data: null`，适配器在同一连接上核对 `get_version_info` 后才接受该回执。SnowLuma 兼容性已用模拟端验证，未连接真实 QQ 账号；其他实现、账号与表情编号的支持情况可能不同。适配器在添加前核对消息是否属于绑定会话。各次调用独立，后续失败不会回滚已添加的表情，也不会自动重试。此接口不删除或查询表情，也不订阅表情事件。
+这使用 [`set_msg_emoji_like` 扩展](https://napneko.pages.dev/develop/api/doc#set-msg-emoji-like-设置表情回复)，并非 OneBot 11 标准动作。NapCat 成功回执包含 `result: true`；SnowLuma 仅支持群消息，成功时返回 `data: null`，适配器在同一连接上核对 `get_version_info` 后才接受该回执。SnowLuma 兼容性已用模拟端验证，未连接真实 QQ 账号；其他实现、账号与表情编号的支持情况可能不同。适配器在添加前核对消息是否属于绑定会话。各次调用独立，后续失败不会回滚已添加的表情，也不会自动重试。
+
+`action.RemoveReaction(c, action.RemoveReactionParams{MessageID: messageID, EmojiID: "76"})` 只撤销自己的回应，使用相同的归属校验、确认和不重试规则。群内调用 `action.GetReactionUsers(c, action.GetReactionUsersParams{MessageID: messageID, EmojiID: "76"})` 经 `get_emoji_likes` 读取 `Users`。先检查错误，不能把失败当作无人回应。NapCat 可能限制条数，SnowLuma 可能返回缓存；列表不能证明独占或回应顺序。
+
+沿用 `event.Notice` 订阅，对 `event.GenericPayload` 调用 `ReactionChanged()`。非表情通知返回 `nil, nil`，无效方向返回错误。成功时 `Added` 统一 NapCat 的 `is_add` 和 SnowLuma 的 `sub_type`；遍历 `Likes` 读取表情编号，操作者从 SDK 事件读取，可能缺失。
+
+### 查询私聊历史
+
+在私聊中调用 `action.GetFriendMessageHistory(c, action.GetFriendMessageHistoryParams{Count: 20})`，只读取当前对端。首屏省略 `MessageID`，续页传本页最早消息的非零平台 ID（可为负）。同时传给 NapCat 的 `message_seq` 和 SnowLuma 的 `message_id`，沿用各端默认方向；起点可能重复，按 ID 去重，无新消息时停止。
+
+实现端须支持 `get_friend_msg_history`，续页还需 `get_msg` 核验起点。适配器按私聊对端逐条核验后生成 `MessageRef`。机器人发出的消息缺 `target_id` 时无法核验，整页报错，不返回私聊原文。仅用模拟端验证，未连接真实 QQ。
 
 ### 设置或清除成员专属头衔
 

@@ -70,7 +70,7 @@ func TestReactionConnection(t *testing.T) {
 					}
 				}, nil
 			}
-			raw, failure := addReaction(context.Background(), instance, account, tc.target, obaction.AddReactionParams{MessageID: "-42", EmojiID: tc.emoji}, pin)
+			raw, failure := setReaction(context.Background(), instance, account, tc.target, obaction.AddReactionParams{MessageID: "-42", EmojiID: tc.emoji}, true, pin)
 			if failure == nil && tc.wantCode != 0 || failure != nil && failure.Code != tc.wantCode {
 				t.Fatalf("error=%v，期望错误码 %v", failure, tc.wantCode)
 			}
