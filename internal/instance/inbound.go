@@ -145,6 +145,6 @@ func (i *instance) normalize(ctx context.Context, raw json.RawMessage) (*msg.Eve
 // ignore 统计不支持的上报类别，并记录脱敏后的类别。
 func (i *instance) ignore(post inbound.Post) {
 	i.ignored++
-	slog.Debug("onebot event ignored: unsupported category", "adapter_instance_id", i.id,
+	slog.Debug("onebot event ignored: unsupported category", "instance_id", i.id,
 		"post_type", i.config.Redact.Replace(post.PostType), "notice_type", i.config.Redact.Replace(post.NoticeType), "ignored", i.ignored)
 }

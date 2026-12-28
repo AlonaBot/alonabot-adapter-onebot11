@@ -42,7 +42,7 @@ func (i *instance) readConnection(source *receiveConnection) {
 	conn := source.wire.Conn
 	defer func() {
 		if err := conn.CloseNow(); err != nil {
-			slog.Debug("onebot websocket read cleanup failed", "adapter_instance_id", i.id, "error", i.config.SafeError(err))
+			slog.Debug("onebot websocket read cleanup failed", "instance_id", i.id, "error", i.config.SafeError(err))
 		}
 	}()
 	defer func() { i.disconnect(source, readError) }()
@@ -85,7 +85,7 @@ func (i *instance) readConnection(source *receiveConnection) {
 				continue
 			}
 			if meta.Event == "lifecycle" && meta.SubType == "connect" {
-				slog.Debug("onebot lifecycle connected", "adapter_instance_id", i.id)
+				slog.Debug("onebot lifecycle connected", "instance_id", i.id)
 			}
 			continue
 		}

@@ -117,7 +117,7 @@ func (i *instance) maintainConnection(source *receiveConnection) {
 		i.publishLogin(source, account)
 		source.valid = true
 		close(source.checked)
-		slog.Debug("reconnected onebot websocket", "adapter_instance_id", i.id, "url", i.config.SafeURL)
+		slog.Debug("reconnected onebot websocket", "instance_id", i.id, "url", i.config.SafeURL)
 		i.reportConnection(nil)
 		backoff = initialReconnectBackoff
 		<-source.readDone

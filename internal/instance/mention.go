@@ -79,7 +79,7 @@ func (i *instance) toMe(ctx context.Context, accountID string, private bool, cha
 		}
 		_, platformID, err := msg.ParseRef(reference.Ref)
 		if err != nil {
-			slog.Debug("onebot reference skipped: invalid reference", "adapter_instance_id", i.id, "error", i.config.SafeError(err))
+			slog.Debug("onebot reference skipped: invalid reference", "instance_id", i.id, "error", i.config.SafeError(err))
 			continue
 		}
 		var message struct {
@@ -88,11 +88,11 @@ func (i *instance) toMe(ctx context.Context, accountID string, private bool, cha
 			} `json:"sender"`
 		}
 		if err := i.call(ctx, "get_msg", map[string]any{"message_id": json.Number(platformID)}, &message); err != nil {
-			slog.Debug("onebot get_msg failed", "adapter_instance_id", i.id, "error", i.config.SafeError(err))
+			slog.Debug("onebot get_msg failed", "instance_id", i.id, "error", i.config.SafeError(err))
 			continue
 		}
 		if message.Sender.UserID == nil {
-			slog.Debug("onebot get_msg response has no sender user_id", "adapter_instance_id", i.id)
+			slog.Debug("onebot get_msg response has no sender user_id", "instance_id", i.id)
 			continue
 		}
 		if strconv.FormatInt(*message.Sender.UserID, 10) == accountID {

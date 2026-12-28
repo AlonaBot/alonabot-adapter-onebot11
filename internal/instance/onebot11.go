@@ -142,7 +142,7 @@ func (a *Adapter) Start(ctx *adapter.Context) (*instance, error) {
 	// 3. 登录成功后才启动生命周期管理，Start 失败由 Core 决定是否重试。
 	go i.deliverEvents()
 	go i.maintainConnection(source)
-	slog.Debug("connected onebot websocket", "adapter_instance_id", i.id, "url", config.SafeURL)
+	slog.Debug("connected onebot websocket", "instance_id", i.id, "url", config.SafeURL)
 	return i, nil
 }
 
@@ -209,7 +209,7 @@ func (i *instance) stopReceive() {
 
 	if source != nil {
 		if err := source.wire.Conn.CloseNow(); err != nil {
-			slog.Debug("onebot websocket shutdown close failed", "adapter_instance_id", i.id, "error", i.config.SafeError(err))
+			slog.Debug("onebot websocket shutdown close failed", "instance_id", i.id, "error", i.config.SafeError(err))
 		}
 	}
 }

@@ -102,7 +102,7 @@ func (i *instance) maintainReverse() {
 			slog.Warn(fmt.Sprintf("OneBot11 %s reverse login rejected: %v", i.id, err), "instance_id", i.id, "error", err)
 			i.reportConnection(err)
 			if err := source.wire.Conn.CloseNow(); err != nil {
-				slog.Debug("rejected onebot websocket close failed", "adapter_instance_id", i.id, "error", i.config.SafeError(err))
+				slog.Debug("rejected onebot websocket close failed", "instance_id", i.id, "error", i.config.SafeError(err))
 			}
 		}
 		source.valid = valid
