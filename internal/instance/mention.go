@@ -3,6 +3,7 @@ package instance
 import (
 	"context"
 	"encoding/json"
+	"fmt"
 	"log/slog"
 	"strconv"
 
@@ -41,14 +42,14 @@ func (i *instance) enrichMentions(ctx context.Context, account adapter.Account, 
 				params["group_id"] = *post.GroupID
 			}
 			if err := i.call(ctx, action, params, &user); err != nil {
-				slog.Warn("onebot mention display lookup failed", "adapter_instance_id", i.id, "user_id", mention.ExternalUserID, "error", i.config.SafeError(err))
+				slog.Warn(fmt.Sprintf("OneBot11 %s mention display lookup failed (user_id=%v): %v", i.id, mention.ExternalUserID, i.config.SafeError(err)), "instance_id", i.id, "user_id", mention.ExternalUserID, "error", i.config.SafeError(err))
 			} else {
 				name = user.Card
 				if name == "" {
 					name = user.Nickname
 				}
 				if name == "" {
-					slog.Warn("onebot mention display lookup returned no name", "adapter_instance_id", i.id, "user_id", mention.ExternalUserID)
+					slog.Warn(fmt.Sprintf("OneBot11 %s mention display lookup returned no name (user_id=%v)", i.id, mention.ExternalUserID), "instance_id", i.id, "user_id", mention.ExternalUserID)
 				}
 			}
 			names[mention.ExternalUserID] = name
@@ -78,7 +79,7 @@ func (i *instance) toMe(ctx context.Context, accountID string, private bool, cha
 		}
 		_, platformID, err := msg.ParseRef(reference.Ref)
 		if err != nil {
-			slog.Debug("onebot reference skipped: invalid reference", "adapter_instance_id", i.id, "error", i.config.SafeError(err))
+			slog.Debug("onebot reference skipped: invalid reference", "instance_id", i.id, "error", i.config.SafeError(err))
 			continue
 		}
 		var message struct {
@@ -87,11 +88,11 @@ func (i *instance) toMe(ctx context.Context, accountID string, private bool, cha
 			} `json:"sender"`
 		}
 		if err := i.call(ctx, "get_msg", map[string]any{"message_id": json.Number(platformID)}, &message); err != nil {
-			slog.Debug("onebot get_msg failed", "adapter_instance_id", i.id, "error", i.config.SafeError(err))
+			slog.Debug("onebot get_msg failed", "instance_id", i.id, "error", i.config.SafeError(err))
 			continue
 		}
 		if message.Sender.UserID == nil {
-			slog.Debug("onebot get_msg response has no sender user_id", "adapter_instance_id", i.id)
+			slog.Debug("onebot get_msg response has no sender user_id", "instance_id", i.id)
 			continue
 		}
 		if strconv.FormatInt(*message.Sender.UserID, 10) == accountID {

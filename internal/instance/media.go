@@ -3,6 +3,7 @@ package instance
 import (
 	"context"
 	"encoding/json"
+	"fmt"
 	"log/slog"
 	"strings"
 
@@ -29,7 +30,7 @@ func (i *instance) ReadPlatformFile(ctx context.Context, fileID string, offset u
 func (i *instance) storeInlineMedia(raw []byte) []byte {
 	raw, err := i.media.Extract(raw)
 	if err != nil {
-		slog.Warn("onebot inline media is not readable", "adapter_instance_id", i.id, "error", err)
+		slog.Warn(fmt.Sprintf("OneBot11 %s inline media is not readable: %v", i.id, err), "instance_id", i.id, "error", err)
 	}
 	return raw
 }
