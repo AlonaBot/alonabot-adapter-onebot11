@@ -44,9 +44,6 @@ func historyReferences(sid string, group json.Number, raw json.RawMessage) (json
 	// 2. 群号由 Group 策略提供，历史行可省略群号和类型。
 	refs := make([]string, 0, len(rows))
 	for i, row := range rows {
-		if row == nil {
-			return nil, fmt.Errorf("messages[%d] is null", i)
-		}
 		clearHistoryReferences(row)
 		if value, ok := row["group_id"]; ok {
 			var id json.Number
