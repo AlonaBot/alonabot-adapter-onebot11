@@ -2,7 +2,7 @@
 
 [简体中文](CONTRIBUTING.zh-CN.md)
 
-Follow this repository's [coding standards](docs/agent/en/standards.md) (synced from Core) and the Core [contribution process](https://github.com/AlonaBot/AlonaBot/blob/main/CONTRIBUTING.md). Submit changes to this component here; larger changes need maintainer agreement on an Issue, and new dependencies need explicit approval.
+Follow this repository's [coding standards](docs/standards/en/README.md) (synced from Core) and the Core [contribution process](https://github.com/AlonaBot/AlonaBot/blob/main/CONTRIBUTING.md). Submit changes to this component here; larger changes need maintainer agreement on an Issue, and new dependencies need explicit approval.
 
 Use Simplified Chinese for code comments, internal maintenance notes, and commit messages; keep logs, errors, identifiers, and CLI output in English. Provide public usage and developer guides in English and Simplified Chinese.
 
@@ -25,7 +25,7 @@ Choose one installation method if you want local checks. pre-commit uses Git's d
 - We recommend `pre-commit install --hook-type pre-commit --hook-type commit-msg` to enable [both staged checks and commit message validation](.pre-commit-config.yaml). For staged checks alone, run `pre-commit install`.
 - For commit message validation alone, run `git config --local core.hooksPath scripts/hooks` to use the [repository hook](scripts/hooks/commit-msg).
 
-[Documentation index](docs/README.md) · [Architecture and import boundaries](docs/agent/en/architecture.md)
+[Documentation index](docs/README.md) · [Architecture and import boundaries](docs/architecture/en/README.md)
 
 ## Component differences
 
@@ -33,8 +33,8 @@ The SDK version is pinned in `go.mod`; Dependabot checks daily and opens `build(
 
 The public entry is `adapter.go`; implementation lives in `internal/`. Preserve public import paths and edit the configuration schema directly; validation does not generate or rewrite it.
 
-See [development](docs/agent/en/development.md) for the exact toolchain and component commands. CI always checks the commit range for whitespace, then selects Go and component checks from changed paths.
+See [development](docs/development/en/README.md) for the exact toolchain and component commands. CI always checks the commit range for whitespace, then selects Go and component checks from changed paths.
 
-Coordinate cross-component behavior changes with the Core maintainers for the component lock and integration checks. [Packaging and releases](docs/agent/en/releasing.md) describes the maintainer workflow.
+Coordinate cross-component behavior changes with the Core maintainers for the component lock and integration checks. [Packaging and releases](docs/development/en/releasing.md) describes the maintainer workflow.
 
 Contributions use the [MIT License](LICENSE).
