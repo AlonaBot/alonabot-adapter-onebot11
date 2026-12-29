@@ -100,13 +100,15 @@ This uses the [`set_msg_emoji_like` extension](https://napneko.pages.dev/develop
 
 `action.RemoveReaction(c, action.RemoveReactionParams{MessageID: messageID, EmojiID: "76"})` removes only your own reaction, with the same target checks, acknowledgment rules and no retries. In groups, `action.GetReactionUsers(c, action.GetReactionUsersParams{MessageID: messageID, EmojiID: "76"})` uses `get_emoji_likes` to populate `Users`. Check errors before interpreting an empty list. NapCat may limit the results and SnowLuma may serve cached users. The list guarantees neither exclusivity nor reaction order.
 
-Keep subscribing to `event.Notice` and call `ReactionChanged()` on `event.GenericPayload`. Other notices return `nil, nil`; invalid directions return an error. `Added` normalizes NapCat’s `is_add` and SnowLuma’s `sub_type`. Read emoji IDs from `Likes` and the actor, when available, from the SDK event.
+Keep subscribing to `event.Notice` and call `ReactionChanged()` on `event.GenericPayload`. Other notices return `nil, nil`; missing or invalid group IDs and ambiguous directions return an error. `Added` normalizes NapCat’s `is_add` and SnowLuma’s `sub_type`. Read emoji IDs from `Likes` and the actor, when available, from the SDK event.
 
 ### Query private chat history
 
-In a private chat, `action.GetFriendMessageHistory(c, action.GetFriendMessageHistoryParams{Count: 20})` reads only the current peer’s conversation. Omit `MessageID` for the latest page. For older messages pass the earliest nonzero platform ID on the page (possibly negative) as the anchor. The adapter sends both NapCat’s `message_seq` and SnowLuma’s `message_id`, leaving direction at each implementation’s default. Deduplicate repeated anchors by ID and stop when there are no new messages.
+In a private chat, `action.GetFriendMessageHistory(c, action.GetFriendMessageHistoryParams{Count: 20})` reads only the current peer’s conversation. Omit `MessageID` for the latest page. For older messages, choose the earliest message by time on this page whose conversation `get_msg` can verify. Pass its nonzero platform ID (possibly negative). The adapter sends both NapCat’s `message_seq` (string) and SnowLuma’s `message_id` (integer), leaving direction at each implementation’s default. Deduplicate repeated anchors by ID and stop if there are no new messages or no verifiable anchor.
 
-This requires `get_friend_msg_history` and, for anchors, `get_msg`. The adapter verifies each row against the private peer before issuing `MessageRef`. If a bot-sent row lacks `target_id`, verification fails and the entire page is rejected without exposing the raw conversation. Tested with a simulator only, not a live QQ account.
+NapCat v4.18.42 omits `target_id` on bot-sent messages in both `get_friend_msg_history` and `get_msg`. **Use a message from the peer as the anchor**, not one of these outgoing messages. For history pages only, the adapter scopes the request to the current peer’s `user_id`. It accepts a missing `target_id` on an outgoing message only if `get_version_info` on the same connection identifies `NapCat.Onebot` and `sender.user_id`, `user_id` and `self_id` all match the logged-in account. This exception never applies to `get_msg`.
+
+A private message with `group_id: null` is treated as having no group ID. Temporary private chats (`sub_type: "group"`, `temp_source: 0`) can include the originating group ID. The adapter still verifies both private chat participants. The adapter returns messages and `MessageRef` values only after verifying the entire page. Conflicting or unverifiable identities cause the whole page to fail without exposing the raw conversation. Tested with a simulator only, not a live QQ account.
 
 ### Set or clear a member's special title
 

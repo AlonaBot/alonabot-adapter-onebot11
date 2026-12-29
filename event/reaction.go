@@ -36,6 +36,7 @@ func (p GenericPayload) ReactionChanged() (*ReactionChangedPayload, error) {
 
 	// 2. NapCat 提供 is_add，SnowLuma 提供 sub_type；两者同时出现时必须一致。
 	var payload struct {
+		GroupID   json.Number `json:"group_id"`
 		MessageID json.Number `json:"message_id"`
 		Added     *bool       `json:"is_add"`
 		SubType   string      `json:"sub_type"`
@@ -43,6 +44,9 @@ func (p GenericPayload) ReactionChanged() (*ReactionChangedPayload, error) {
 	}
 	if err := json.Unmarshal(raw, &payload); err != nil {
 		return nil, fmt.Errorf("decode onebot reaction: %w", err)
+	}
+	if id, err := payload.GroupID.Int64(); err != nil || id <= 0 {
+		return nil, errors.New("invalid onebot reaction group ID")
 	}
 	if payload.SubType != "" {
 		added := payload.SubType == "add"

@@ -90,13 +90,15 @@ for _, id := range []string{"76", "128077"} {
 
 `action.RemoveReaction(c, action.RemoveReactionParams{MessageID: messageID, EmojiID: "76"})` 只撤销自己的回应，使用相同的归属校验、确认和不重试规则。群内调用 `action.GetReactionUsers(c, action.GetReactionUsersParams{MessageID: messageID, EmojiID: "76"})` 经 `get_emoji_likes` 读取 `Users`。先检查错误，不能把失败当作无人回应。NapCat 可能限制条数，SnowLuma 可能返回缓存；列表不能证明独占或回应顺序。
 
-沿用 `event.Notice` 订阅，对 `event.GenericPayload` 调用 `ReactionChanged()`。非表情通知返回 `nil, nil`，无效方向返回错误。成功时 `Added` 统一 NapCat 的 `is_add` 和 SnowLuma 的 `sub_type`；遍历 `Likes` 读取表情编号，操作者从 SDK 事件读取，可能缺失。
+沿用 `event.Notice` 订阅，对 `event.GenericPayload` 调用 `ReactionChanged()`。非表情通知返回 `nil, nil`，群号缺失、无效或方向不明确时返回错误。成功时 `Added` 统一 NapCat 的 `is_add` 和 SnowLuma 的 `sub_type`；遍历 `Likes` 读取表情编号，操作者从 SDK 事件读取，可能缺失。
 
 ### 查询私聊历史
 
-在私聊中调用 `action.GetFriendMessageHistory(c, action.GetFriendMessageHistoryParams{Count: 20})`，只读取当前对端。首屏省略 `MessageID`，续页传本页最早消息的非零平台 ID（可为负）。同时传给 NapCat 的 `message_seq` 和 SnowLuma 的 `message_id`，沿用各端默认方向；起点可能重复，按 ID 去重，无新消息时停止。
+在私聊中调用 `action.GetFriendMessageHistory(c, action.GetFriendMessageHistoryParams{Count: 20})`，只读取当前对端。首屏省略 `MessageID`。续页选择本页时间最早且能通过 `get_msg` 核验归属的消息，传入非零平台 ID（可为负）。适配器同时发送 NapCat 的 `message_seq`（字符串）和 SnowLuma 的 `message_id`（整数），沿用各端默认方向。起点可能重复，按 ID 去重；没有新消息或没有可核验的起点时停止。
 
-实现端须支持 `get_friend_msg_history`，续页还需 `get_msg` 核验起点。适配器按私聊对端逐条核验后生成 `MessageRef`。机器人发出的消息缺 `target_id` 时无法核验，整页报错，不返回私聊原文。仅用模拟端验证，未连接真实 QQ。
+NapCat v4.18.42 的 `get_friend_msg_history` 和 `get_msg` 不提供自发消息的 `target_id`。**续页请选对方发来的消息**，不能用这类自发消息作起点。读取历史页时，适配器已用当前会话的 `user_id` 限定对端；只有在原连接上通过 `get_version_info` 确认是 `NapCat.Onebot`，且自发消息的 `sender.user_id`、`user_id`、`self_id` 都是登录账号，才允许缺少 `target_id`。此例外不适用于 `get_msg`。
+
+私聊消息的 `group_id: null` 等同于未提供。群临时会话（`sub_type: "group"`、`temp_source: 0`）可以带来源群号，仍按私聊双方核验。整页核验通过才返回消息和 `MessageRef`；身份冲突或无法核实时整页报错，不返回私聊原文。仅用模拟端验证，未连接真实 QQ。
 
 ### 设置或清除成员专属头衔
 

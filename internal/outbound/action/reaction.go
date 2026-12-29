@@ -14,9 +14,8 @@ import (
 )
 
 const (
-	setMessageReactionAction = "set_msg_emoji_like"
-	versionInfoAction        = "get_version_info"
-	snowLumaAppName          = "SnowLuma"
+	versionInfoAction = "get_version_info"
+	snowLumaAppName   = "SnowLuma"
 )
 
 // addReaction 只添加当前账号的回应，不改变同一条消息上的其他表情。
@@ -32,7 +31,8 @@ func (r Runtime[I]) removeReaction(i I, ctx context.Context, target adapter.Chat
 // writeReaction 保留有效的对象或空回执，不把畸形平台回执传给 Core 校验。
 func (r Runtime[I]) writeReaction(i I, ctx context.Context, to string, p obaction.AddReactionParams, set bool) (*sdkaction.Result[*obaction.Receipt], error) {
 	raw, failure := setReaction(ctx, r.InstanceID(i), r.AccountID(i), to, p, set, func() (SynchronousCall, *errcode.Error) { return r.Sync(i) })
-	if len(raw) > 0 && raw[0] != '{' && string(raw) != "null" {
+	var receipt obaction.Receipt
+	if failure != nil && len(raw) > 0 && json.Unmarshal(raw, &receipt) != nil {
 		raw = nil
 	}
 	return response[*obaction.Receipt](raw, failure)
@@ -41,14 +41,17 @@ func (r Runtime[I]) writeReaction(i I, ctx context.Context, to string, p obactio
 // reactionUsers 查询指定表情的参与者，不把缺失或畸形列表当作无人回应。
 func (r Runtime[I]) reactionUsers(i I, ctx context.Context, target adapter.ChatTarget, p obaction.GetReactionUsersParams) (*sdkaction.Result[obaction.ReactionUsers], error) {
 	// 1. 查询和归属校验必须使用同一条连接。
-	if _, chatType, _, _, _ := message.ParseSID(target.SID); chatType != message.ChatGroup {
+	if _, err := protocol.TargetParams(r.InstanceID(i), target.SID); err != nil {
+		return nil, protocol.MapError(err)
+	}
+	if target.ChatType != message.ChatGroup {
 		return nil, errcode.Unsupported.New("reaction users require a group chat")
 	}
-	call, _, failure := reactionTarget(ctx, r.InstanceID(i), r.AccountID(i), target.SID, p, func() (SynchronousCall, *errcode.Error) { return r.Sync(i) })
+	call, _, failure := reactionTarget(ctx, r.AccountID(i), target.SID, p, func() (SynchronousCall, *errcode.Error) { return r.Sync(i) })
 	if failure != nil {
 		return nil, failure
 	}
-	raw, err := call(ctx, "get_emoji_likes", p)
+	raw, err := call(ctx, protocol.GetReactionUsersAction, p)
 	if err != nil {
 		return nil, protocol.MapError(err)
 	}
@@ -67,12 +70,9 @@ func (r Runtime[I]) reactionUsers(i I, ctx context.Context, target adapter.ChatT
 	return response[obaction.ReactionUsers](raw, nil)
 }
 
-// reactionTarget 在固定连接前检查参数，再在返回的连接上确认目标消息。
-func reactionTarget(ctx context.Context, instanceID, accountID, to string, params obaction.AddReactionParams, pin func() (SynchronousCall, *errcode.Error)) (SynchronousCall, int64, *errcode.Error) {
-	// 1. 先校验可信会话和十进制编号。OneBot 消息 ID 可以为负数。
-	if _, err := protocol.TargetParams(instanceID, to); err != nil {
-		return nil, 0, protocol.MapError(err)
-	}
+// reactionTarget 在调用方已核验的会话内检查参数，再在返回的连接上确认目标消息。
+func reactionTarget(ctx context.Context, accountID, to string, params obaction.AddReactionParams, pin func() (SynchronousCall, *errcode.Error)) (SynchronousCall, int64, *errcode.Error) {
+	// 1. 先校验十进制编号。OneBot 消息 ID 可以为负数。
 	id, failure := parseMessageID(params.MessageID)
 	if failure != nil {
 		return nil, 0, failure
@@ -109,7 +109,10 @@ func verifyMessage(ctx context.Context, call SynchronousCall, id int64, to, acco
 // setReaction 在同一连接完成归属核验和写入；无法确认时不重发。
 func setReaction(ctx context.Context, instanceID, accountID, to string, params obaction.AddReactionParams, set bool, pin func() (SynchronousCall, *errcode.Error)) (json.RawMessage, *errcode.Error) {
 	// 1. 确认目标归属后再写入。
-	call, id, failure := reactionTarget(ctx, instanceID, accountID, to, params, pin)
+	if _, err := protocol.TargetParams(instanceID, to); err != nil {
+		return nil, protocol.MapError(err)
+	}
+	call, id, failure := reactionTarget(ctx, accountID, to, params, pin)
 	if failure != nil {
 		return nil, failure
 	}
@@ -118,7 +121,7 @@ func setReaction(ctx context.Context, instanceID, accountID, to string, params o
 		EmojiID   string `json:"emoji_id"`
 		Set       bool   `json:"set"`
 	}{MessageID: id, EmojiID: params.EmojiID, Set: set}
-	result, err := call(ctx, setMessageReactionAction, wire)
+	result, err := call(ctx, protocol.SetMessageReactionAction, wire)
 	if err != nil {
 		return result, protocol.MapError(err)
 	}
@@ -127,9 +130,7 @@ func setReaction(ctx context.Context, instanceID, accountID, to string, params o
 	if string(result) == "null" {
 		return result, confirmSnowLumaReaction(ctx, call, to)
 	}
-	var ack struct {
-		Result *bool `json:"result"`
-	}
+	var ack obaction.Receipt
 	if err := json.Unmarshal(result, &ack); err != nil || ack.Result == nil {
 		return result, errcode.Unavailable.New("onebot reaction response has no result")
 	}

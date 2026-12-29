@@ -55,41 +55,42 @@ func (r Runtime[I]) friendHistory(i I, ctx context.Context, target adapter.ChatT
 		return nil, protocol.MapError(err)
 	}
 
-	// 3. 私聊整页核验通过后才签发句柄，拒绝其他会话或缺少收件人的自发消息。
-	page, err := historyReferences(target.SID, raw, func(row map[string]json.RawMessage) error { return checkPrivateRow(row, peer.String(), account) })
+	// 3. 先排除整页中的身份冲突。仅在自发消息缺收件人时，在原连接上核实一次实现端。
+	chat := privateHistoryTarget{peer: peer.String(), account: account}
+	page, err := historyReferences(target.SID, raw, chat.checkRow)
 	if err != nil {
 		return nil, errcode.Unavailable.New("invalid onebot private history: " + err.Error())
+	}
+	if chat.needsNapCat {
+		rawVersion, err := call(ctx, versionInfoAction, nil)
+		if err != nil {
+			return nil, protocol.MapError(err)
+		}
+		var version struct {
+			AppName string `json:"app_name"`
+		}
+		if json.Unmarshal(rawVersion, &version) != nil || version.AppName != napCatAppName {
+			return nil, errcode.Unavailable.New("cannot confirm private history recipient")
+		}
 	}
 	return response[obaction.MessageHistory](page, nil)
 }
 
-// checkPrivateRow 用来信发送者或机器人发信的收件人确认会话，不从消息文本推断身份。
-func checkPrivateRow(row map[string]json.RawMessage, peer, account string) error {
-	var sender struct {
-		UserID json.Number `json:"user_id"`
-	}
-	if string(row["message_type"]) != `"private"` || row["group_id"] != nil || json.Unmarshal(row["sender"], &sender) != nil {
-		return errors.New("invalid private message")
-	}
-	from := sender.UserID
-	var recipient, self json.Number
-	if value, ok := row["user_id"]; ok {
-		var user json.Number
-		if json.Unmarshal(value, &user) != nil || user != from {
-			return errors.New("inconsistent private sender")
-		}
-	}
-	if value, ok := row["target_id"]; ok && json.Unmarshal(value, &recipient) != nil {
-		return errors.New("invalid private recipient")
-	}
-	if value, ok := row["self_id"]; ok && (json.Unmarshal(value, &self) != nil || self.String() != account) {
-		return errors.New("unexpected private account")
-	}
-	if from.String() == account && recipient.String() == peer {
+// napCatAppName 仅匹配 NapCat 在 get_version_info 中上报的实现名。
+const napCatAppName = "NapCat.Onebot"
+
+// privateHistoryTarget 只记录当前页的核验条件，不能跨请求或连接复用。
+type privateHistoryTarget struct {
+	peer, account string
+	needsNapCat   bool // 有自发消息依赖查询参数 user_id 确认收件人。
+}
+
+// checkRow 核对来信发送者或自发消息的收件人。调用者返回整页前还须核实 needsNapCat。
+func (chat *privateHistoryTarget) checkRow(row map[string]json.RawMessage) error {
+	err := protocol.NormalizePrivateMessage(row, chat.peer, chat.account)
+	if errors.Is(err, protocol.ErrMissingRecipient) {
+		chat.needsNapCat = true
 		return nil
 	}
-	if from.String() == peer && (recipient == "" || recipient.String() == account || recipient.String() == peer) {
-		return nil
-	}
-	return errors.New("cannot confirm private peer")
+	return err
 }

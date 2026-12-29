@@ -30,11 +30,18 @@ func TestMessageActions(t *testing.T) {
 	server.Respond("set_msg_emoji_like", func(p map[string]any) (string, int, any) {
 		return "ok", 0, map[string]bool{"result": p["set"] == false && p["emoji_id"] == "76"}
 	})
+	server.Respond("get_version_info", func(map[string]any) (string, int, any) {
+		return "ok", 0, json.RawMessage(`{"app_name":"NapCat.Onebot","app_version":"4.18.42","protocol_version":"v11"}`)
+	})
 	server.Respond("get_friend_msg_history", func(p map[string]any) (string, int, any) {
 		if p["user_id"] != json.Number("8") || p["message_id"] != json.Number("-7") || p["message_seq"] != "-7" {
 			return "failed", 1400, nil
 		}
-		return "ok", 0, json.RawMessage(`{"messages":[{"message_id":-7,"message_type":"private","sender":{"user_id":8}},{"message_id":3,"message_type":"private","sender":{"user_id":1},"target_id":8}]}`)
+		// NapCat 的私聊历史没有实时上报路径补写的 target_id。
+		return "ok", 0, json.RawMessage(`{"messages":[
+			{"message_id":-7,"message_type":"private","self_id":1,"user_id":8,"sender":{"user_id":8}},
+			{"message_id":3,"message_type":"private","self_id":1,"user_id":1,"sender":{"user_id":1},"post_type":"message_sent","message_sent_type":"self"}
+		]}`)
 	})
 
 	// 2. 经过 SDK 的动作绑定和真实 WebSocket，检查平台参数与会话生成的引用。

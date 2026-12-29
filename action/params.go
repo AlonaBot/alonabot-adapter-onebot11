@@ -69,7 +69,7 @@ type GetGroupMessageHistoryParams struct {
 
 // GetFriendMessageHistoryParams 指定当前私聊的历史起点和条数，对端由会话确定。
 type GetFriendMessageHistoryParams struct {
-	MessageID string `json:"message_id,omitempty" jsonschema:"当前私聊的平台消息 ID，可为负数。省略取最新消息，续页填上一页最早消息的 ID，起点可能重复。"`
+	MessageID string `json:"message_id,omitempty" jsonschema:"当前私聊的非零平台消息 ID，可为负数。省略取最新消息，续页选上一页时间最早且可核验的消息，起点可能重复。NapCat 缺少自发消息收件人时，只能用对方发来的消息作为起点。"`
 	Count     int64  `json:"count,omitempty" jsonschema:"每页条数，填正整数。0 或省略时使用平台默认值。"`
 }
 

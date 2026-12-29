@@ -61,11 +61,17 @@ func historyReferences(sid string, raw json.RawMessage, check func(map[string]js
 	if err := json.Unmarshal(page["messages"], &rows); err != nil {
 		return nil, err
 	}
+	if rows == nil {
+		return nil, fmt.Errorf("missing message list")
+	}
 	clearHistoryReferences(page)
 
 	// 2. 核实每行归属，不能用平台自报的句柄或其他会话的消息生成引用。
 	refs := make([]string, 0, len(rows))
 	for i, row := range rows {
+		if row == nil {
+			return nil, fmt.Errorf("messages[%d] is null", i)
+		}
 		clearHistoryReferences(row)
 		if err := check(row); err != nil {
 			return nil, fmt.Errorf("messages[%d]: %w", i, err)
