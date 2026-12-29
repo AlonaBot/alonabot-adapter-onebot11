@@ -14,8 +14,15 @@ import (
 	"github.com/AlonaBot/alonabot-adapter-onebot11/onebottest"
 )
 
-// TestGroupFileChanges 验证两个实现端使用同一公开参数，每次移动只产生一次写入。
-func TestGroupFileChanges(t *testing.T) {
+// TestGroupManagement 从公开入口验证群管理动作；各子场景隔离实现端方言、账号回执和通知队列。
+func TestGroupManagement(t *testing.T) {
+	t.Run("files", checkGroupFileChanges)
+	t.Run("members", checkGroupMemberQueries)
+	t.Run("content", checkGroupContent)
+}
+
+// checkGroupFileChanges 验证两个实现端使用同一公开参数，每次移动只产生一次写入。
+func checkGroupFileChanges(t *testing.T) {
 	for _, tc := range []struct {
 		app, from, to string
 		ack           any
@@ -49,8 +56,8 @@ func TestGroupFileChanges(t *testing.T) {
 	}
 }
 
-// TestGroupMemberQueries 验证两种禁言名单投影一致，荣誉查询只面向绑定群。
-func TestGroupMemberQueries(t *testing.T) {
+// checkGroupMemberQueries 验证两种禁言名单投影一致，荣誉查询只面向绑定群。
+func checkGroupMemberQueries(t *testing.T) {
 	server := onebottest.NewServer(t, "")
 	call := startGroupActions(t, server)
 	const normalized = `[{"user_id":42,"nickname":"member","shut_up_time":123}]`
@@ -70,8 +77,14 @@ func TestGroupMemberQueries(t *testing.T) {
 	}
 }
 
-// startGroupActions 从公开入口启动正向连接，将所有操作绑定到同一测试群。
+// startGroupActions 为只验证出站操作的场景启动测试群。
 func startGroupActions(t *testing.T, server *onebottest.Server) func(string, string) (json.RawMessage, *errcode.Error) {
+	t.Helper()
+	return startGroupSession(t, server, nil)
+}
+
+// startGroupSession 将操作绑定到同一测试群，入站通知交给指定的 Core。
+func startGroupSession(t *testing.T, server *onebottest.Server, core adapter.Core) func(string, string) (json.RawMessage, *errcode.Error) {
 	t.Helper()
 	ctx, cancel := context.WithTimeout(t.Context(), 10*time.Second)
 	t.Cleanup(cancel)
@@ -84,7 +97,7 @@ func startGroupActions(t *testing.T, server *onebottest.Server) func(string, str
 		t.Fatal(err)
 	}
 	const id = "integration"
-	running, err := bound.Start(ctx, adapter.StartRequest{InstanceID: id, ConfigJSON: cfg}, nil)
+	running, err := bound.Start(ctx, adapter.StartRequest{InstanceID: id, ConfigJSON: cfg}, core)
 	if err != nil {
 		t.Fatal(err)
 	}

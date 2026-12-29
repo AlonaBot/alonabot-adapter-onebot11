@@ -275,4 +275,6 @@ These `action` operations target the current group only. Writes declare `ChatAdm
 - Subscribe to `event.Notice` and call `payload.Essence()` to read `add` or `delete`, the original sender and the operator. Other notices return `nil, nil`. Malformed highlight notices return an error. The decoder does not infer removals that were not reported.
 - `GetGroupNotice` lists announcements. `SendGroupNotice` accepts nonblank plain text only, with no group card prompt, pop-up or confirmation request. `DeleteGroupNotice` takes the `notice_id` from the listing, not a message ID.
 
-These extensions were checked against NapCat v4.18.42 and SnowLuma v2.4.2 source and tested only with a simulator. Queries require an array. Writes accept synchronous success with explicit `null` or `result: true`. Unconfirmed writes are not retried automatically.
+Queries require an array. Only these four writes accept omitted `data` or explicit `null` with synchronous `status: "ok"` and `retcode: 0`. An object may contain a boolean `result` or integer `result` / `errCode`. A `false` result or any nonzero code indicates failure. Check the listing before retrying an unconfirmed write.
+
+Check the action error before reading `*GroupContentReceipt`. Omitted `data` on success is normalized to JSON `null`. The corresponding `Def.CallRaw` preserves receipt objects on failure. These extensions were checked against NapCat v4.18.42 and SnowLuma v2.4.2 source and tested only with a simulator. Native integer receipts for highlights have not been verified on a live QQ account.

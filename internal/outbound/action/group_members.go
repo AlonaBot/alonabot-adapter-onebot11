@@ -24,27 +24,62 @@ func groupMembers(ctx context.Context, endpoint string, args map[string]any, cal
 		}
 	}
 	var result client.SynchronousData
-	if err := call(ctx, endpoint, args, &result); err != nil {
-		return result.Raw, protocol.MapError(err)
-	}
+	err := call(ctx, endpoint, args, &result)
 
-	// 2. 荣誉响应包含群号；禁言名单只投影两端共有的公开字段。
-	if !honor {
-		return mutedMembers(result.Raw)
+	// 2. 失败时也只返回符合动作声明的部分结果，避免 Core 校验原始错误数据时覆盖平台错误码。
+	var raw json.RawMessage
+	var failure *errcode.Error
+	if honor {
+		raw, failure = groupHonor(result.Raw, args["group_id"].(json.Number))
+	} else {
+		raw, failure = mutedMembers(result.Raw)
 	}
+	if err != nil {
+		return raw, protocol.MapError(err)
+	}
+	return raw, failure
+}
+
+// groupHonor 核对返回的群号和成员编号，把空龙王对象规范为 null。
+func groupHonor(raw json.RawMessage, group json.Number) (json.RawMessage, *errcode.Error) {
 	var data obaction.GroupHonor
-	if err := json.Unmarshal(result.Raw, &data); err != nil {
-		return nil, protocol.MapError(err)
+	if err := json.Unmarshal(raw, &data); err != nil {
+		return nil, errcode.Unavailable.New("invalid onebot group honor response")
 	}
-	groupID, err := args["group_id"].(json.Number).Int64()
+	groupID, err := group.Int64()
 	if err != nil || data.GroupID != groupID {
 		return nil, errcode.Unavailable.New("unexpected onebot group honor target")
+	}
+	if !validHonorIDs(&data) {
+		return nil, errcode.Unavailable.New("invalid onebot group honor user ID")
 	}
 	if data.CurrentTalkative != nil && *data.CurrentTalkative == (obaction.HonorMember{}) {
 		data.CurrentTalkative = nil
 	}
-	raw, err := json.Marshal(data)
-	return raw, protocol.MapError(err)
+	normalized, err := json.Marshal(data)
+	return normalized, protocol.MapError(err)
+}
+
+// validHonorIDs 允许实现端省略成员编号或返回 null；提供的编号必须是正整数。
+func validHonorIDs(honor *obaction.GroupHonor) bool {
+	valid := func(id json.Number) bool {
+		if id == "" {
+			return true
+		}
+		n, err := id.Int64()
+		return err == nil && n > 0
+	}
+	if honor.CurrentTalkative != nil && !valid(honor.CurrentTalkative.UserID) {
+		return false
+	}
+	for _, list := range [][]obaction.HonorMember{honor.TalkativeList, honor.PerformerList, honor.LegendList, honor.StrongNewbieList, honor.EmotionList} {
+		for _, member := range list {
+			if !valid(member.UserID) {
+				return false
+			}
+		}
+	}
+	return true
 }
 
 // mutedMembers 兼容 NapCat 的原生成员字段和 SnowLuma 的 OneBot 字段，保留编号精度。

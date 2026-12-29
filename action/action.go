@@ -53,6 +53,24 @@ var GetGroupShutListDef, GetGroupShutList = sdkaction.Chat[GetGroupShutListParam
 // GetGroupHonorInfoDef 按类别查询当前群荣誉。
 var GetGroupHonorInfoDef, GetGroupHonorInfo = sdkaction.Chat[GetGroupHonorInfoParams, GroupHonor](OneBot11).Name("get_group_honor_info").Description(actionText("get_group_honor_info.description")).Effect(sdkaction.ReadOnly).ChatTypes(sdkmessage.ChatGroup).Export()
 
+// SetEssenceMessageDef 将当前群的消息设为精华。
+var SetEssenceMessageDef, SetEssenceMessage = sdkaction.Chat[EssenceMessageParams, *GroupContentReceipt](OneBot11).Name("set_essence_msg").Description(actionText("set_essence_msg.description")).Effect(sdkaction.Write).Permission(groupManager).ChatTypes(sdkmessage.ChatGroup).Export()
+
+// DeleteEssenceMessageDef 取消精华标记，不撤回原消息。
+var DeleteEssenceMessageDef, DeleteEssenceMessage = sdkaction.Chat[EssenceMessageParams, *GroupContentReceipt](OneBot11).Name("delete_essence_msg").Description(actionText("delete_essence_msg.description")).Effect(sdkaction.Destructive).Permission(groupManager).ChatTypes(sdkmessage.ChatGroup).Export()
+
+// GetEssenceMessageListDef 查询当前群的精华消息。
+var GetEssenceMessageListDef, GetEssenceMessageList = sdkaction.Chat[GetEssenceMessageListParams, []EssenceMessage](OneBot11).Name("get_essence_msg_list").Description(actionText("get_essence_msg_list.description")).Effect(sdkaction.ReadOnly).ChatTypes(sdkmessage.ChatGroup).Export()
+
+// GetGroupNoticeDef 查询当前群的公告。
+var GetGroupNoticeDef, GetGroupNotice = sdkaction.Chat[GetGroupNoticeParams, []GroupNotice](OneBot11).Name("get_group_notice").Description(actionText("get_group_notice.description")).Effect(sdkaction.ReadOnly).ChatTypes(sdkmessage.ChatGroup).Export()
+
+// SendGroupNoticeDef 在当前群发布纯文本公告。
+var SendGroupNoticeDef, SendGroupNotice = sdkaction.Chat[SendGroupNoticeParams, *GroupContentReceipt](OneBot11).Name("send_group_notice").Description(actionText("send_group_notice.description")).Effect(sdkaction.Write).Permission(groupManager).ChatTypes(sdkmessage.ChatGroup).Export()
+
+// DeleteGroupNoticeDef 从当前群删除指定公告。
+var DeleteGroupNoticeDef, DeleteGroupNotice = sdkaction.Chat[DeleteGroupNoticeParams, *GroupContentReceipt](OneBot11).Name("delete_group_notice").Description(actionText("delete_group_notice.description")).Effect(sdkaction.Destructive).Permission(groupManager).ChatTypes(sdkmessage.ChatGroup).Export()
+
 // GetGroupMemberInfoDef 查询指定的群成员。
 var GetGroupMemberInfoDef, GetGroupMemberInfo = sdkaction.Chat[GetGroupMemberInfoParams, Member](OneBot11).Name("get_group_member_info").Description("获取当前群中指定成员的资料").Effect(sdkaction.ReadOnly).ChatTypes(sdkmessage.ChatGroup).Export()
 

@@ -103,7 +103,8 @@ func (s *Session) decodeResult(action string, received apiResult, result any) er
 	if received.response.Status != "failed" && received.response.Status != "ok" && received.response.Status != "async" {
 		return &protocol.CallError{Cause: errcode.Unavailable.New("invalid onebot response status " + s.redact(received.response.Status)), Attempted: true}
 	}
-	if syncData, ok := result.(*SynchronousData); ok {
+	syncData, synchronous := result.(*SynchronousData)
+	if synchronous {
 		if received.response.Status == "async" {
 			return &protocol.CallError{Cause: errcode.Unavailable.New("onebot response is not a synchronous confirmation"), Attempted: true}
 		}
@@ -121,6 +122,12 @@ func (s *Session) decodeResult(action string, received apiResult, result any) er
 			}
 		}
 		return &errcode.Error{Code: code, Message: s.redact(message)}
+	}
+
+	// NapCat 的 void 写操作会省略 data。Core 要求成功结果是有效 JSON，仅在同步 ok/0 后补为 null。
+	if synchronous && len(received.response.Data) == 0 && protocol.IsGroupContentWrite(action) {
+		syncData.Raw = json.RawMessage("null")
+		return nil
 	}
 
 	// 异步发送没有可用消息 ID；动作仍须保留平台 data，包括 null。

@@ -263,4 +263,6 @@ return err
 - 订阅 `event.Notice`，调用 `payload.Essence()` 读取 `add` 或 `delete`、原发送者和操作者。其他通知返回 `nil, nil`，畸形精华通知返回错误。只解码实际收到的变更，不推断未上报的取消事件。
 - `GetGroupNotice` 查询公告。`SendGroupNotice` 仅接受非空文本，不引导修改名片、不弹窗、不要求确认。`DeleteGroupNotice` 使用列表返回的 `notice_id`，不是消息 ID。
 
-以上扩展按 NapCat v4.18.42 和 SnowLuma v2.4.2 源码核对，仅在模拟端验证。查询要求数组；写操作接受同步成功的显式 `null` 或 `result: true`，未确认时不自动重发。
+查询要求返回数组。只有上述四个写操作在同步 `status: "ok"`、`retcode: 0` 时允许省略 `data` 或返回 `null`。对象回执接受布尔 `result` 或整型 `result` / `errCode`，`false` 或任一非零码表示失败。未确认时请先查询列表，不要直接重发。
+
+先检查动作错误，再读取 `*GroupContentReceipt`。省略的成功 `data` 统一返回 JSON `null`，失败时可用对应的 `Def.CallRaw` 查看原始回执对象。以上扩展对照 NapCat v4.18.42 和 SnowLuma v2.4.2 源码，仅在模拟端验证；精华动作的原生整型回执未经真实 QQ 验证。

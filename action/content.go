@@ -1,11 +1,13 @@
 package action
 
-import (
-	"encoding/json"
+import "encoding/json"
 
-	sdkaction "github.com/AlonaBot/AlonaBot/sdk/action"
-	sdkmessage "github.com/AlonaBot/AlonaBot/sdk/message"
-)
+// GroupContentReceipt 保留公告和精华操作的原始确认字段，包括无法识别的失败值。
+// 调用方以动作错误判断成败；同步成功但没有回执正文时，动作返回 nil。
+type GroupContentReceipt struct {
+	Result  json.RawMessage `json:"result,omitempty"`  // 布尔确认或整型状态码。
+	ErrCode json.RawMessage `json:"errCode,omitempty"` // 实现端返回的整型错误码，零表示成功。
+}
 
 // EssenceMessageParams 指定设置或取消精华的当前群消息。
 type EssenceMessageParams struct {
@@ -53,21 +55,3 @@ type SendGroupNoticeParams struct {
 type DeleteGroupNoticeParams struct {
 	NoticeID string `json:"notice_id" jsonschema:"原样填写当前群公告列表中的 notice_id，勿填消息 ID。"`
 }
-
-// SetEssenceMessageDef 将当前群的消息设为精华。
-var SetEssenceMessageDef, SetEssenceMessage = sdkaction.Chat[EssenceMessageParams, *Receipt](OneBot11).Name("set_essence_msg").Description("将当前群的一条消息设为精华").Effect(sdkaction.Write).Permission(groupManager).ChatTypes(sdkmessage.ChatGroup).Export()
-
-// DeleteEssenceMessageDef 取消精华标记，不撤回原消息。
-var DeleteEssenceMessageDef, DeleteEssenceMessage = sdkaction.Chat[EssenceMessageParams, *Receipt](OneBot11).Name("delete_essence_msg").Description("取消当前群一条消息的精华标记，不撤回消息").Effect(sdkaction.Destructive).Permission(groupManager).ChatTypes(sdkmessage.ChatGroup).Export()
-
-// GetEssenceMessageListDef 查询当前群的精华消息。
-var GetEssenceMessageListDef, GetEssenceMessageList = sdkaction.Chat[GetEssenceMessageListParams, []EssenceMessage](OneBot11).Name("get_essence_msg_list").Description("查询当前群的精华消息列表").Effect(sdkaction.ReadOnly).ChatTypes(sdkmessage.ChatGroup).Export()
-
-// GetGroupNoticeDef 查询当前群的公告。
-var GetGroupNoticeDef, GetGroupNotice = sdkaction.Chat[GetGroupNoticeParams, []GroupNotice](OneBot11).Name("get_group_notice").Description("查询当前群的公告列表").Effect(sdkaction.ReadOnly).ChatTypes(sdkmessage.ChatGroup).Export()
-
-// SendGroupNoticeDef 在当前群发布纯文本公告。
-var SendGroupNoticeDef, SendGroupNotice = sdkaction.Chat[SendGroupNoticeParams, *Receipt](OneBot11).Name("send_group_notice").Description("在当前群发布纯文本公告").Effect(sdkaction.Write).Permission(groupManager).ChatTypes(sdkmessage.ChatGroup).Export()
-
-// DeleteGroupNoticeDef 从当前群删除指定公告。
-var DeleteGroupNoticeDef, DeleteGroupNotice = sdkaction.Chat[DeleteGroupNoticeParams, *Receipt](OneBot11).Name("delete_group_notice").Description("删除当前群的指定公告").Effect(sdkaction.Destructive).Permission(groupManager).ChatTypes(sdkmessage.ChatGroup).Export()

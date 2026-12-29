@@ -23,13 +23,13 @@ func IsGroupFileAction(action string) bool {
 // IsActionUnsupported 按失败回执的动作、错误码和实现端文案判断群历史和群文件动作是否不可用。
 func IsActionUnsupported(action string, retcode int, message, wording string) bool {
 	if action != obaction.GetGroupMessageHistoryDef.LocalName() && !IsGroupFileAction(action) && action != obaction.GetGroupFileURLDef.LocalName() {
-		// 公告使用实现端的扩展名，不是对插件公开的动作名。
 		switch action {
 		case obaction.GetGroupShutListDef.LocalName(), obaction.GetGroupHonorInfoDef.LocalName(),
-			obaction.SetEssenceMessageDef.LocalName(), obaction.DeleteEssenceMessageDef.LocalName(), obaction.GetEssenceMessageListDef.LocalName(),
-			"_get_group_notice", "_send_group_notice", "_del_group_notice":
+			obaction.GetEssenceMessageListDef.LocalName(), GetGroupNotice:
 		default:
-			return false
+			if !IsGroupContentWrite(action) {
+				return false
+			}
 		}
 	}
 	if retcode == actionNotFound {

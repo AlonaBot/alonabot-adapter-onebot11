@@ -27,6 +27,7 @@ func (p GenericPayload) Essence() (*EssencePayload, error) {
 	}
 
 	var change struct {
+		GroupID    json.Number `json:"group_id"`
 		SubType    string      `json:"sub_type"`
 		MessageID  json.Number `json:"message_id"`
 		SenderID   json.Number `json:"sender_id"`
@@ -34,6 +35,10 @@ func (p GenericPayload) Essence() (*EssencePayload, error) {
 	}
 	if err := json.Unmarshal([]byte(p.Raw), &change); err != nil {
 		return nil, fmt.Errorf("decode onebot essence notice: %w", err)
+	}
+	group, groupErr := change.GroupID.Int64()
+	if groupErr != nil || group <= 0 {
+		return nil, errors.New("invalid onebot essence group ID")
 	}
 	_, messageErr := change.MessageID.Int64()
 	sender, senderErr := change.SenderID.Int64()

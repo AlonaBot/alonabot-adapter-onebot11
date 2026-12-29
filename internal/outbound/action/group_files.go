@@ -52,25 +52,32 @@ func (r Runtime[I]) moveGroupFile(i I, ctx context.Context, target adapter.ChatT
 
 	// 3. 只有 SnowLuma 的移动允许同步空回执；失败或未确认均不换参数重试。
 	raw, err := call(ctx, endpoint, args)
-	failure = protocol.MapError(err)
-	if failure == nil && (app.Name != snowLumaAppName || string(raw) != "null") {
-		failure = checkFileChange(raw)
-	}
+	raw, failure = checkFileChange(raw, err, app.Name == snowLumaAppName)
 	return response[*obaction.GroupFileChange](raw, failure)
 }
 
-// checkFileChange 区分明确拒绝与缺失确认，避免把空对象解释为成功。
-func checkFileChange(raw json.RawMessage) *errcode.Error {
-	var ack struct {
-		OK *bool `json:"ok"`
+// checkFileChange 只保留声明允许的确认对象或 null，平台错误优先于业务确认。
+func checkFileChange(raw json.RawMessage, err error, allowNull bool) (json.RawMessage, *errcode.Error) {
+	failure := protocol.MapError(err)
+	if string(raw) == "null" && (failure != nil || allowNull) {
+		return raw, failure
 	}
-	if json.Unmarshal(raw, &ack) != nil || ack.OK == nil {
-		return errcode.Unavailable.New("missing onebot group file confirmation")
+	var ack map[string]json.RawMessage
+	if json.Unmarshal(raw, &ack) == nil {
+		switch string(ack["ok"]) {
+		case "true":
+			return raw, failure
+		case "false":
+			if failure == nil {
+				failure = errcode.FailedPrecondition.New("onebot group file change rejected")
+			}
+			return raw, failure
+		}
 	}
-	if !*ack.OK {
-		return errcode.FailedPrecondition.New("onebot group file change rejected")
+	if failure == nil {
+		failure = errcode.Unavailable.New("missing onebot group file confirmation")
 	}
-	return nil
+	return nil, failure
 }
 
 // groupFiles 校验目标标识并要求同步回执，保留失败或不完整的原始数据。
@@ -81,8 +88,11 @@ func groupFiles(ctx context.Context, endpoint string, args map[string]any, call 
 			return nil, errcode.InvalidArgument.New("empty onebot " + key)
 		}
 	}
-	if name, ok := args["new_name"].(string); ok && (strings.ContainsAny(name, "/\\\x00") || name == "." || name == "..") {
-		return nil, errcode.InvalidArgument.New("expected a file name, not a path")
+	if name, ok := args["new_name"].(string); ok {
+		trimmed := strings.TrimSpace(name)
+		if strings.ContainsAny(name, "/\\\x00") || trimmed == "." || trimmed == ".." {
+			return nil, errcode.InvalidArgument.New("expected a file name, not a path")
+		}
 	}
 	if endpoint == obaction.DeleteGroupFolderDef.LocalName() && args["folder_id"] == "/" {
 		return nil, errcode.InvalidArgument.New("cannot delete the group root folder")
@@ -90,7 +100,11 @@ func groupFiles(ctx context.Context, endpoint string, args map[string]any, call 
 
 	// 2. 平台错误优先，写操作未获确认时不重发。
 	var result client.SynchronousData
-	if err := call(ctx, endpoint, args, &result); err != nil {
+	err := call(ctx, endpoint, args, &result)
+	if endpoint == obaction.RenameGroupFileDef.LocalName() {
+		return checkFileChange(result.Raw, err, false)
+	}
+	if err != nil {
 		return result.Raw, protocol.MapError(err)
 	}
 	return result.Raw, checkGroupFiles(endpoint, args, result.Raw)
@@ -115,8 +129,6 @@ func checkGroupFiles(endpoint string, args map[string]any, raw json.RawMessage) 
 		if listing.Files == nil || listing.Folders == nil {
 			return errcode.Unavailable.New("incomplete onebot group file listing")
 		}
-	case obaction.RenameGroupFileDef.LocalName():
-		return checkFileChange(raw)
 	case obaction.DeleteGroupFileDef.LocalName():
 		var deletion obaction.DeletedGroupFile
 		if err := json.Unmarshal(raw, &deletion); err != nil {

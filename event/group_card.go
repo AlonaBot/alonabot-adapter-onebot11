@@ -3,6 +3,7 @@ package event
 import (
 	"encoding/json"
 	"errors"
+	"fmt"
 )
 
 // GroupCardPayload 保存名片发生变化的群成员及前后值，空字符串表示未设置名片。
@@ -18,18 +19,24 @@ func (p GenericPayload) GroupCard() (*GroupCardPayload, error) {
 		NoticeType string `json:"notice_type"`
 	}
 	if err := json.Unmarshal([]byte(p.Raw), &header); err != nil {
-		return nil, err
+		return nil, fmt.Errorf("decode onebot notice: %w", err)
 	}
 	if header.NoticeType != "group_card" {
 		return nil, nil
 	}
+
 	var fields struct {
+		GroupID json.Number `json:"group_id"`
 		UserID  json.Number `json:"user_id"`
 		CardOld *string     `json:"card_old"`
 		CardNew *string     `json:"card_new"`
 	}
 	if err := json.Unmarshal([]byte(p.Raw), &fields); err != nil {
-		return nil, err
+		return nil, fmt.Errorf("decode onebot group card notice: %w", err)
+	}
+	group, groupErr := fields.GroupID.Int64()
+	if groupErr != nil || group <= 0 {
+		return nil, errors.New("invalid group ID in onebot group card notice")
 	}
 	id, err := fields.UserID.Int64()
 	if err != nil || id <= 0 || fields.CardOld == nil || fields.CardNew == nil {
