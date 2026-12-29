@@ -2,7 +2,7 @@
 
 [简体中文](../zh-CN/releasing.md)
 
-Prepare the locked SDK CLI following [development](development.md). The five supported targets are linux/amd64, linux/arm64, windows/amd64, darwin/amd64, and darwin/arm64.
+Prepare the locked SDK CLI following [development](README.md). The five supported targets are linux/amd64, linux/arm64, windows/amd64, darwin/amd64, and darwin/arm64.
 
 Run these commands at the repository root to write the `linux/amd64` archive to `dist/`. Change `--target` to package another platform.
 
@@ -17,6 +17,6 @@ Changelogs describe user-visible features and fixes. Include upgrade notes only 
 
 Release assets contain platform `.tar.gz` archives; GitHub provides source downloads. Core reads component identity and version from the packaged `plugin.yaml` and binds the repository source. Upgrade Core to a build with component protocol 3.0 before installing or updating this adapter; stop the component and back up its data before replacement, retaining its ID, source, and data directory.
 
-[Core release maintenance](https://github.com/AlonaBot/AlonaBot/blob/main/docs/agent/releasing.md)
+[Core release maintenance](https://github.com/AlonaBot/AlonaBot/blob/main/docs/development/releasing.md)
 
 The workflow verifies all five targets and installs and activates the Linux amd64 archive in a temporary Core. Once checks pass and the draft is ready, `FlanChanXwO` approves publication in `release-approval`.

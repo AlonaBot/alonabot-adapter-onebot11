@@ -1,6 +1,18 @@
 # 源码开发
 
-[English](../en/development.md)
+[English](../en/README.md)
+
+## 按任务定位
+
+| 改什么 | 从哪里开始 | 验证与同步 |
+| --- | --- | --- |
+| 连接、配置或身份 | [config.go](../../../internal/instance/config.go)、[connection.go](../../../internal/instance/connection.go)、[lifecycle.go](../../../internal/instance/lifecycle.go)、[reverse.go](../../../internal/instance/reverse.go) | 核对生命周期与凭证脱敏行为；配置变化同步双语[配置指南](../../guide/zh-CN/configuration.md)、[配置参考](../../reference/zh-CN/configuration.md)及仓库中的配置 Schema。 |
+| 转发节点查询 | 实例的 SDK `ReadNodes` 入口和 [forward](../../../internal/inbound/forward/) | 核对循环引用只阻止当前分支、兄弟节点可重复引用，以及部分失败时保留可读结果。 |
+| 群历史读取 | [群历史动作](../../architecture/zh-CN/README.md#群历史动作) | 核对首页、负数消息 ID 续页与动作缺失错误。 |
+| 扩展事件字段或标签 | [载荷与投影](../../architecture/zh-CN/README.md#扩展事件投影) | 核对具体事件、通用载荷和错误顺序；运行 `alonabot test .` 验证注册，投影行为另由实际交付测试验证。 |
+| 标准消息、扩展或动作 | [维护平台声明](#维护平台声明) | 核对离线 SDK Session 和受影响的公开行为测试；公开契约变化同步双语[使用指南](../../guide/zh-CN/usage.md)。 |
+| 包依赖、状态或入口变化 | 先核对[模块、依赖与例外](../../architecture/zh-CN/README.md#依赖规则)，再改具体模块 | 按[验证改动](#验证改动)运行检查，并同步架构说明中的边界、故障语义与源码路径。 |
+| 打包或工具链 | [发行指南](releasing.md) | 核对 `go.mod` 锁定版本、组件检查和实际产物，工具入口变化同步开发指南。 |
 
 ## 干净检出的最短验证
 
@@ -100,9 +112,9 @@ SDK 根据实例方法、格式策略和出站扩展推导平台能力。格式�
 - `internal/outbound/` 维护格式声明、预检、发送计划、媒体准备和回执，`action/` 登记动作、核对目标并执行。可依赖 `client` 与 `protocol`。
 - `internal/client/` 负责握手鉴权、脱敏、请求应答与下载，内部仅依赖 `protocol`。`internal/protocol/` 定义平台结构与编解码，独立于其余内部包。
 
-子包沿用所属层的依赖规则。`inbound` 与 `protocol` 不直接使用 HTTP 或 WebSocket。运行 `./scripts/check-deps.sh` 检查生产代码的直接导入，状态归属与回执语义见[架构说明](architecture.md)。
+子包沿用所属层的依赖规则。`inbound` 与 `protocol` 不直接使用 HTTP 或 WebSocket。运行 `./scripts/check-deps.sh` 检查生产代码的直接导入，状态归属与回执语义见[架构说明](../../architecture/zh-CN/README.md)。
 
-[Core 源码开发](https://github.com/AlonaBot/AlonaBot/blob/main/docs/agent/development/README.md) · [组件开发文档](https://alonabot.github.io/docs/tutorial/project)
+[Core 源码开发](https://github.com/AlonaBot/AlonaBot/blob/main/docs/development/README.md) · [组件开发文档](https://alonabot.github.io/docs/tutorial/project)
 
 本地验证曾覆盖完整通知/请求的类型化 Handler、Core HTTP 入口的反向鉴权与账号复核、SDK 媒体 URL 与共享路径的租约回收，以及慢取件取消。模拟端检查与真实平台验收分别记录。见[SnowLuma 实测问题](../../guide/zh-CN/deployment.md#已知平台问题)。
 

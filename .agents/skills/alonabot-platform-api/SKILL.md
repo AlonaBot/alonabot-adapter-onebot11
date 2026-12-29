@@ -40,5 +40,5 @@ description: 修改 OneBot 11 正反向 WebSocket、鉴权、echo 回执、消�
 ## 修改接口的步骤
 
 1. 用 `get_version_info` 的 `app_name`、`app_version` 对照目标实现端的变更日志，查清动作名、群聊或私聊范围、ID 类型和回执。
-2. 按[平台声明](../../../docs/agent/zh-CN/development.md#维护平台声明)同步公开定义与收发映射。用[模拟端](../../../onebottest/server.go)的 `SetLogin`、`Push`、`Respond` 还原账号、事件和回执，用 `Calls` 核对实际动作与参数。反向握手用携带账号和角色头的 WebSocket 客户端连接实例。
-3. 用目标版本和真实账号核实群权限、戳一戳与表情是否送达、历史能否续页、接收方能否展开嵌套转发及读取媒体。检查选择见[测试技能](../alonabot-test/SKILL.md)，命令见[开发指南](../../../docs/agent/zh-CN/development.md#验证改动)。
+2. 按[平台声明](../../../docs/development/zh-CN/README.md#维护平台声明)同步公开定义与收发映射。用[模拟端](../../../onebottest/server.go)的 `SetLogin`、`Push`、`Respond` 还原账号、事件和回执，用 `Calls` 核对实际动作与参数。反向握手用携带账号和角色头的 WebSocket 客户端连接实例。
+3. 用目标版本和真实账号核实群权限、戳一戳与表情是否送达、历史能否续页、接收方能否展开嵌套转发及读取媒体。检查选择见[测试技能](../alonabot-test/SKILL.md)，命令见[开发指南](../../../docs/development/zh-CN/README.md#验证改动)。

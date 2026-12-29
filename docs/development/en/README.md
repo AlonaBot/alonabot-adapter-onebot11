@@ -1,6 +1,18 @@
 # Development
 
-[简体中文](../zh-CN/development.md)
+[简体中文](../zh-CN/README.md)
+
+## Find your task
+
+| Change | Start here | Verify and update |
+| --- | --- | --- |
+| Connections, configuration, or identity | [Configuration parser](../../../internal/instance/config.go), [connection I/O](../../../internal/instance/connection.go), [lifecycle](../../../internal/instance/lifecycle.go), [reverse endpoint](../../../internal/instance/reverse.go) | Check the connection lifecycle and credential redaction. Update both languages of the [configuration guide](../../guide/en/configuration.md) and [reference](../../reference/en/configuration.md), and edit the checked-in schema directly. |
+| Forwarded nodes | The instance’s SDK `ReadNodes` entry and [forward](../../../internal/inbound/forward/) | Cycles block only the current branch; siblings can repeat references. Verify readable results survive partial failures. |
+| Group history | [Group history action](../../architecture/en/README.md#group-history-action) | Check the first page, a negative starting ID and missing-action errors. |
+| Extension event fields or tags | [Payload projection](../../architecture/en/README.md#extension-event-projection) | Check typed and generic payloads and error order. Run `alonabot test .` for registration and event delivery tests for projection behavior. |
+| Standard messages, extensions, or actions | [Platform declarations](#maintain-platform-declarations) | Verify offline SDK registration and the affected public behavior. Update both languages of the [usage guide](../../guide/en/usage.md) if the public contract changes. |
+| Package imports, state, or entry points | [Dependency rules](../../architecture/en/README.md#dependency-rules) | Run the [checks](#verify-a-change); update architecture notes for boundaries, failure behavior or source locations that changed. |
+| Packaging or tooling | [Releases](releasing.md) | Check the version pinned in `go.mod`, the component checks and actual artifacts. Update the development guide when commands change. |
 
 ## First check from a clean checkout
 
@@ -100,9 +112,9 @@ Copy for `ButtonsText` and `GetGroupMessageHistoryDef` lives in `action/i18n/en-
 - `internal/outbound/` owns format declarations, preflight, send plans, media preparation and receipts. Its `action/` package registers actions, checks targets and executes calls. Outbound may import `client` and `protocol`.
 - `internal/client/` handles handshakes, authentication, redaction, requests, replies and downloads. Its only internal dependency is `protocol`. `internal/protocol/` defines wire structures and codecs independently of other internal packages.
 
-Subpackages follow their layer’s rules. `inbound` and `protocol` avoid direct HTTP and WebSocket imports. Run `./scripts/check-deps.sh` to check direct production imports. See [architecture](architecture.md) for state ownership and receipts.
+Subpackages follow their layer’s rules. `inbound` and `protocol` avoid direct HTTP and WebSocket imports. Run `./scripts/check-deps.sh` to check direct production imports. See [architecture](../../architecture/en/README.md) for state ownership and receipts.
 
-[Core development](https://github.com/AlonaBot/AlonaBot/blob/main/docs/agent/development/README.md) · [Component developer docs](https://alonabot.github.io/en/docs/tutorial/project)
+[Core development](https://github.com/AlonaBot/AlonaBot/blob/main/docs/development/README.md) · [Component developer docs](https://alonabot.github.io/en/docs/tutorial/project)
 
 Local checks have covered typed handlers for complete notices/requests, reverse authentication and account rechecks through Core HTTP, SDK media URL/shared-path lease cleanup, and slow-fetch cancellation. Simulator checks and real-platform acceptance provide separate evidence. See the [recorded SnowLuma issue](../../guide/en/deployment.md#known-platform-issue).
 
