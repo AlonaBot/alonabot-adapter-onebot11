@@ -16,7 +16,7 @@ type Runtime[I adapter.Instance] struct {
 	InstanceID func(I) string
 	AccountID  func(I) string
 	Call       func(I, context.Context, string, any, any) error // 普通动作接受异步回执。
-	Sync       func(I) (SynchronousCall, *errcode.Error)        // 表情动作多次调用使用同一连接。
+	Sync       func(I) (SynchronousCall, *errcode.Error)        // 需要核对消息归属的多次调用使用同一连接。
 }
 
 // Register 只绑定共享定义与平台目标策略，参数和返回类型均从定义推导。
@@ -55,6 +55,9 @@ func Register[I adapter.Instance](r *adapter.Registry[I], runtime Runtime[I]) {
 		account(runtime, obaction.GetFriendListDef),
 		account(runtime, obaction.GetGroupListDef),
 		account(runtime, obaction.SendLikeDef),
+		obaction.GetFriendMessageHistoryDef.HandleResult(runtime.friendHistory),
+		obaction.GetReactionUsersDef.HandleResult(runtime.reactionUsers),
+		obaction.RemoveReactionDef.HandleResult(runtime.removeReaction),
 		obaction.AddReactionDef.HandleResult(runtime.addReaction),
 		content(runtime, obaction.SetEssenceMessageDef),
 		content(runtime, obaction.DeleteEssenceMessageDef),
@@ -86,12 +89,6 @@ func execute[R any, I adapter.Instance](runtime Runtime[I], i I, ctx context.Con
 	}
 	raw, failure := dispatch(ctx, runtime.InstanceID(i), to, name, params, call, policy)
 	return response[R](raw, failure)
-}
-
-// addReaction 在同一连接核验消息归属与执行表情操作。
-func (r Runtime[I]) addReaction(i I, ctx context.Context, target adapter.ChatTarget, p obaction.AddReactionParams) (*sdkaction.Result[*obaction.Receipt], error) {
-	raw, failure := handleReaction(ctx, r.InstanceID(i), r.AccountID(i), target.SID, p, func() (SynchronousCall, *errcode.Error) { return r.Sync(i) })
-	return response[*obaction.Receipt](raw, failure)
 }
 
 // response 区分没有响应体、有效的 JSON null 和带原始数据的失败。

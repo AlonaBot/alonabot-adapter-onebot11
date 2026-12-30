@@ -9,6 +9,7 @@ import (
 	"github.com/AlonaBot/AlonaBot/sdk/errcode"
 	"github.com/AlonaBot/AlonaBot/sdk/message"
 	obaction "github.com/AlonaBot/alonabot-adapter-onebot11/action"
+	"github.com/AlonaBot/alonabot-adapter-onebot11/internal/protocol"
 )
 
 // TestReactionConnection 验证参数先于连接错误，表情写出后确认失败也不会换连接或重试。
@@ -36,9 +37,9 @@ func TestReactionConnection(t *testing.T) {
 		{name: "无效编号先拒绝", target: group, emoji: "👍", wantCode: errcode.InvalidArgument},
 		{name: "已验证输入但没有连接", target: group, emoji: "76", pinFailure: noConnection, wantCode: errcode.Unavailable, wantPins: 1},
 		{name: "消息不属于当前群", target: group, emoji: "76", location: `{"message_id":-42,"message_type":"group","group_id":3}`, wantCode: errcode.FailedPrecondition, wantPins: 1, wantCalls: []string{lookup}},
-		{name: "写出后确认取消不重发", target: group, emoji: "76", stopAt: versionInfoAction, stopError: context.Canceled, wantCode: errcode.Cancelled, wantPins: 1, wantCalls: []string{lookup, setMessageReactionAction, versionInfoAction}, wantRaw: "null"},
-		{name: "写出后确认断线不重发", target: group, emoji: "128077", stopAt: versionInfoAction, stopError: errcode.Unavailable.New("connection is closed"), wantCode: errcode.Unavailable, wantPins: 1, wantCalls: []string{lookup, setMessageReactionAction, versionInfoAction}, wantRaw: "null"},
-		{name: "同步空回执原样返回", target: group, emoji: "128077", wantPins: 1, wantCalls: []string{lookup, setMessageReactionAction, versionInfoAction}, wantRaw: "null"},
+		{name: "写出后确认取消不重发", target: group, emoji: "76", stopAt: versionInfoAction, stopError: context.Canceled, wantCode: errcode.Cancelled, wantPins: 1, wantCalls: []string{lookup, protocol.SetMessageReactionAction, versionInfoAction}, wantRaw: "null"},
+		{name: "写出后确认断线不重发", target: group, emoji: "128077", stopAt: versionInfoAction, stopError: errcode.Unavailable.New("connection is closed"), wantCode: errcode.Unavailable, wantPins: 1, wantCalls: []string{lookup, protocol.SetMessageReactionAction, versionInfoAction}, wantRaw: "null"},
+		{name: "同步空回执原样返回", target: group, emoji: "128077", wantPins: 1, wantCalls: []string{lookup, protocol.SetMessageReactionAction, versionInfoAction}, wantRaw: "null"},
 	}
 	for _, tc := range cases {
 		t.Run(tc.name, func(t *testing.T) {
@@ -60,7 +61,7 @@ func TestReactionConnection(t *testing.T) {
 							return json.RawMessage(tc.location), nil
 						}
 						return json.RawMessage(`{"message_id":-42,"message_type":"group","group_id":9}`), nil
-					case setMessageReactionAction:
+					case protocol.SetMessageReactionAction:
 						return json.RawMessage("null"), nil
 					case versionInfoAction:
 						return json.RawMessage(`{"app_name":"SnowLuma"}`), nil
@@ -70,7 +71,7 @@ func TestReactionConnection(t *testing.T) {
 					}
 				}, nil
 			}
-			raw, failure := addReaction(context.Background(), instance, account, tc.target, obaction.AddReactionParams{MessageID: "-42", EmojiID: tc.emoji}, pin)
+			raw, failure := setReaction(context.Background(), instance, account, tc.target, obaction.AddReactionParams{MessageID: "-42", EmojiID: tc.emoji}, true, pin)
 			if failure == nil && tc.wantCode != 0 || failure != nil && failure.Code != tc.wantCode {
 				t.Fatalf("error=%v，期望错误码 %v", failure, tc.wantCode)
 			}

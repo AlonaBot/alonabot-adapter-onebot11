@@ -80,6 +80,9 @@ var GetGroupMemberListDef, GetGroupMemberList = sdkaction.Chat[GetGroupMemberLis
 // GetGroupMessageHistoryDef 读取当前群的一页历史消息。
 var GetGroupMessageHistoryDef, GetGroupMessageHistory = sdkaction.Chat[GetGroupMessageHistoryParams, MessageHistory](OneBot11).Name("get_group_msg_history").Description(actionText("get_group_msg_history.description")).Effect(sdkaction.ReadOnly).ChatTypes(sdkmessage.ChatGroup).Export()
 
+// GetFriendMessageHistoryDef 读取当前私聊的一页历史消息。
+var GetFriendMessageHistoryDef, GetFriendMessageHistory = sdkaction.Chat[GetFriendMessageHistoryParams, MessageHistory](OneBot11).Name("get_friend_msg_history").Description(actionText("get_friend_msg_history.description")).Effect(sdkaction.ReadOnly).ChatTypes(sdkmessage.ChatPrivate).Export()
+
 // GetMessageDef 以平台消息编号查询消息。
 var GetMessageDef, GetMessage = sdkaction.Chat[GetMessageParams, Message](OneBot11).Name("get_msg").Description("按平台消息 ID 获取消息内容和发送者").Effect(sdkaction.ReadOnly).ChatTypes(sdkmessage.ChatPrivate, sdkmessage.ChatGroup).Export()
 
@@ -91,6 +94,12 @@ var PokeDef, Poke = sdkaction.Chat[PokeParams, *Receipt](OneBot11).Name("poke").
 
 // AddReactionDef 为当前会话中已核验的消息添加 QQ 表情。
 var AddReactionDef, AddReaction = sdkaction.Chat[AddReactionParams, *Receipt](OneBot11).Name("add_reaction").Description("给当前会话中的消息添加 QQ 表情回应").Effect(sdkaction.Write).ChatTypes(sdkmessage.ChatPrivate, sdkmessage.ChatGroup).Export()
+
+// RemoveReactionDef 从当前会话的消息上撤销自己的 QQ 表情回应。
+var RemoveReactionDef, RemoveReaction = sdkaction.Chat[RemoveReactionParams, *Receipt](OneBot11).Name("remove_reaction").Description(actionText("remove_reaction.description")).Effect(sdkaction.Write).ChatTypes(sdkmessage.ChatPrivate, sdkmessage.ChatGroup).Export()
+
+// GetReactionUsersDef 查询当前群指定消息上回应某个表情的账号。
+var GetReactionUsersDef, GetReactionUsers = sdkaction.Chat[GetReactionUsersParams, ReactionUsers](OneBot11).Name("get_reaction_users").Description(actionText("get_reaction_users.description")).Effect(sdkaction.ReadOnly).ChatTypes(sdkmessage.ChatGroup).Export()
 
 // SetFriendAddRequestDef 处理账号收到的好友申请。
 var SetFriendAddRequestDef, SetFriendAddRequest = sdkaction.Account[SetFriendAddRequestParams, *Receipt](OneBot11).Name("set_friend_add_request").Description("同意或拒绝好友申请").Effect(sdkaction.Write).Permission(permission.Admin).Export()
