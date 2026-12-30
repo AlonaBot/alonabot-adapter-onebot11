@@ -74,6 +74,25 @@ type CreatedGroupFolder struct {
 	} `json:"groupItem"`
 }
 
+// MoveGroupFileParams 在同一群内移动文件，目录 ID 与文件 ID 均取自当前实现端。
+type MoveGroupFileParams struct {
+	FileID                 string `json:"file_id" jsonschema:"当前群文件列表返回的 file_id。"`
+	CurrentParentDirectory string `json:"current_parent_directory" jsonschema:"当前目录 ID，根目录为 /。"`
+	TargetParentDirectory  string `json:"target_parent_directory" jsonschema:"目标目录 ID，根目录为 /。"`
+}
+
+// RenameGroupFileParams 只修改指定文件的名称，不更改所在目录。
+type RenameGroupFileParams struct {
+	FileID                 string `json:"file_id" jsonschema:"当前群文件列表返回的 file_id。"`
+	CurrentParentDirectory string `json:"current_parent_directory" jsonschema:"当前目录 ID，根目录为 /。"`
+	NewName                string `json:"new_name" jsonschema:"新的文件名，不能是目录路径。"`
+}
+
+// GroupFileChange 保存实现端的明确确认；SnowLuma 移动文件成功时返回 null。
+type GroupFileChange struct {
+	OK bool `json:"ok"`
+}
+
 // DeleteGroupFolderParams 指定要删除的当前群文件夹。
 type DeleteGroupFolderParams struct {
 	FolderID string `json:"folder_id" jsonschema:"从当前群列表核实的 folder_id，删除可能同时移除目录内容。"`

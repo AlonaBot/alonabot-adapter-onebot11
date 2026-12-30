@@ -26,6 +26,8 @@ func Register[I adapter.Instance](r *adapter.Registry[I], runtime Runtime[I]) {
 		chat(runtime, Group, obaction.GetGroupRootFilesDef),
 		chat(runtime, Group, obaction.GetGroupFilesByFolderDef),
 		chat(runtime, Group, obaction.CreateGroupFileFolderDef),
+		obaction.MoveGroupFileDef.HandleResult(runtime.moveGroupFile),
+		chat(runtime, Group, obaction.RenameGroupFileDef),
 		chat(runtime, Group, obaction.DeleteGroupFolderDef),
 		chat(runtime, Group, obaction.DeleteGroupFileDef),
 		chat(runtime, GroupFile, obaction.GetGroupFileURLDef),
@@ -39,6 +41,8 @@ func Register[I adapter.Instance](r *adapter.Registry[I], runtime Runtime[I]) {
 		chat(runtime, Group, obaction.SetGroupNameDef),
 		chat(runtime, Group, obaction.SetGroupLeaveDef),
 		chat(runtime, Group, obaction.GetGroupInfoDef),
+		chat(runtime, Group, obaction.GetGroupShutListDef),
+		chat(runtime, Group, obaction.GetGroupHonorInfoDef),
 		chat(runtime, Group, obaction.GetGroupMemberInfoDef),
 		chat(runtime, Group, obaction.GetGroupMemberListDef),
 		chat(runtime, Group, obaction.GetGroupMessageHistoryDef),
@@ -55,6 +59,12 @@ func Register[I adapter.Instance](r *adapter.Registry[I], runtime Runtime[I]) {
 		obaction.GetReactionUsersDef.HandleResult(runtime.reactionUsers),
 		obaction.RemoveReactionDef.HandleResult(runtime.removeReaction),
 		obaction.AddReactionDef.HandleResult(runtime.addReaction),
+		content(runtime, obaction.SetEssenceMessageDef),
+		content(runtime, obaction.DeleteEssenceMessageDef),
+		content(runtime, obaction.GetEssenceMessageListDef),
+		content(runtime, obaction.GetGroupNoticeDef),
+		content(runtime, obaction.SendGroupNoticeDef),
+		content(runtime, obaction.DeleteGroupNoticeDef),
 	)
 }
 

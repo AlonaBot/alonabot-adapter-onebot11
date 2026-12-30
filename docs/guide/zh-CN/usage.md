@@ -186,6 +186,12 @@ sentences := action.SplitSentences(text)
 
 `ButtonsText` 保留标签和 URL，并给回调按钮添加「无法交互」提示。`SplitSentences` 一次性按句末标点或换行切分，连接全部结果可还原原文；发送仍使用既有 `Send` / `Stream`。
 
+## 当前群成员与荣誉
+
+`action.GetGroupShutList(c, action.GetGroupShutListParams{})` 返回成员编号、昵称和禁言到期时间（Unix 秒）。Agent 调用需群管理员或 Core 管理员权限。`action.GetGroupHonorInfo(c, action.GetGroupHonorInfoParams{Type: "all"})` 查询群荣誉，未设置当前龙王时 `CurrentTalkative` 为 `nil`。NapCat 可能在上游读取失败时返回空列表，不能据此认定群内无人被禁言或获得荣誉。
+
+在现有 `event.Notice` 回调中调用 `payload.GroupCard()` 读取 `group_card`。其他通知返回 `(nil, nil)`；名片可清空，`CardNew` 为空字符串与字段缺失不同。不额外分发第二条事件。
+
 ## 当前群文件
 
 `c` 提供可信群会话。先核实 `folderID`、`fileID` 和上传人，同名文件按目录与 ID 区分。`useLink` 代表调用方处理临时链接的函数。链接过期后重新取址。
@@ -198,6 +204,10 @@ sentences := action.SplitSentences(text)
 | `create_group_file_folder` | Write | `{"name":"test"}` |
 | `delete_group_folder` | Destructive | `{"folder_id":"d"}` |
 | `delete_group_file` | Destructive | `{"file_id":"f","busid":102}` |
+| `move_group_file` | Write | `{"file_id":"f","current_parent_directory":"/","target_parent_directory":"d"}` |
+| `rename_group_file` | Write | `{"file_id":"f","current_parent_directory":"d","new_name":"notes.txt"}` |
+
+`action.MoveGroupFile` 和 `action.RenameGroupFile` 仅使用当前群和当前协议端的标识，根目录填 `/`。Agent 调用需群管理员或 Core 管理员权限。移动前在同一连接核对实现端，未知实现不试写。SnowLuma 移动成功可返回 `null`，NapCat 移动和两端重命名均要求 `ok: true`。未确认时先查目录，不自动重发。
 
 ```go
 quota, err := action.GetGroupFileSystemInfo(c, action.GetGroupFileSystemInfoParams{})
@@ -256,3 +266,15 @@ return err
 见[SnowLuma 已知问题记录](deployment.md#已知平台问题)。
 
 协议字段依据 [OneBot 11 消息段](https://github.com/botuniverse/onebot-11/blob/master/message/segment.md)和[公开 API](https://github.com/botuniverse/onebot-11/blob/master/api/public.md)，上传文件、poke 和 markdown 的具体支持取决于实现端响应。
+
+## 群精华和公告
+
+以下 `action` 动作只操作当前群。写操作声明 `ChatAdmin` 或 `Admin` 权限，机器人账号还需有对应的 QQ 权限。
+
+- `GetEssenceMessageList` 查询精华列表。`SetEssenceMessage` 和 `DeleteEssenceMessage` 使用 `EssenceMessageParams{MessageID: "-42"}` 设置或取消精华，不撤回消息。适配器在同一连接上先用 `get_msg` 核对消息 ID 和群号；无法核验的临时精华 ID 不能用于写操作。
+- 订阅 `event.Notice`，调用 `payload.Essence()` 读取 `add` 或 `delete`、原发送者和操作者。其他通知返回 `nil, nil`，畸形精华通知返回错误。只解码实际收到的变更，不推断未上报的取消事件。
+- `GetGroupNotice` 查询公告。`SendGroupNotice` 仅接受非空文本，不引导修改名片、不弹窗、不要求确认。`DeleteGroupNotice` 使用列表返回的 `notice_id`，不是消息 ID。
+
+查询要求返回数组。只有上述四个写操作在同步 `status: "ok"`、`retcode: 0` 时允许省略 `data` 或返回 `null`。对象回执接受布尔 `result` 或整型 `result` / `errCode`，`false` 或任一非零码表示失败。未确认时请先查询列表，不要直接重发。
+
+先检查动作错误，再读取 `*GroupContentReceipt`。省略的成功 `data` 统一返回 JSON `null`，失败时可用对应的 `Def.CallRaw` 查看原始回执对象。以上扩展对照 NapCat v4.18.42 和 SnowLuma v2.4.2 源码，仅在模拟端验证；精华动作的原生整型回执未经真实 QQ 验证。

@@ -20,6 +20,7 @@ const (
 func IsGroupFileAction(action string) bool {
 	switch action {
 	case obaction.GetGroupFileSystemInfoDef.LocalName(), obaction.GetGroupRootFilesDef.LocalName(), obaction.GetGroupFilesByFolderDef.LocalName(),
+		obaction.MoveGroupFileDef.LocalName(), obaction.RenameGroupFileDef.LocalName(),
 		obaction.CreateGroupFileFolderDef.LocalName(), obaction.DeleteGroupFolderDef.LocalName(), obaction.DeleteGroupFileDef.LocalName():
 		return true
 	}
@@ -33,7 +34,14 @@ func IsActionUnsupported(action string, retcode int, message, wording string) bo
 		return unsupportedReceipt(retcode, message, wording)
 	}
 	if action != obaction.GetGroupMessageHistoryDef.LocalName() && !IsGroupFileAction(action) && action != obaction.GetGroupFileURLDef.LocalName() {
-		return false
+		switch action {
+		case obaction.GetGroupShutListDef.LocalName(), obaction.GetGroupHonorInfoDef.LocalName(),
+			obaction.GetEssenceMessageListDef.LocalName(), GetGroupNotice:
+		default:
+			if !IsGroupContentWrite(action) {
+				return false
+			}
+		}
 	}
 	return unsupportedReceipt(retcode, message, wording)
 }

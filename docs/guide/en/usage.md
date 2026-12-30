@@ -198,6 +198,12 @@ sentences := action.SplitSentences(text)
 
 `ButtonsText` retains labels and URLs, and marks callback buttons as unavailable for interaction. `SplitSentences` splits once at sentence-ending punctuation or newlines; concatenating all results reproduces the original text. Sending still uses `Send` / `Stream`.
 
+## Group members and honors
+
+`action.GetGroupShutList(c, action.GetGroupShutListParams{})` returns user IDs, nicknames and mute expiration times in Unix seconds. Agent calls require a group or Core administrator. Use `action.GetGroupHonorInfo(c, action.GetGroupHonorInfoParams{Type: "all"})` for honors. `CurrentTalkative` is `nil` when absent. NapCat may return empty lists on upstream errors; this does not prove that no member is muted or recognized.
+
+Call `payload.GroupCard()` in the existing `event.Notice` handler for `group_card`. Other notices return `(nil, nil)`. An empty `CardNew` means the card was cleared, unlike a missing field. No second event is emitted.
+
 ## Current group files
 
 `c` supplies the trusted group. Verify `folderID`, `fileID` and uploader before choosing among duplicate names. `useLink` consumes the temporary URL. Request a fresh link after expiry.
@@ -210,6 +216,10 @@ sentences := action.SplitSentences(text)
 | `create_group_file_folder` | Write | `{"name":"test"}` |
 | `delete_group_folder` | Destructive | `{"folder_id":"d"}` |
 | `delete_group_file` | Destructive | `{"file_id":"f","busid":102}` |
+| `move_group_file` | Write | `{"file_id":"f","current_parent_directory":"/","target_parent_directory":"d"}` |
+| `rename_group_file` | Write | `{"file_id":"f","current_parent_directory":"d","new_name":"notes.txt"}` |
+
+Use IDs from the current group and implementation with `action.MoveGroupFile` and `action.RenameGroupFile`. Use `/` for the root. Agent calls require a group or Core administrator. Moves check the implementation on the same connection before writing; unknown implementations are rejected. SnowLuma moves may return `null` on success. NapCat moves and both rename actions require `ok: true`. Check the listing after uncertain results; writes are not retried.
 
 ```go
 quota, err := action.GetGroupFileSystemInfo(c, action.GetGroupFileSystemInfoParams{})
@@ -268,3 +278,15 @@ Neither server reports the end of the listing. NapCat requests 50 entries by def
 See [the recorded SnowLuma issue](deployment.md#known-platform-issue).
 
 Protocol fields follow [OneBot 11 segments](https://github.com/botuniverse/onebot-11/blob/master/message/segment.md) and [public APIs](https://github.com/botuniverse/onebot-11/blob/master/api/public.md). File uploads, poke, and markdown support depend on the implementation's response.
+
+## Group highlights and announcements
+
+These `action` operations target the current group only. Writes declare `ChatAdmin` or `Admin` permission and require the bot account to have the corresponding QQ privileges.
+
+- `GetEssenceMessageList` lists highlights. `SetEssenceMessage` and `DeleteEssenceMessage` take `EssenceMessageParams{MessageID: "-42"}` to add or remove a highlight without recalling the message. The adapter verifies the message ID and group with `get_msg` on the same connection before writing. Temporary highlight IDs that cannot be verified are not writable.
+- Subscribe to `event.Notice` and call `payload.Essence()` to read `add` or `delete`, the original sender and the operator. Other notices return `nil, nil`. Malformed highlight notices return an error. The decoder does not infer removals that were not reported.
+- `GetGroupNotice` lists announcements. `SendGroupNotice` accepts nonblank plain text only, with no group card prompt, pop-up or confirmation request. `DeleteGroupNotice` takes the `notice_id` from the listing, not a message ID.
+
+Queries require an array. Only these four writes accept omitted `data` or explicit `null` with synchronous `status: "ok"` and `retcode: 0`. An object may contain a boolean `result` or integer `result` / `errCode`. A `false` result or any nonzero code indicates failure. Check the listing before retrying an unconfirmed write.
+
+Check the action error before reading `*GroupContentReceipt`. Omitted `data` on success is normalized to JSON `null`. The corresponding `Def.CallRaw` preserves receipt objects on failure. These extensions were checked against NapCat v4.18.42 and SnowLuma v2.4.2 source and tested only with a simulator. Native integer receipts for highlights have not been verified on a live QQ account.

@@ -6,18 +6,92 @@ import (
 	"slices"
 	"strings"
 
+	sdkaction "github.com/AlonaBot/AlonaBot/sdk/action"
+	"github.com/AlonaBot/AlonaBot/sdk/adapter"
 	"github.com/AlonaBot/AlonaBot/sdk/errcode"
 	obaction "github.com/AlonaBot/alonabot-adapter-onebot11/action"
 	"github.com/AlonaBot/alonabot-adapter-onebot11/internal/client"
 	"github.com/AlonaBot/alonabot-adapter-onebot11/internal/protocol"
 )
 
+// moveGroupFile 在同一条已核验的连接上确定目录参数并执行一次移动，避免重连后方言变化。
+func (r Runtime[I]) moveGroupFile(i I, ctx context.Context, target adapter.ChatTarget, p obaction.MoveGroupFileParams) (*sdkaction.Result[*obaction.GroupFileChange], error) {
+	// 1. 文件标识只在当前实现端有效，群号来自可信会话。
+	args := map[string]any{"file_id": p.FileID}
+	endpoint, failure := Group(r.InstanceID(i), target.SID, obaction.MoveGroupFileDef.LocalName(), args)
+	if failure != nil {
+		return nil, failure
+	}
+	if strings.TrimSpace(p.FileID) == "" || strings.TrimSpace(p.CurrentParentDirectory) == "" || strings.TrimSpace(p.TargetParentDirectory) == "" || p.CurrentParentDirectory == p.TargetParentDirectory {
+		return nil, errcode.InvalidArgument.New("expected a file ID and distinct source and target folders")
+	}
+
+	// 2. 两端目录字段不兼容，未知实现不试写。
+	call, failure := r.Sync(i)
+	if failure != nil {
+		return nil, failure
+	}
+	version, err := call(ctx, versionInfoAction, nil)
+	if err != nil {
+		return nil, protocol.MapError(err)
+	}
+	var app struct {
+		Name string `json:"app_name"`
+	}
+	if json.Unmarshal(version, &app) != nil || app.Name == "" {
+		return nil, errcode.Unavailable.New("missing onebot implementation name")
+	}
+	switch app.Name {
+	case "NapCat.Onebot", "NapCatQQ", "NapCat":
+		args["current_parent_directory"], args["target_parent_directory"] = p.CurrentParentDirectory, p.TargetParentDirectory
+	case snowLumaAppName:
+		args["parent_directory"], args["target_directory"] = p.CurrentParentDirectory, p.TargetParentDirectory
+	default:
+		return nil, errcode.Unsupported.New("unknown onebot group file move parameters")
+	}
+
+	// 3. 只有 SnowLuma 的移动允许同步空回执；失败或未确认均不换参数重试。
+	raw, err := call(ctx, endpoint, args)
+	raw, failure = checkFileChange(raw, err, app.Name == snowLumaAppName)
+	return response[*obaction.GroupFileChange](raw, failure)
+}
+
+// checkFileChange 只保留声明允许的确认对象或 null，平台错误优先于业务确认。
+func checkFileChange(raw json.RawMessage, err error, allowNull bool) (json.RawMessage, *errcode.Error) {
+	failure := protocol.MapError(err)
+	if string(raw) == "null" && (failure != nil || allowNull) {
+		return raw, failure
+	}
+	var ack map[string]json.RawMessage
+	if json.Unmarshal(raw, &ack) == nil {
+		switch string(ack["ok"]) {
+		case "true":
+			return raw, failure
+		case "false":
+			if failure == nil {
+				failure = errcode.FailedPrecondition.New("onebot group file change rejected")
+			}
+			return raw, failure
+		}
+	}
+	if failure == nil {
+		failure = errcode.Unavailable.New("missing onebot group file confirmation")
+	}
+	return nil, failure
+}
+
 // groupFiles 校验目标标识并要求同步回执，保留失败或不完整的原始数据。
 func groupFiles(ctx context.Context, endpoint string, args map[string]any, call Call) (json.RawMessage, *errcode.Error) {
 	// 1. 空目录标识会让部分实现端回到根目录。
-	for _, key := range []string{"name", "folder_id", "file_id"} {
+	for _, key := range []string{"name", "folder_id", "file_id", "current_parent_directory", "new_name"} {
 		if value, ok := args[key].(string); ok && strings.TrimSpace(value) == "" {
 			return nil, errcode.InvalidArgument.New("empty onebot " + key)
+		}
+	}
+	if name, ok := args["new_name"].(string); ok {
+		trimmed := strings.TrimSpace(name)
+		if strings.ContainsAny(name, "/\\\x00") || trimmed == "." || trimmed == ".." {
+			return nil, errcode.InvalidArgument.New("expected a file name, not a path")
 		}
 	}
 	if endpoint == obaction.DeleteGroupFolderDef.LocalName() && args["folder_id"] == "/" {
@@ -26,7 +100,11 @@ func groupFiles(ctx context.Context, endpoint string, args map[string]any, call 
 
 	// 2. 平台错误优先，写操作未获确认时不重发。
 	var result client.SynchronousData
-	if err := call(ctx, endpoint, args, &result); err != nil {
+	err := call(ctx, endpoint, args, &result)
+	if endpoint == obaction.RenameGroupFileDef.LocalName() {
+		return checkFileChange(result.Raw, err, false)
+	}
+	if err != nil {
 		return result.Raw, protocol.MapError(err)
 	}
 	return result.Raw, checkGroupFiles(endpoint, args, result.Raw)

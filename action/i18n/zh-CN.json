@@ -10,6 +10,16 @@
     "get_group_root_files.description": "列出当前群根目录，结果可能不完整",
     "get_group_files_by_folder.description": "按目录 ID 列出当前群子项，结果可能不完整",
     "create_group_file_folder.description": "在当前群根目录创建文件夹",
+    "move_group_file.description": "将当前群的文件移动到指定目录",
+    "rename_group_file.description": "按文件和目录 ID 重命名当前群文件",
+    "get_group_shut_list.description": "列出当前群被禁言的成员及禁言到期时间",
+    "get_group_honor_info.description": "查询当前群各类荣誉及当前龙王",
+    "set_essence_msg.description": "将当前群的一条消息设为精华",
+    "delete_essence_msg.description": "取消当前群一条消息的精华标记，不撤回消息",
+    "get_essence_msg_list.description": "查询当前群的精华消息列表",
+    "get_group_notice.description": "查询当前群的公告列表",
+    "send_group_notice.description": "在当前群发布纯文本公告",
+    "delete_group_notice.description": "删除当前群的指定公告",
     "delete_group_folder.description": "按 ID 删除当前群文件夹，可能连同内容一起删除",
     "delete_group_file.description": "按文件 ID 删除当前群指定目录中已核实的文件"
   }

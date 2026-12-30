@@ -141,7 +141,11 @@ func (s *Server) Calls() []Call {
 	return result
 }
 
+// OmitData 让 Respond 的回执省略 data 字段，区别于显式的 JSON null。
+type OmitData struct{}
+
 // Respond 替换 action 的响应；fn 返回空 status 时保持连接且跳过响应。
+// fn 返回的 data 为 nil 时发送 null，为 OmitData{} 时省略该字段。
 // fn 在锁外执行，并应自行结束，以便测试清理连接。
 func (s *Server) Respond(action string, fn func(params map[string]any) (status string, retcode int, data any)) {
 	s.mu.Lock()
@@ -272,9 +276,12 @@ func (s *Server) respond(ctx context.Context, conn *websocket.Conn, raw []byte) 
 	response := struct {
 		Status  string          `json:"status"`
 		Retcode int             `json:"retcode"`
-		Data    any             `json:"data"`
+		Data    *any            `json:"data,omitempty"`
 		Echo    json.RawMessage `json:"echo,omitempty"`
-	}{status, retcode, data, request.Echo}
+	}{status, retcode, &data, request.Echo}
+	if _, omit := data.(OmitData); omit {
+		response.Data = nil
+	}
 	encoded, err := json.Marshal(response)
 	if err != nil {
 		s.t.Errorf("encode API response: %v", err)
