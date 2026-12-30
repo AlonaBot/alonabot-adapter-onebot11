@@ -1,8 +1,8 @@
 # OneBot 11 适配器架构
 
-[English](../en/architecture.md)
+[English](../en/README.md)
 
-本文描述适配器的当前实现。改动前先在[维护入口](README.md#按任务定位)查找源码和验证方式。使用与命令分别见[使用指南](../../guide/zh-CN/usage.md)和[开发指南](development.md)。
+本文描述适配器的当前实现。改动前先在[按任务定位](../../development/zh-CN/README.md#按任务定位)查找源码和验证方式。使用与命令分别见[使用指南](../../guide/zh-CN/usage.md)和[开发指南](../../development/zh-CN/README.md)。
 
 ## 模块、状态与 SDK 边界
 
@@ -24,7 +24,7 @@ SDK 提供运行时接口、标准消息/动作契约、注册表和 `adapter.Co
 
 ## 依赖规则
 
-独立命令通过根包进入 `internal/instance`。实例向 `inbound/forward` 提供已复核连接的调用函数，向 `outbound` 提供 `ReadNodes` 回调，出站包无需导入入站包。公开声明独立于内部实现。各层允许的导入见[目录结构](development.md#目录结构)。
+独立命令通过根包进入 `internal/instance`。实例向 `inbound/forward` 提供已复核连接的调用函数，向 `outbound` 提供 `ReadNodes` 回调，出站包无需导入入站包。公开声明独立于内部实现。各层允许的导入见[目录结构](../../development/zh-CN/README.md#目录结构)。
 
 `./scripts/check-deps.sh` 检查当前构建配置下生产包的直接导入。状态归属、公开方法集和 SDK 契约由代码审查和公开入口测试核对。
 
@@ -49,4 +49,4 @@ SDK 提供运行时接口、标准消息/动作契约、注册表和 `adapter.Co
 
 [公开载荷](../../../event/event.go)与[投影规则](../../../internal/inbound/extension_fields.go)共同约定平台字段如何进入 SDK。注册和投影共用事件定义表；具体载荷的规则在初始化时按结构体字段声明顺序生成，之后只读。通用 notice/request 不使用这套投影。
 
-投影只纳入已导出且具有显式 `json` 名的字段，跳过 `json:"-"`；JSON 选项不会把输入字段变成可选项。`onebot:"account"` 以 `json.Number` 保留账号精度并输出字符串；`UploadedFile` 仅保留公开文件字段，其他字段原样投影。缺字段或转换失败按声明顺序报告首个错误。调整字段名、顺序、类型或标签前，按[版本与兼容性](standards.md#版本与兼容性)核对已有载荷与错误语义，并运行离线 Session 注册和受影响的事件交付测试。
+投影只纳入已导出且具有显式 `json` 名的字段，跳过 `json:"-"`；JSON 选项不会把输入字段变成可选项。`onebot:"account"` 以 `json.Number` 保留账号精度并输出字符串；`UploadedFile` 仅保留公开文件字段，其他字段原样投影。缺字段或转换失败按声明顺序报告首个错误。调整字段名、顺序、类型或标签前，按[版本与兼容性](../../standards/zh-CN/README.md#版本与兼容性)核对已有载荷与错误语义，并运行离线 Session 注册和受影响的事件交付测试。

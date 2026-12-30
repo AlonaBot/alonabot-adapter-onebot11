@@ -2,7 +2,7 @@
 
 [English](../en/releasing.md)
 
-先按[开发指南](development.md)准备锁定 SDK 的 CLI。支持 linux/amd64、linux/arm64、windows/amd64、darwin/amd64、darwin/arm64 五目标。
+先按[开发指南](README.md)准备锁定 SDK 的 CLI。支持 linux/amd64、linux/arm64、windows/amd64、darwin/amd64、darwin/arm64 五目标。
 
 在仓库根目录运行以下命令，将 `linux/amd64` 归档写入 `dist/`。打包其他平台时替换 `--target` 的值。
 
@@ -17,6 +17,6 @@ Changelog 记录用户可见的功能和修复；仅在本版需要手动迁移�
 
 发行资产提供各平台 `.tar.gz` 归档，源码下载由 GitHub 提供。Core 从包内 `plugin.yaml` 读取组件身份与版本并绑定仓库来源。安装或更新本适配器前先将 Core 升级到支持组件协议 3.0 的版本；替换前停止组件并备份数据，保留组件 ID、来源和数据目录。
 
-[Core 发行维护](https://github.com/AlonaBot/AlonaBot/blob/main/docs/agent/releasing.md)
+[Core 发行维护](https://github.com/AlonaBot/AlonaBot/blob/main/docs/development/releasing.md)
 
 工作流核对五个平台的归档，在临时 Core 中安装并启用 Linux amd64 包。完整检查通过且草稿就绪后，由 `FlanChanXwO` 在 `release-approval` 批准公开发行。

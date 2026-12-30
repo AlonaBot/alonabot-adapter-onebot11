@@ -1,8 +1,8 @@
 # OneBot 11 adapter architecture
 
-[简体中文](../zh-CN/architecture.md)
+[简体中文](../zh-CN/README.md)
 
-Start at the [maintainer guide](README.md#find-your-task) for source and verification entry points. See [usage](../../guide/en/usage.md) and [development](development.md) for configuration and commands.
+Start at [find your task](../../development/en/README.md#find-your-task) for source and verification entry points. See [usage](../../guide/en/usage.md) and [development](../../development/en/README.md) for configuration and commands.
 
 ## Modules, state, and SDK boundary
 
@@ -23,7 +23,7 @@ The SDK supplies runtime interfaces, standard messages, actions and registry. Th
 
 ## Dependency rules
 
-The command reaches `internal/instance` through the root package. The instance supplies a verified platform call to `inbound/forward` and a `ReadNodes` callback to `outbound`, keeping outbound independent of inbound. Public declarations remain independent of the implementation. See [Directory layout](development.md#directory-layout) for allowed imports.
+The command reaches `internal/instance` through the root package. The instance supplies a verified platform call to `inbound/forward` and a `ReadNodes` callback to `outbound`, keeping outbound independent of inbound. Public declarations remain independent of the implementation. See [Directory layout](../../development/en/README.md#directory-layout) for allowed imports.
 
 `./scripts/check-deps.sh` checks direct production imports in the active build configuration. Review state ownership, public method sets and SDK contracts in code and through public entry tests.
 
@@ -46,4 +46,4 @@ The [action registry](../../../internal/outbound/action/register.go) binds `GetG
 
 [Public event types](../../../event/event.go) and [projection](../../../internal/inbound/extension_fields.go) share a definition table for registration and payload mapping. Typed projection rules are compiled in field declaration order at initialization and then read-only; generic notice/request bypasses them.
 
-Projection includes exported fields with explicit `json` names, skips `json:"-"`, and does not make input fields optional through JSON options. `onebot:"account"` preserves precision through `json.Number` and emits a string; `UploadedFile` keeps only declared file fields; others retain raw values. Missing and invalid fields report the first error in declaration order. Before changing names, order, types or tags, review [compatibility](standards.md#versioning-and-compatibility), verify offline registration and run affected delivery tests.
+Projection includes exported fields with explicit `json` names, skips `json:"-"`, and does not make input fields optional through JSON options. `onebot:"account"` preserves precision through `json.Number` and emits a string; `UploadedFile` keeps only declared file fields; others retain raw values. Missing and invalid fields report the first error in declaration order. Before changing names, order, types or tags, review [compatibility](../../standards/en/README.md#versioning-and-compatibility), verify offline registration and run affected delivery tests.
