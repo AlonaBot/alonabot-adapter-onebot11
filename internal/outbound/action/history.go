@@ -12,15 +12,15 @@ import (
 	"github.com/AlonaBot/alonabot-adapter-onebot11/internal/protocol"
 )
 
-// groupHistory 仅在同步成功且整页归属核验通过后签发句柄，失败时保留实现端原文。
+// groupHistory 仅在同步成功且整页归属核验通过后交付消息与句柄。
 func groupHistory(ctx context.Context, sid, endpoint string, args map[string]any, call Call) (json.RawMessage, *errcode.Error) {
 	var result client.SynchronousData
 	if err := call(ctx, endpoint, args, &result); err != nil {
-		return result.Raw, protocol.MapError(err)
+		return nil, protocol.MapError(err)
 	}
 	page, err := historyReferences(sid, args["group_id"].(json.Number), result.Raw)
 	if err != nil {
-		return result.Raw, errcode.Unavailable.New("invalid onebot group history: " + err.Error())
+		return nil, errcode.Unavailable.New("invalid onebot group history: " + err.Error())
 	}
 	return page, nil
 }
@@ -35,6 +35,9 @@ func historyReferences(sid string, group json.Number, raw json.RawMessage) (json
 	var rows []map[string]json.RawMessage
 	if err := json.Unmarshal(page["messages"], &rows); err != nil {
 		return nil, err
+	}
+	if rows == nil {
+		return nil, fmt.Errorf("missing message list")
 	}
 	clearHistoryReferences(page)
 

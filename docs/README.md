@@ -19,9 +19,9 @@ Start with the quickstart to receive your first message. For connection examples
 
 | 任务 / Task | 简体中文 | English |
 | --- | --- | --- |
-| 定位源码与验证方式 / Find source and checks | [维护入口](agent/zh-CN/README.md) | [Maintainer guide](agent/en/README.md) |
-| 模块职责与依赖边界 / Module responsibilities and dependencies | [架构说明](agent/zh-CN/architecture.md) | [Architecture](agent/en/architecture.md) |
-| 源码运行与验证 / Run from source and verify changes | [开发指南](agent/zh-CN/development.md) | [Development](agent/en/development.md) |
-| 代码与测试规则 / Code and test rules | [编码规范](agent/zh-CN/standards.md) | [Coding standards](agent/en/standards.md) |
+| 定位源码与验证方式 / Find source and checks | [按任务定位](development/zh-CN/README.md#按任务定位) | [Find your task](development/en/README.md#find-your-task) |
+| 模块职责与依赖边界 / Module responsibilities and dependencies | [架构说明](architecture/zh-CN/README.md) | [Architecture](architecture/en/README.md) |
+| 源码运行与验证 / Run from source and verify changes | [开发指南](development/zh-CN/README.md) | [Development](development/en/README.md) |
+| 代码与测试规则 / Code and test rules | [编码规范](standards/zh-CN/README.md) | [Coding standards](standards/en/README.md) |
 | 提交改动 / Contribute changes | [贡献指南](../CONTRIBUTING.zh-CN.md) | [Contributing](../CONTRIBUTING.md) |
-| 打包与发布 / Package and release | [发布指南](agent/zh-CN/releasing.md) | [Releases](agent/en/releasing.md) |
+| 打包与发布 / Package and release | [发布指南](development/zh-CN/releasing.md) | [Releases](development/en/releasing.md) |
