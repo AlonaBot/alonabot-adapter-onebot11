@@ -18,15 +18,40 @@ func groupHistory(ctx context.Context, sid, endpoint string, args map[string]any
 	if err := call(ctx, endpoint, args, &result); err != nil {
 		return nil, protocol.MapError(err)
 	}
-	page, err := historyReferences(sid, args["group_id"].(json.Number), result.Raw)
+	page, err := historyReferences(sid, result.Raw, func(row map[string]json.RawMessage) error {
+		return checkGroupRow(row, args["group_id"].(json.Number))
+	})
 	if err != nil {
 		return nil, errcode.Unavailable.New("invalid onebot group history: " + err.Error())
 	}
 	return page, nil
 }
 
+// checkGroupRow 核对历史行显式提供的群号和类型，省略时以 Group 策略的目标为准。
+func checkGroupRow(row map[string]json.RawMessage, group json.Number) error {
+	if value, ok := row["group_id"]; ok {
+		var id json.Number
+		if err := json.Unmarshal(value, &id); err != nil {
+			return err
+		}
+		if id != group {
+			return fmt.Errorf("belongs to another group")
+		}
+	}
+	if value, ok := row["message_type"]; ok {
+		var kind string
+		if err := json.Unmarshal(value, &kind); err != nil {
+			return err
+		}
+		if kind != message.ChatNameGroup {
+			return fmt.Errorf("not a group message")
+		}
+	}
+	return nil
+}
+
 // historyReferences 保留未知字段与数字原文，缺少消息 ID 的行不签发句柄。
-func historyReferences(sid string, group json.Number, raw json.RawMessage) (json.RawMessage, error) {
+func historyReferences(sid string, raw json.RawMessage, check func(map[string]json.RawMessage) error) (json.RawMessage, error) {
 	// 1. 单独解码消息列表，清除实现端提供的保留字段。
 	var page map[string]json.RawMessage
 	if err := json.Unmarshal(raw, &page); err != nil {
@@ -41,27 +66,15 @@ func historyReferences(sid string, group json.Number, raw json.RawMessage) (json
 	}
 	clearHistoryReferences(page)
 
-	// 2. 群号由 Group 策略提供，历史行可省略群号和类型。
+	// 2. 核实每行归属，不能用平台自报的句柄或其他会话的消息生成引用。
 	refs := make([]string, 0, len(rows))
 	for i, row := range rows {
-		clearHistoryReferences(row)
-		if value, ok := row["group_id"]; ok {
-			var id json.Number
-			if err := json.Unmarshal(value, &id); err != nil {
-				return nil, err
-			}
-			if id != group {
-				return nil, fmt.Errorf("messages[%d] belongs to another group", i)
-			}
+		if row == nil {
+			return nil, fmt.Errorf("messages[%d] is null", i)
 		}
-		if value, ok := row["message_type"]; ok {
-			var kind string
-			if err := json.Unmarshal(value, &kind); err != nil {
-				return nil, err
-			}
-			if kind != message.ChatNameGroup {
-				return nil, fmt.Errorf("messages[%d] is not a group message", i)
-			}
+		clearHistoryReferences(row)
+		if err := check(row); err != nil {
+			return nil, fmt.Errorf("messages[%d]: %w", i, err)
 		}
 		value, ok := row["message_id"]
 		if !ok || string(value) == "null" {

@@ -12,6 +12,17 @@ type User struct {
 	Age      int64  `json:"age,omitempty"`
 }
 
+// ReactionUsers 保留实现端返回的表情参与者，可能来自缓存或受平台条数限制。
+type ReactionUsers struct {
+	Users []ReactionUser `json:"emoji_like_list"`
+}
+
+// ReactionUser 保存一个回应账号，平台可能省略昵称。
+type ReactionUser struct {
+	UserID   string `json:"user_id"`
+	Nickname string `json:"nick_name,omitempty"`
+}
+
 // Group 保存群资料。
 type Group struct {
 	GroupID        int64  `json:"group_id"`
@@ -38,7 +49,7 @@ type Member struct {
 
 // Message 保存查询消息，Message 保留原始段数组与实现端扩展。
 type Message struct {
-	MessageRef  string          `json:"message_ref,omitempty"` // 群历史中由适配器按可信会话生成。
+	MessageRef  string          `json:"message_ref,omitempty"` // 历史查询中由适配器按可信会话生成。
 	MessageID   int64           `json:"message_id,omitempty"`
 	RealID      int64           `json:"real_id,omitempty"`
 	Time        int64           `json:"time,omitempty"` // Unix 秒。
