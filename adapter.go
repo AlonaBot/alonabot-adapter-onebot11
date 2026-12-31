@@ -15,7 +15,7 @@ const AdapterID = instance.AdapterID
 // Instance 暴露 OneBot 11 账号的生命周期、标准发送与平台操作方法。
 type Instance = instance.Instance
 
-//go:embed plugin.yaml adapter_config_schema.json i18n assets
+//go:embed plugin.yaml adapter_config_schema.json i18n assets skills
 var projectFiles embed.FS
 
 // oneBotComponent 保持入口包身份，业务实现由内部适配器持有。
