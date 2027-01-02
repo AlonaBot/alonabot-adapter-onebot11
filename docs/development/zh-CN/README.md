@@ -64,7 +64,7 @@ go run ./cmd/alonabot-adapter-onebot11
 
 用 `adapter.NewBot(onebot11.New()).Instance(...)` 在 Go 代码中传入反向 WebSocket 账号时，必须在 `.Run()` 前调用 `.Listen(address, apiToken)`，否则实现端没有地址可连。使用 `.Start(ctx)` 时，由宿主将 `bot.Handler(apiToken)` 挂到自己的 HTTP 服务上。
 
-`onebot11.New()` 向 SDK 提供嵌入的清单、账号 Schema、翻译和资源。`alonabot pack` 生成自己的组件启动入口，优先使用 CLI 注入的工程资源。
+配套 AlonaBot CLI 在构建时自动收集清单、配置 Schema、翻译和静态资源。直接使用 `go build` 时，Go 工具链不会注入工程资源。
 
 ## 验证改动
 
@@ -105,7 +105,7 @@ SDK 根据实例方法、格式策略和出站扩展推导平台能力。格式�
 
 ## 目录结构
 
-- `adapter.go` 提供 `New()` 并嵌入组件资源，`cmd/alonabot-adapter-onebot11/` 启动独立进程，`plugin.yaml` 声明组件身份与打包内容。
+- `adapter.go` 提供 `New()`，`cmd/alonabot-adapter-onebot11/` 启动独立进程，`plugin.yaml` 声明组件身份与打包内容。
 - `action/`、`event/`、`perm/`、`message/` 提供公开声明，独立于内部实现。生产代码不导入 `onebottest/` 模拟端。
 - `internal/instance/` 注册适配器，管理配置、连接生命周期、收发队列与权限，可调用其余四层。
 - `internal/inbound/` 转换上报，`forward/` 通过实例传入的调用函数读取转发节点。内部依赖仅限 `protocol`。

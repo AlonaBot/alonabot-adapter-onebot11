@@ -5,7 +5,7 @@ go 1.27.5
 tool google.golang.org/protobuf/cmd/protoc-gen-go
 
 require (
-	github.com/AlonaBot/AlonaBot v0.8.0
+	github.com/AlonaBot/AlonaBot v0.8.1-0.20261231030407-3492b16b7261
 	github.com/coder/websocket v1.8.15
 )
 

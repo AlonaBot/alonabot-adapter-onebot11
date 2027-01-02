@@ -12,7 +12,6 @@ import (
 	"sync"
 
 	"github.com/AlonaBot/AlonaBot/sdk/adapter"
-	"github.com/AlonaBot/AlonaBot/sdk/component"
 	"github.com/AlonaBot/AlonaBot/sdk/errcode"
 	msg "github.com/AlonaBot/AlonaBot/sdk/message"
 	"github.com/AlonaBot/AlonaBot/sdk/permission"
@@ -33,15 +32,14 @@ const eventQueueCapacity = 256
 
 // Adapter 持有进程内的反向实例与群名称缓存，两张表均由 mu 保护。
 type Adapter struct {
-	metadata  component.Metadata
 	mu        sync.Mutex
 	instances map[string]*instance
 	titles    map[int64]*groupTitle
 }
 
 // New 创建 OneBot 11 Adapter，账号身份在 Start 中通过 get_login_info 验证。
-func New(metadata component.Metadata) *Adapter {
-	return &Adapter{metadata: metadata, instances: make(map[string]*instance), titles: make(map[int64]*groupTitle)}
+func New() *Adapter {
+	return &Adapter{instances: make(map[string]*instance), titles: make(map[int64]*groupTitle)}
 }
 
 // Registry 登记标准格式、扩展发送、平台动作与只读组合预检。
@@ -49,7 +47,7 @@ func (a *Adapter) Registry() *adapter.Registry[*instance] {
 	media := adapter.FormatPolicy{Sources: []msg.MediaSourceName{
 		msg.SourceHTTPSURL, msg.SourceMediaRef, msg.SourceIncoming, msg.SourceInlineBase64,
 	}}
-	registry := adapter.NewRegistry[*instance](AdapterID, a.metadata).
+	registry := adapter.NewRegistry[*instance](AdapterID).
 		WithCombinations(outbound.CombinationRules()...).
 		WithCheck((*instance).CheckMessage).
 		Messages(outbound.ExtensionBindings()...).

@@ -64,7 +64,7 @@ For reverse WebSocket, set `config.mode` to `reverse` and supply `config.self_id
 
 When supplying a reverse WebSocket account in Go with `adapter.NewBot(onebot11.New()).Instance(...)`, call `.Listen(address, apiToken)` before `.Run()` so the platform has an address to connect to. With `.Start(ctx)`, mount `bot.Handler(apiToken)` on the host HTTP server.
 
-`onebot11.New()` supplies the embedded manifest, account Schema, translations, and assets to the SDK. `alonabot pack` generates its own component entry point and gives CLI-injected project resources priority.
+The matching AlonaBot CLI collects the manifest, configuration schemas, translations and assets at build time. Plain `go build` does not inject project resources.
 
 ## Verify a change
 
@@ -105,7 +105,7 @@ Copy for `ButtonsText` and `GetGroupMessageHistoryDef` lives in `action/i18n/en-
 
 ## Directory layout
 
-- `adapter.go` exposes `New()` and embeds resources. `cmd/alonabot-adapter-onebot11/` starts the standalone process. `plugin.yaml` declares component identity and packaging.
+- `adapter.go` exposes `New()`. `cmd/alonabot-adapter-onebot11/` starts the standalone process. `plugin.yaml` declares component identity and packaging.
 - `action/`, `event/`, `perm/` and `message/` expose declarations independent of internal packages. Production code never imports the `onebottest/` simulator.
 - `internal/instance/` registers the adapter and owns configuration, connection lifecycle, queues and permissions. It may import all four other layers.
 - `internal/inbound/` converts reports. `forward/` reads forwarded nodes through an instance callback. Its only internal dependency is `protocol`.

@@ -8,7 +8,7 @@ Start at [find your task](../../development/en/README.md#find-your-task) for sou
 
 | Module | Responsibilities and state |
 | --- | --- |
-| [Public entry](../../../adapter.go) | `New()` exposes the generic SDK Adapter and embeds component resources; `AdapterID` and `Instance` keep their public names. No OneBot protocol handling. |
+| [Public entry](../../../adapter.go) | `New()` exposes the generic SDK Adapter; `AdapterID` and `Instance` keep their public names. No OneBot protocol handling. |
 | [Instance orchestration](../../../internal/instance/) | Parses configuration, dials or accepts connections, handles reconnects and routes WebSocket frames. The Adapter owns the reverse instance table, each instance owns account, connection, echo sequence, queues and cancellation, and each connection owns its pending requests and account verification result. |
 | [outbound/action](../../../internal/outbound/action/) | Registers actions, validates trusted targets and calls the platform. Poke selects an endpoint by chat type. Reactions stay on one verified connection. |
 | [protocol](../../../internal/protocol/) | Shared message, target and error semantics; no connection or workflow state. |
@@ -17,7 +17,7 @@ Start at [find your task](../../development/en/README.md#find-your-task) for sou
 | [forward](../../../internal/inbound/forward/) | Reads forwarded nodes and references, detects cycles on the current recursion path, and preserves readable results on partial failure. |
 | [client](../../../internal/client/) | Handles handshakes, authentication, redaction and downloads. Writes requests, matches echo replies and terminates pending requests when the connection fails. |
 | [action](../../../action/), [event](../../../event/), [message](../../../message/), [perm](../../../perm/) | Public actions, events, segments and permissions. No connection or lifecycle ownership. |
-| [Command](../../../cmd/alonabot-adapter-onebot11/), [simulator](../../../onebottest/) | The command runs the adapter through the SDK. The simulator emulates the platform. The [configuration schema](../../../adapter_config_schema.json) is maintained directly and embedded by the public entry. |
+| [Command](../../../cmd/alonabot-adapter-onebot11/), [simulator](../../../onebottest/) | The command runs the adapter through the SDK. The simulator emulates the platform. The [configuration schema](../../../adapter_config_schema.json) is maintained directly and embedded by the CLI. |
 
 The SDK supplies runtime interfaces, standard messages, actions and registry. The adapter reports through `adapter.Core`, not Core internals. Reverse WebSocket uses the SDK HTTP registrar and platform-token authentication; the adapter also verifies the platform account. Forward and reverse are connection modes of one adapter.
 

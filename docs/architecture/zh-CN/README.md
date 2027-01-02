@@ -8,7 +8,7 @@
 
 | 入口与模块 | 职责与状态 |
 | --- | --- |
-| [公开入口](../../../adapter.go) | `New()` 交出泛型 SDK Adapter 并提供嵌入资源；`AdapterID` 和 `Instance` 保留公开名称。不在这里处理 OneBot 协议。 |
+| [公开入口](../../../adapter.go) | `New()` 交出泛型 SDK Adapter；`AdapterID` 和 `Instance` 保留公开名称。不在这里处理 OneBot 协议。 |
 | [运行实例](../../../internal/instance/onebot11.go) | 管理账号、连接、队列和取消；Adapter 持有反向模式实例表，实例持有当前连接与 echo 序号，单条连接持有待应答请求和账号复核结果。这些是进程内状态。 |
 | [实例编排](../../../internal/instance/) | `config.go` 解析配置；`lifecycle.go`、`reverse.go` 管理正向拨号、反向握手与连接切换；`connection.go` 运行读循环并将帧分流到请求或上报队列。`inbound.go` 和 `send.go` 把 SDK 入口接到对应领域。`action.go` 把实例提供的调用函数交给统一的动作注册器。 |
 | [outbound/action](../../../internal/outbound/action/) | 注册动作，按可信会话核对目标并调用平台。戳一戳按会话路由，表情回应始终使用同一条已复核连接。 |
@@ -18,7 +18,7 @@
 | [forward](../../../internal/inbound/forward/) | 查询转发资源与消息引用，按当前递归路径防止循环，保留可读节点并返回部分错误。 |
 | [client](../../../internal/client/) | 负责握手、鉴权、脱敏、媒体下载和单连接写请求、关联 echo、解码应答，并在连接失效时结束在途请求。 |
 | [action](../../../action/)、[event](../../../event/)、[message](../../../message/)、[perm](../../../perm/) | 供调用方使用的 OneBot 动作、事件、消息段与权限 API；不管理连接或适配器生命周期。 |
-| [独立命令](../../../cmd/alonabot-adapter-onebot11/)、[模拟端](../../../onebottest/) | 命令通过公开入口和 SDK 独立运行；模拟端提供 OneBot 测试对端。[配置 Schema](../../../adapter_config_schema.json) 直接维护并随公开入口嵌入。 |
+| [独立命令](../../../cmd/alonabot-adapter-onebot11/)、[模拟端](../../../onebottest/) | 命令通过公开入口和 SDK 独立运行；模拟端提供 OneBot 测试对端。[配置 Schema](../../../adapter_config_schema.json) 直接维护并由 CLI 嵌入。 |
 
 SDK 提供运行时接口、标准消息/动作契约、注册表和 `adapter.Core`。适配器经该接口向宿主上报，不直接调用 Core 内部实现。反向 WebSocket 通过 SDK HTTP Registrar 注册平台令牌保护的路由；实现侧仍需校验平台连接身份。前向与反向都是同一个适配器的连接模式，不是独立部署单元。
 
